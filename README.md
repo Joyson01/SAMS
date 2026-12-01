@@ -2,23 +2,36 @@
 
 SAMS is an attendance management workspace for students, faculty, operators, and administrators. It brings together class schedules, student records, attendance sessions, reports, and camera diagnostics in a responsive React interface backed by FastAPI.
 
-The repository is named **SAMS**. The current application is on **`main`**. The separate legacy `attendance_app` remains for compatibility and regression coverage.
-
 ## Workspace overview
 
-- **Dashboard:** attendance summaries, daily classes, recent activity and system health. Administrators can create an HOD account from **Users** by entering the department name as it appears on an existing class. HODs see the class, active student, and active session counts for their assigned department.
-- **Student portal:** personal attendance, correction requests, classmates, weekly timetable, semester marksheets, face enrollment and private camera or photo face checks.
-- **Classroom:** staff publish announcements, materials and assignments. Students can turn in a text answer and see their timestamped receipt. Assigned teachers can review answers.
-- **Attendance sessions:** scheduling, session records, roster review and manual attendance. Assign classes to Faculty accounts under **Users → Manage → Assigned classes**. Faculty can work with sessions linked to one of their assigned classes. An administrator can handle older sessions without a linked class.
-- **Students and academics:** student directory, classes, subjects, batches and timetable management. Administrators manage the academic setup and can preview and import CSV or Excel rosters from **Students**. Faculty read the timetable, class details, batches, and subject mappings for their assigned classes.
-- **Reports:** attendance analytics with date, subject, and class filters, plus CSV, Excel, and printable PDF exports. Faculty reports and exports cover assigned classes. Faculty sign-in opens Attendance Sessions.
-- **Anonymous detection:** upload a photo to locate visible faces without matching identities or recording attendance.
-- **Interface:** light and dark themes, compact desktop navigation, responsive tables, keyboard focus states and mobile navigation.
+| Workspace | Working features |
+| --- | --- |
+| Student | Personal overview with today's classes, subject attendance, announcements, events and recent results. Day and full-week timetable views show rooms and lab batch options. Students can review attendance history, request corrections, see published marks and semester marksheets, download a marks CSV, edit permitted profile fields, and manage face enrollment. |
+| Faculty | Daily dashboard, assigned classes and scoped rosters, weekly timetable, lecture-linked attendance sessions, reports, and digital teaching logbook. Teachers can save drafts, submit entries and revise returned entries. They can enter marks individually or in bulk and submit assessments for publication. |
+| Administrator | Manage users, student links, profiles, roster imports, classes, divisions, batches, subjects, rooms and timetables. Assign weekly lecture owners and substitutes, cancel lectures, review logbooks, publish marks and events, and inspect audit logs and system health. |
+| Department head | Department-scoped overview, classroom access and semester marksheets. |
+| Operator | Operational dashboard, student directory, timetable, attendance sessions, live and photo attendance, enrollment and attendance reports. |
 
-The app also contains enrollment, recognition and photo-review workflows. Detection counts and similarity scores should not be treated as proof of identity or classroom-wide accuracy.
+### Attendance and recognition
+
+- Create or open a scheduled attendance session, review the roster, record attendance manually, and close the session. Closing finalizes absent records for eligible students without attendance. Reports support filters and CSV, Excel and printable PDF exports.
+- **Live attendance** checks consecutive camera frames within a session. **Photo attendance** lets staff preview proposed matches, review uncertain candidates and confirm the final selection.
+- **Anonymous detection** returns face boxes and counts from a still image. **Recognition testing** checks identity against the permitted gallery without writing attendance. Detection counts and similarity scores require human interpretation.
+- Guided face enrollment supports quality and pose feedback, manual capture and opt-in auto-capture. Enrollment requires consent. Face templates are encrypted, and students can withdraw their saved templates. Manual attendance is available. See the [biometric storage and migration guide](docs/BIOMETRIC_STORAGE.md).
+
+### Academic workflows
+
+- **Class space** supports announcements, materials, assignments, timestamped text submissions and classmate messaging with attachments. Staff access follows class and department permissions.
+- **Events** support draft, publication and cancellation, role and class targeting, calendar and list views, and event updates. Class holidays and lecture cancellations appear in the teaching schedule.
+- **Assessments** support draft entry, submission, administrator publication and correction history. Results distinguish scores of zero, absences, exemptions and missing entries. Student summaries use assessment weights and display published results only.
+- **Teaching logbook** records daily lecture progress, topics, objectives and homework. Teachers see missing entries and their recent logbook history. Administrators can return or approve submissions.
+- **Sample data** includes the public SJCEM [TE-B timetable](sample-data/sjcem-te-b-timetable-2026-27.json) and [historical event drafts](sample-data/sjcem-computer-engineering-events.json) as standalone JSON files.
+
+The application has a shared sign-in, student account registration and administrator-controlled roster linking. The interface supports light and dark themes, keyboard focus, and responsive layouts. The legacy `attendance_app` remains available for compatibility.
 
 ## Contents
 
+- [Workspace overview](#workspace-overview)
 - [Technology](#technology)
 - [System architecture](#system-architecture)
 - [Project workflow](#project-workflow)
@@ -355,7 +368,7 @@ The count represents detected visible faces, not everyone in the room. Small, co
 - Photo preview/review/confirmation, margin buckets, one-to-one selection, idempotency and protection of MANUAL_PRESENT/EXCUSED.
 - Linux startup from a clean source snapshot, frontend TypeScript/build, HTTP smoke and Chromium fake-camera flow.
 
-The original recognition smoke tests configured **FRONT only** on disposable servers. Later Chromium checks exercised seven-pose student capture and progression with a simulated camera and mocked pose responses. Physical webcam behavior, real-person matching, Windows/macOS startup, direct capture on physical phones, PostgreSQL, and CUDA still require validation. See [manual QA](docs/MANUAL_QA.md), [troubleshooting](docs/TROUBLESHOOTING.md), [audit](docs/AUDIT.md) and [final verification report](docs/FINAL_REPORT.md).
+The original recognition smoke tests configured **FRONT only** on disposable servers. Later Chromium checks exercised seven-pose student capture and progression with a simulated camera and mocked pose responses. Disposable SQLite and PostgreSQL environments passed checks for the academic migration. Physical webcam behavior, real-person matching, Windows/macOS startup, direct capture on physical phones and CUDA remain outside the current verification. See [manual QA](docs/MANUAL_QA.md), [troubleshooting](docs/TROUBLESHOOTING.md), [audit](docs/AUDIT.md) and [final verification report](docs/FINAL_REPORT.md).
 
 For the November 16, 2026 updates, the anonymous detection and photo-detector checks passed (14 tests). The frontend production build passed after UI polishing. Browser checks covered navigation, directory search, dialog controls, desktop and phone layouts, dark mode and keyboard focus. These are scoped results, not a new full-suite certification. See the [UI polish report](docs/UNSLOP_DIRECTION.md) and [anonymous detection design](docs/anonymous-detection-design.md).
 
@@ -387,7 +400,7 @@ It uses Chromium's fake-camera flags and a real fixture image; it never opens ha
 
 See [.env.example](.env.example). SQLite uses `data/sams_dev.db`; PostgreSQL accepts a SQLAlchemy asyncpg URL. Configure a unique SECRET_KEY and BOOTSTRAP_TOKEN before non-development setup. Enrollment poses are configured by ENROLLMENT_REQUIRED_POSES. Default: FRONT, LEFT_15, RIGHT_15, TILT_UP, TILT_DOWN, ROLL_RIGHT, BACKUP_FRONT. The pose estimator is approximate.
 
-Compose requires `POSTGRES_PASSWORD` and a unique `SECRET_KEY`. Set `BACKEND_CORS_ORIGINS` to a JSON list if the frontend runs on a separate origin. Compose disables the SQLite fallback. Use the local startup scripts for development.
+Set `INSTITUTION_TIMEZONE` for the campus calendar. Configure and securely back up a dedicated `BIOMETRIC_KEY` for production face enrollment. Compose requires `POSTGRES_PASSWORD` and a unique `SECRET_KEY`. Set `BACKEND_CORS_ORIGINS` to a JSON list if the frontend runs on a separate origin. Compose disables the SQLite fallback. Use the local startup scripts for development.
 
 For a **new, empty database**, export its async SQLAlchemy `DATABASE_URL` and run these commands from the repository root before starting the app:
 
@@ -397,7 +410,7 @@ python -m alembic -c backend/alembic.ini current
 python -m alembic -c backend/alembic.ini check
 ```
 
-The bootstrap creates the current schema and records its Alembic revision in one transaction. It refuses databases with existing tables or views. The historical upgrade path from earlier revisions still needs repair and verification. The empty PostgreSQL bootstrap has been exercised against a disposable server, including revision and schema-drift checks.
+The bootstrap creates the current schema and records its Alembic revision in one transaction. It refuses databases with existing tables or views. The empty PostgreSQL bootstrap has been exercised against a disposable server, including revision and schema-drift checks. The upgrade from `20261126_chat_files` to `20261201_academic` was verified on SQLite and PostgreSQL with a seeded record. For an existing versioned installation, back up the database and rehearse `python -m alembic -c backend/alembic.ini upgrade head` on a copy.
 
 In production, login, live frame analysis, photo inference, and video submission have separate per-IP limits shared across the API aliases. A throttled request returns HTTP 429 with a `Retry-After` header. Compose keeps the backend on its internal network and Nginx replaces incoming forwarded-client headers. For other reverse proxies, trust only the proxy that sets the client IP. Clients behind a shared IP share each quota. The limits apply to HTTP and are stored in the backend worker’s memory.
 
