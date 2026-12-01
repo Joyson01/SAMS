@@ -56,7 +56,7 @@ export const Header: React.FC<HeaderProps> = ({
   const weekday = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', weekday: 'short' }).format(today);
   const page = pages.find(item => item.id === activeTab);
   const pageTitle = page?.label || 'Workspace';
-  useEffect(() => { document.title = pageTitle + ' · Atendel'; }, [pageTitle]);
+  useEffect(() => { document.title = pageTitle + ' · SAMS'; }, [pageTitle]);
 
   return (
     <header className="sticky top-0 z-[45] flex min-h-16 items-center justify-between gap-2 border-b border-border bg-surface px-3 text-text sm:gap-4 sm:px-6">

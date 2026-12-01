@@ -51,7 +51,7 @@ export function AuthPage({ onLogin }: { onLogin: (user: AuthUser) => void }) {
     <header className="flex items-center justify-between border-b border-border bg-surface px-5 py-3 sm:px-10">
       <div className="flex items-center gap-2.5">
         <img src={mascot} alt="" width="40" height="40" className="h-10 w-10 rounded-lg bg-[#163f30]"/>
-        <span className="text-lg font-semibold tracking-tight">AttedDEL</span>
+        <span className="text-lg font-semibold tracking-tight">SAMS</span>
       </div>
       <ThemeToggle/>
     </header>
