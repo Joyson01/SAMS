@@ -1,6 +1,6 @@
-# AttedDEL
+# SAMS
 
-AttedDEL is an attendance management workspace for students, faculty, operators, and administrators. It brings together class schedules, student records, attendance sessions, reports, and camera diagnostics in a responsive React interface backed by FastAPI.
+SAMS is an attendance management workspace for students, faculty, operators, and administrators. It brings together class schedules, student records, attendance sessions, reports, and camera diagnostics in a responsive React interface backed by FastAPI.
 
 The repository is named **SAMS**. The current application is on **`main`**. The separate legacy `attendance_app` remains for compatibility and regression coverage.
 
@@ -48,7 +48,7 @@ The app also contains enrollment, recognition and photo-review workflows. Detect
 
 ## System architecture
 
-AttedDEL has three main application layers. React presents records and captures user actions. FastAPI authenticates requests and coordinates services. SQLAlchemy reads and writes persistent records. Vision processing is a separate group of Python components called by selected services.
+SAMS has three main application layers. React presents records and captures user actions. FastAPI authenticates requests and coordinates services. SQLAlchemy reads and writes persistent records. Vision processing is a separate group of Python components called by selected services.
 
 ```mermaid
 flowchart LR
