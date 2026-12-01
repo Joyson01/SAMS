@@ -25,14 +25,15 @@ def _enable_sqlite_pragmas(engine: AsyncEngine) -> None:
     """Configures high-concurrency PRAGMAs (WAL, synchronous, timeout) on SQLite connections."""
     @event.listens_for(engine.sync_engine, "connect")
     def set_sqlite_pragma(dbapi_connection, connection_record):
+        cursor = dbapi_connection.cursor()
         try:
-            cursor = dbapi_connection.cursor()
+            # SQLite leaves declared relationships unenforced on each new connection.
+            cursor.execute("PRAGMA foreign_keys=ON")
             cursor.execute("PRAGMA journal_mode=WAL")
             cursor.execute("PRAGMA synchronous=NORMAL")
             cursor.execute("PRAGMA busy_timeout=10000")
+        finally:
             cursor.close()
-        except Exception:
-            pass
 
 
 def get_engine() -> AsyncEngine:
@@ -53,6 +54,7 @@ def get_engine() -> AsyncEngine:
         _engine = create_async_engine(
             db_url,
             echo=False,
+            hide_parameters=True,
             connect_args={"check_same_thread": False},
         )
         _enable_sqlite_pragmas(_engine)
@@ -61,6 +63,7 @@ def get_engine() -> AsyncEngine:
         _engine = create_async_engine(
             db_url,
             echo=False,
+            hide_parameters=True,
             pool_size=10,
             max_overflow=20,
             pool_pre_ping=True,
@@ -123,11 +126,12 @@ async def check_database_connection() -> Tuple[bool, str, float]:
         logger.warning(f"Primary database connection check failed: {exc}")
 
         # If PostgreSQL fails and fallback is enabled, attempt SQLite
-        if settings.DATABASE_FALLBACK_SQLITE and _active_db_type == "postgresql":
+        if settings.ENVIRONMENT != "production" and settings.DATABASE_FALLBACK_SQLITE and _active_db_type == "postgresql":
             try:
-                logger.info(f"Attempting fallback to local SQLite: {settings.SQLITE_FALLBACK_URL}")
+                logger.info("Attempting fallback to local SQLite.")
                 fallback_engine = create_async_engine(
                     settings.SQLITE_FALLBACK_URL,
+                    hide_parameters=True,
                     connect_args={"check_same_thread": False},
                 )
                 _enable_sqlite_pragmas(fallback_engine)
@@ -152,6 +156,8 @@ async def check_database_connection() -> Tuple[bool, str, float]:
 
 async def init_db_schema() -> None:
     """Initializes tables and migrates schema columns for local development/testing."""
+    if settings.ENVIRONMENT == "production":
+        return  # Production schemas are provisioned explicitly with the bootstrap or migrations.
     import backend.app.models.entities  # noqa: F401
     engine = get_engine()
     async with engine.begin() as conn:

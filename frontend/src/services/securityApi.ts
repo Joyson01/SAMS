@@ -11,9 +11,9 @@ export interface AuditLogFilterParams {
   page_size?: number;
 }
 
-export const fetchAuditLogs = async (filters?: AuditLogFilterParams): Promise<AuditLogListResponse> => {
+export const fetchAuditLogs = async (filters?: AuditLogFilterParams, signal?: AbortSignal): Promise<AuditLogListResponse> => {
   const response = await apiClient.get<AuditLogListResponse>('/audit-logs', {
-    params: filters,
+    params: filters, signal,
   });
   return response.data;
 };

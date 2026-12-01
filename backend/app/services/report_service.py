@@ -64,7 +64,10 @@ class ReportService:
             start_date = end_date - timedelta(days=30)
 
         # 1. Query Total Enrolled Active Students
-        student_query = select(Student).where(Student.status == "ACTIVE")
+        student_query = select(
+            Student.id, Student.first_name, Student.last_name, Student.student_code,
+            Student.roll_number, Student.department, Student.class_name,
+        ).where(Student.status == "ACTIVE")
         if teacher_id is not None:
             student_query = student_query.where(Student.class_name.in_(
                 select(ClassSection.name).where(ClassSection.id.in_(assigned_classes(teacher_id)))
@@ -75,12 +78,13 @@ class ReportService:
             student_query = student_query.where(Student.class_name == class_name)
 
         student_res = await db.execute(student_query)
-        all_students = student_res.scalars().all()
+        all_students = student_res.all()
         total_students_enrolled = len(all_students)
 
         # 2. Query Sessions in date window
-        session_query = select(AttendanceSession).where(
+        session_query = select(AttendanceSession.id, AttendanceSession.class_name, AttendanceSession.scheduled_date).where(
             and_(
+                AttendanceSession.status.in_(("ACTIVE", "PAUSED", "COMPLETED")),
                 AttendanceSession.scheduled_date >= start_date,
                 AttendanceSession.scheduled_date <= end_date,
             )
@@ -98,48 +102,45 @@ class ReportService:
             session_query = session_query.where(func.lower(AttendanceSession.subject) == subject.lower())
 
         session_res = await db.execute(session_query)
-        sessions = session_res.scalars().all()
+        sessions = session_res.all()
         total_sessions_conducted = len(sessions)
 
-        # 3. Query All Attendance Records in window with relationships
+        # Aggregate marks before transferring them. Each group retains the dimensions
+        # used by class, student and daily summaries, including historical class names.
+        mark_dimensions = (
+            AttendanceRecord.student_id, AttendanceSession.class_name,
+            AttendanceSession.scheduled_date, AttendanceRecord.status,
+        )
         records_query = (
-            select(AttendanceRecord)
-            .join(AttendanceSession, AttendanceRecord.session_id == AttendanceSession.id)
-            .join(Student, AttendanceRecord.student_id == Student.id)
-            .where(
-                and_(
-                    AttendanceSession.scheduled_date >= start_date,
-                    AttendanceSession.scheduled_date <= end_date,
-                )
-            )
-            .options(selectinload(AttendanceRecord.session), selectinload(AttendanceRecord.student))
+            select(*mark_dimensions, func.count().label("count_marks"))
+            .join_from(AttendanceRecord, AttendanceSession, AttendanceRecord.session_id == AttendanceSession.id)
+            .where(AttendanceSession.scheduled_date.between(start_date, end_date))
+            .group_by(*mark_dimensions)
         )
         if teacher_id is not None:
             records_query = records_query.where(AttendanceSession.class_id.in_(assigned_classes(teacher_id)))
         if department:
-            records_query = records_query.where(Student.department == department)
+            records_query = records_query.join(Student, AttendanceRecord.student_id == Student.id).where(
+                Student.department == department
+            )
         if class_name:
             records_query = records_query.where(AttendanceSession.class_name == class_name)
-
         if subject:
             records_query = records_query.where(func.lower(AttendanceSession.subject) == subject.lower())
-
-        records_res = await db.execute(records_query)
-        records = records_res.scalars().all()
+        records = (await db.execute(records_query)).all()
 
         # 4. Aggregations
         present_count = 0
         late_count = 0
-        absent_count = 0
 
         # Class breakdown: class_name -> {present, late, absent, sessions: set(), students: set()}
         class_stats: Dict[str, Dict[str, Any]] = defaultdict(
-            lambda: {"present": 0, "late": 0, "absent": 0, "sessions": set(), "students": set(), "dept": ""}
+            lambda: {"present": 0, "late": 0, "absent": 0, "total_marks": 0, "sessions": set(), "students": set(), "dept": ""}
         )
 
         # Daily trends: date -> {present, late, absent, sessions: set()}
         daily_stats: Dict[date, Dict[str, Any]] = defaultdict(
-            lambda: {"present": 0, "late": 0, "absent": 0, "sessions": set()}
+            lambda: {"present": 0, "late": 0, "absent": 0, "total_marks": 0, "sessions": set()}
         )
 
         # Student attendance counter: student_id -> {present, late, absent, total_sessions}
@@ -156,36 +157,33 @@ class ReportService:
             daily_stats[s.scheduled_date]["sessions"].add(s.id)
             class_stats[s.class_name]["sessions"].add(s.id)
 
-        for r in records:
-            st = r.student
-            sess = r.session
-            if not st or not sess:
-                continue
-
-            status = r.status.upper()
-            is_present = status in ["PRESENT", "MANUAL_PRESENT"]
-            is_late = status == "LATE"
-            is_absent = status in ["ABSENT", "MANUAL_ABSENT"]
-
-            if is_present:
-                present_count += 1
-                class_stats[sess.class_name]["present"] += 1
-                daily_stats[sess.scheduled_date]["present"] += 1
-                student_counters[st.id]["present"] += 1
-            elif is_late:
-                late_count += 1
-                class_stats[sess.class_name]["late"] += 1
-                daily_stats[sess.scheduled_date]["late"] += 1
-                student_counters[st.id]["late"] += 1
+        total_records_count = 0
+        for student_id, recorded_class, recorded_day, status, count in records:
+            class_row = class_stats[recorded_class]
+            day_row = daily_stats[recorded_day]
+            student_row = student_counters[student_id]
+            status = status.upper()
+            if status in ("PRESENT", "MANUAL_PRESENT"):
+                category = "present"
+                present_count += count
+            elif status == "LATE":
+                category = "late"
+                late_count += count
+            elif status in ("ABSENT", "MANUAL_ABSENT"):
+                category = "absent"
             else:
-                absent_count += 1
-                class_stats[sess.class_name]["absent"] += 1
-                daily_stats[sess.scheduled_date]["absent"] += 1
-                student_counters[st.id]["absent"] += 1
+                # Excused marks remain in the existing attendance-rate denominator.
+                # They must never be displayed as absences.
+                category = None
+            if category is not None:
+                class_row[category] += count
+                day_row[category] += count
+                student_row[category] += count
+            class_row["total_marks"] += count
+            day_row["total_marks"] += count
+            student_row["total"] += count
+            total_records_count += count
 
-            student_counters[st.id]["total"] += 1
-
-        total_records_count = present_count + late_count + absent_count
         overall_rate = (
             round((present_count + late_count) / total_records_count * 100.0, 1)
             if total_records_count > 0
@@ -198,7 +196,7 @@ class ReportService:
             c_present = c_data["present"]
             c_late = c_data["late"]
             c_absent = c_data["absent"]
-            c_total = c_present + c_late + c_absent
+            c_total = c_data["total_marks"]
             c_rate = round((c_present + c_late) / c_total * 100.0, 1) if c_total > 0 else 0.0
 
             class_summaries.append(
@@ -221,7 +219,7 @@ class ReportService:
             d_p = d_data["present"]
             d_l = d_data["late"]
             d_a = d_data["absent"]
-            d_total = d_p + d_l + d_a
+            d_total = d_data["total_marks"]
             d_rate = round((d_p + d_l) / d_total * 100.0, 1) if d_total > 0 else 0.0
 
             daily_trends.append(

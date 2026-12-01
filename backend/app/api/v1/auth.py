@@ -55,11 +55,13 @@ async def refresh(
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT, summary="Revoke the current session")
 async def logout(
-    credentials: HTTPAuthorizationCredentials = Security(http_bearer),
+    credentials: HTTPAuthorizationCredentials | None = Security(http_bearer),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> None:
-    await AuthService.logout_session(db, credentials.credentials)
+    # A development-bypass identity has no bearer session to revoke.
+    if credentials is not None:
+        await AuthService.logout_session(db, credentials.credentials)
 
 
 @router.get(
@@ -100,7 +102,7 @@ async def setup_status(db: AsyncSession = Depends(get_db)):
 @router.post("/bootstrap-admin", response_model=UserResponse, status_code=201)
 async def bootstrap_admin(payload: BootstrapRequest, db: AsyncSession = Depends(get_db)):
     if settings.ENVIRONMENT != "development" and not (
-        settings.BOOTSTRAP_TOKEN and secrets.compare_digest(payload.bootstrap_token, settings.BOOTSTRAP_TOKEN)
+        settings.BOOTSTRAP_TOKEN and secrets.compare_digest(payload.bootstrap_token.encode(), settings.BOOTSTRAP_TOKEN.encode())
     ):
         raise HTTPException(403, "A valid bootstrap token is required.")
     async with _setup_lock:
@@ -132,7 +134,7 @@ async def update_user(user_id: str, payload: UserUpdateRequest, db: AsyncSession
     if payload.is_active is not None:
         user.is_active = payload.is_active
     if payload.password:
-        user.password_hash = hash_password(payload.password)
+        user.password_hash = await asyncio.to_thread(hash_password, payload.password)
         record_activity(db, actor, "RESET_PASSWORD", "User", user.id)
     if payload.is_active is not None:
         record_activity(db, actor, "ENABLE_ACCOUNT" if payload.is_active else "DISABLE_ACCOUNT", "User", user.id)
@@ -179,6 +181,7 @@ async def my_attendance(db: AsyncSession = Depends(get_db), user: User = Depends
         "name": details.roster_name if details and details.roster_name else f"{student.first_name} {student.last_name}",
         "student_id": user.username,
         "student_pid": student.student_code,
+        "status": student.status,
         "avatar_url": student.avatar_url,
         "roll_number": student.roll_number,
         "department": student.department,

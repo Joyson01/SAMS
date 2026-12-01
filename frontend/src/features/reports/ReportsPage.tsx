@@ -1,3 +1,4 @@
+import { formatCalendarDate, localDate } from '../../utils/formatDate';
 import { EmptyState, Button } from '../../components/ui';
 import { formatApiErrorMessage } from '../../utils/apiError';
 import React, { useState, useEffect } from 'react';
@@ -16,12 +17,6 @@ import {
   InstitutionAnalyticsResponse,
   ClassAttendanceSummary,
 } from '../../types/reports';
-
-function localDate(value: Date): string {
-  const month = String(value.getMonth() + 1).padStart(2, '0');
-  const day = String(value.getDate()).padStart(2, '0');
-  return `${value.getFullYear()}-${month}-${day}`;
-}
 
 function initialFilters(): AnalyticsFilterParams {
   const today = new Date();
@@ -62,6 +57,7 @@ export const ReportsPage: React.FC = () => {
       setAnalytics(await fetchInstitutionAnalytics(filters));
       setApplied(filters);
     } catch (err) {
+      setAnalytics(null);
       setError(formatApiErrorMessage(err, 'Unable to load reports. Please try again.'));
     } finally {
       setLoading(false);
@@ -153,40 +149,31 @@ export const ReportsPage: React.FC = () => {
       </form>
       {error && <p role="alert" className="rounded-xl border border-danger/30 bg-danger/10 p-4 text-sm text-danger">{error}</p>}
       {notice && <p role="status" className="rounded-xl bg-success/10 p-4 text-sm text-success">{notice}</p>}
-      {/* 4 Summary Metrics Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-surface border border-border rounded-xl p-5 shadow-sm">
-          <div className="text-xs font-medium text-text-muted uppercase tracking-wider">Total Enrolled</div>
-          <div className="text-3xl font-bold text-text mt-2">
-            {loading ? '-' : analytics?.total_students_enrolled ?? 0}
-          </div>
-          <p className="text-xs text-text-muted mt-1">Students</p>
-        </div>
+      <dl className="grid grid-cols-2 gap-2 sm:gap-4 xl:grid-cols-4" aria-label="Attendance summary" aria-busy={loading}>
+        {[
+          ['Students enrolled', analytics?.total_students_enrolled],
+          ['Sessions held', analytics?.total_sessions_conducted],
+          ['Attendance rate', analytics && `${analytics.overall_attendance_rate_pct}%`],
+          ['Students below 75%', analytics?.defaulter_students_count],
+        ].map(([label, value]) => <div key={label} className="rounded-xl border border-border bg-surface p-3 sm:p-5">
+          <dt className="text-sm font-medium text-text-muted">{label}</dt>
+          <dd className="mt-2 text-2xl font-semibold tabular-nums text-text sm:text-3xl">{loading || value == null ? '—' : value}</dd>
+        </div>)}
+      </dl>
 
-        <div className="bg-surface border border-border rounded-xl p-5 shadow-sm">
-          <div className="text-xs font-medium text-text-muted uppercase tracking-wider">Sessions Held</div>
-          <div className="text-3xl font-bold text-text mt-2">
-            {loading ? '-' : analytics?.total_sessions_conducted ?? 0}
-          </div>
-          <p className="text-xs text-text-muted mt-1">Conducted classes</p>
-        </div>
-
-        <div className="bg-surface border border-border rounded-xl p-5 shadow-sm">
-          <div className="text-xs font-medium text-text-muted uppercase tracking-wider">Attendance Rate</div>
-          <div className="text-3xl font-bold text-indigo-600 mt-2">
-            {loading ? '-' : `${analytics?.overall_attendance_rate_pct ?? 0}%`}
-          </div>
-          <p className="text-xs text-text-muted mt-1">Average presence</p>
-        </div>
-
-        <div className="bg-surface border border-border rounded-xl p-5 shadow-sm">
-          <div className="text-xs font-medium text-text-muted uppercase tracking-wider">Low Attendance (&lt;75%)</div>
-          <div className="text-3xl font-bold text-amber-600 mt-2">
-            {loading ? '-' : analytics?.defaulter_students_count ?? 0}
-          </div>
-          <p className="text-xs text-text-muted mt-1">Defaulters flagged</p>
-        </div>
-      </div>
+      {!loading && analytics && analytics.daily_trends.length > 0 && <section aria-labelledby="report-trend" className="rounded-xl border border-border bg-surface p-4 sm:p-5">
+        <h2 id="report-trend" className="text-lg font-semibold">Daily attendance</h2>
+        <p className="mb-4 mt-1 text-sm text-text-muted">Most recent {Math.min(7, analytics.daily_trends.length) === 1 ? 'recorded day' : `${Math.min(7, analytics.daily_trends.length)} recorded days`} in the selected period.</p>
+        <ul className="space-y-2">
+          {analytics.daily_trends.slice(-7).map(day => <li key={day.record_date} className="grid grid-cols-[auto_minmax(0,1fr)_3.5rem] items-center gap-3 text-sm tabular-nums">
+            <time dateTime={day.record_date}>{formatCalendarDate(day.record_date)}</time>
+            <span aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-surface-muted">
+              <span className="block h-full rounded-full bg-primary" style={{ width: `${Math.min(100, Math.max(0, day.attendance_pct))}%` }} />
+            </span>
+            <span className="text-right font-medium">{day.attendance_pct}%</span>
+          </li>)}
+        </ul>
+      </section>}
 
       {/* Class Breakdowns Section */}
       <div className="space-y-4">
@@ -195,11 +182,11 @@ export const ReportsPage: React.FC = () => {
         {/* Clean Table */}
         <div className="bg-surface border border-border rounded-xl overflow-hidden shadow-sm">
           {loading ? (
-            <div className="py-16 text-center text-text-muted text-xs">
+            <div role="status" className="py-16 text-center text-text-muted text-xs">
               <RefreshCw className="w-5 h-5 animate-spin mx-auto text-indigo-600 mb-2" />
               Loading report data...
             </div>
-          ) : !analytics || analytics.class_breakdowns.length === 0 ? (
+          ) : !analytics ? null : analytics.class_breakdowns.length === 0 ? (
             <EmptyState title="No matching class data" description="Try a different date range, class, or subject."/>
           ) : (
             <div><div className="divide-y divide-border md:hidden">{analytics.class_breakdowns.map(cls=><article key={cls.class_name} className="space-y-3 p-4"><div className="flex items-center justify-between gap-3"><h3 className="font-semibold">{cls.class_name}</h3><strong className="text-primary">{cls.avg_attendance_pct}%</strong></div><p className="text-sm text-text-muted">{cls.department}</p><div className="flex justify-between text-xs text-text-muted"><span>{cls.total_students_enrolled} enrolled</span><span>{cls.present_count} present marks</span></div><div className="h-2 rounded-full bg-surface-muted"><div className="h-full rounded-full bg-primary" style={{width:`${Math.min(100,Math.max(0,cls.avg_attendance_pct))}%`}}/></div></article>)}</div><div className="hidden overflow-x-auto md:block">

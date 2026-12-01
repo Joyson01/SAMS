@@ -1,4 +1,5 @@
 import { useDialogFeedback } from '../../components/common/useDialogFeedback';
+import { Modal } from '../../components/ui/Modal';
 import React, { useState, useEffect } from 'react';
 import {
   Calendar,
@@ -8,8 +9,6 @@ import {
   ChevronRight,
   RefreshCw,
   Edit2,
-  X,
-  Sparkles,
   Layers,
 } from 'lucide-react';
 import {
@@ -135,6 +134,8 @@ export const TimetablePage: React.FC<TimetablePageProps> = ({ onNavigate, canEdi
       && weekDates[day].dateStr >= effectiveDate(selectedClass?.effective_from);
   });
   const days = DAYS_OF_WEEK.filter(day => scheduled.some(entry => entry.day_of_week.toLowerCase() === day.toLowerCase()));
+  const [agendaDay, setAgendaDay] = useState<string>(() => DAYS_OF_WEEK[(new Date().getDay() + 6) % 7]);
+  const activeDay = days.includes(agendaDay) ? agendaDay : days[0];
   const periods = Array.from(new Set(scheduled.map(entry => `${entry.start_time}/${entry.end_time}`))).sort()
     .map(pair => { const [start, end] = pair.split('/'); return { start, end }; });
 
@@ -282,21 +283,23 @@ export const TimetablePage: React.FC<TimetablePageProps> = ({ onNavigate, canEdi
     }
   };
 
-  const renderCellContent = (dayName: string, start: string, end: string) => {
-    const entries = scheduled.filter(entry => entry.day_of_week.toLowerCase() === dayName.toLowerCase()
-      && entry.start_time === start && entry.end_time === end);
-    return entries.length ? entries.map(entry => (
+  const renderEntry = (entry: TimetableEntry, dayName: string) => (
       <div key={entry.id} className="mb-2 space-y-2 rounded-xl border border-border bg-surface p-3 text-xs">
         <strong>{entry.label}</strong>
         <div className="text-text-muted">{[entry.entry_type, entry.batch, entry.room].filter(Boolean).join(' · ')}</div>
         {entry.subject_name && <div>{entry.subject_code} {entry.subject_name}</div>}
         <div className="flex flex-wrap gap-2">
-          {entry.entry_type === 'SUBJECT' && <button className="inline-flex items-center gap-1 text-indigo-700"
+          {entry.entry_type === 'SUBJECT' && <button className="inline-flex min-h-11 items-center gap-1 font-semibold text-primary"
             onClick={() => handleOpenCreateSession(entry, dayName)}><Plus size={14} />Create Session</button>}
-          {canEdit && <button aria-label={`Edit ${entry.label}`} onClick={() => handleOpenEditSlot(entry)}><Edit2 size={14}/></button>}
+          {canEdit && <button className="grid min-h-11 min-w-11 place-items-center rounded-md hover:bg-surface-muted" aria-label={`Edit ${entry.label}`} onClick={() => handleOpenEditSlot(entry)}><Edit2 size={14}/></button>}
         </div>
       </div>
-    )) : <span aria-label="No slot">—</span>;
+  );
+
+  const renderCellContent = (day: string, start: string, end: string) => {
+    const entries = scheduled.filter(entry => entry.day_of_week.toLowerCase() === day.toLowerCase()
+      && entry.start_time === start && entry.end_time === end);
+    return entries.length ? entries.map(entry => renderEntry(entry, day)) : <span aria-label="No slot">—</span>;
   };
 
   return (
@@ -304,14 +307,14 @@ export const TimetablePage: React.FC<TimetablePageProps> = ({ onNavigate, canEdi
       {feedback}
       {(catalogError || loadError) && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-danger/10 p-4 text-sm text-danger"><p>{catalogError || loadError}</p><button className="min-h-11 font-semibold underline" onClick={() => {setLoadError('');void loadData();}}>Retry</button></div>}
       {/* Timetable Header Card */}
-      <div className="bg-surface rounded-3xl border border-border p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-surface rounded-xl border border-border p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="flex items-center gap-2 text-xs font-bold text-indigo-700 uppercase tracking-wider">
-            <Layers className="w-4 h-4 text-indigo-600" />
+          <div className="flex items-center gap-2 text-xs font-bold text-primary uppercase tracking-wider">
+            <Layers className="w-4 h-4 text-primary" />
             <span>{selectedClass?.department}</span>
           </div>
-          <h1 className="text-2xl font-black text-text">Weekly Timetable</h1>
-          <label>Class <select value={selectedClass?.id ?? ''} onChange={event => {
+          <h1 className="text-2xl font-semibold text-text">Weekly Timetable</h1>
+          <label className="block text-sm font-medium">Class <select className="ml-1 min-h-11 max-w-full rounded-lg border border-border bg-surface px-2" value={selectedClass?.id ?? ''} onChange={event => {
             setTimetableEntries([]);
             setSelectedClass(classes.find(section => section.id === event.target.value) ?? null);
           }}>
@@ -326,20 +329,20 @@ export const TimetablePage: React.FC<TimetablePageProps> = ({ onNavigate, canEdi
           <div className="flex items-center bg-surface-muted p-1 rounded-2xl border border-border shadow-inner text-xs">
             <button
               onClick={handlePrevWeek}
-              className="p-1.5 rounded-xl hover:bg-surface text-text-muted hover:text-text transition"
+              className="grid min-h-11 min-w-11 place-items-center rounded-lg hover:bg-surface text-text-muted hover:text-text transition"
               title="Previous Week"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
             <button
               onClick={handleCurrentWeek}
-              className="px-3 py-1.5 rounded-xl font-bold bg-surface text-indigo-700 shadow-sm text-xs transition"
+              className="min-h-11 px-3 py-1.5 rounded-lg font-bold bg-surface text-primary shadow-sm text-xs transition"
             >
               Today
             </button>
             <button
               onClick={handleNextWeek}
-              className="p-1.5 rounded-xl hover:bg-surface text-text-muted hover:text-text transition"
+              className="grid min-h-11 min-w-11 place-items-center rounded-lg hover:bg-surface text-text-muted hover:text-text transition"
               title="Next Week"
             >
               <ChevronRight className="w-4 h-4" />
@@ -357,11 +360,11 @@ export const TimetablePage: React.FC<TimetablePageProps> = ({ onNavigate, canEdi
       </div>
 
       {/* College Timetable Grid */}
-      <div className="bg-surface rounded-3xl border border-border shadow-sm overflow-hidden">
+      <div className="bg-surface rounded-xl border border-border shadow-sm overflow-hidden">
         {/* Week Header Indicator */}
-        <div className="bg-slate-900 text-white px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="bg-surface-muted text-text px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-indigo-400" />
+            <Calendar className="w-4 h-4 text-primary" />
             <span className="font-bold">
               Week of {weekStartDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
             </span>
@@ -372,7 +375,20 @@ export const TimetablePage: React.FC<TimetablePageProps> = ({ onNavigate, canEdi
         </div>
 
         {/* Real Table Grid */}
-        {loading || catalogLoading ? <p className="p-6">Loading timetable…</p> : catalogError || loadError ? null : !periods.length ? <p className="p-6">{selectedClass ? 'No slots scheduled for this week.' : 'No active classes available.'}</p> : <div className="overflow-x-auto">
+        {loading || catalogLoading ? <p role="status" className="p-6">Loading timetable…</p> : catalogError || loadError ? null : !periods.length ? <p className="p-6">{selectedClass ? 'No slots scheduled for this week.' : 'No active classes available.'}</p>  : <><div className="space-y-4 p-4 xl:hidden">
+          <label className="block space-y-1 text-sm font-medium">Day
+            <select className="block min-h-11 w-full rounded-lg border border-border bg-surface px-3" value={activeDay} onChange={event => setAgendaDay(event.target.value)}>
+              {days.map(day => <option key={day} value={day}>{day} · {weekDates[day]?.formatted}</option>)}
+            </select>
+          </label>
+          <ul className="space-y-3">
+            {scheduled.filter(entry => entry.day_of_week.toLowerCase() === activeDay.toLowerCase())
+              .sort((a, b) => a.start_time.localeCompare(b.start_time)).map(entry => <li key={entry.id}>
+                <p className="mb-1 text-xs font-semibold tabular-nums text-text-muted">{entry.start_time} – {entry.end_time}{isCurrentTimeSlot(entry.start_time, entry.end_time, activeDay) && ' · Now'}</p>
+                {renderEntry(entry, activeDay)}
+              </li>)}
+          </ul>
+        </div><div className="hidden overflow-x-auto xl:block">
           <table className="w-full border-collapse text-left min-w-[900px]">
             {/* Table Header: Days of the Week */}
             <thead>
@@ -386,14 +402,14 @@ export const TimetablePage: React.FC<TimetablePageProps> = ({ onNavigate, canEdi
                     <th
                       key={day}
                       className={`py-3 px-4 border-r border-border last:border-r-0 ${
-                        isCurrentDay ? 'bg-indigo-50/80 text-indigo-900 font-black' : ''
+                        isCurrentDay ? 'bg-primary/10 text-primary font-semibold' : ''
                       }`}
                     >
                       <div className="flex items-center justify-between">
                         <span>{day.toUpperCase()}</span>
                         <span
                           className={`text-[10px] font-mono font-medium px-2 py-0.5 rounded-full ${
-                            isCurrentDay ? 'bg-indigo-600 text-white font-bold' : 'text-text-muted bg-surface-muted'
+                            isCurrentDay ? 'bg-primary text-primary-foreground font-bold' : 'text-text-muted bg-surface-muted'
                           }`}
                         >
                           {weekDates[day]?.formatted}
@@ -428,11 +444,11 @@ export const TimetablePage: React.FC<TimetablePageProps> = ({ onNavigate, canEdi
                         <td
                           key={day}
                           className={`p-2.5 border-r border-border last:border-r-0 align-top relative ${
-                            isCurrentDay ? 'bg-indigo-50/20' : ''
+                            isCurrentDay ? 'bg-primary/5' : ''
                           } ${isNow ? 'ring-2 ring-indigo-500 rounded-lg' : ''}`}
                         >
                           {isNow && (
-                            <span className="absolute -top-2 right-2 px-1.5 py-0.5 rounded-md bg-indigo-600 text-white font-black text-[9px] tracking-wider uppercase shadow-xs z-10 animate-pulse">
+                            <span className="absolute -top-2 right-2 px-1.5 py-0.5 rounded-md bg-primary text-primary-foreground font-semibold text-[9px] tracking-wider uppercase shadow-xs z-10 ">
                               ● NOW
                             </span>
                           )}
@@ -445,28 +461,14 @@ export const TimetablePage: React.FC<TimetablePageProps> = ({ onNavigate, canEdi
               })}
             </tbody>
           </table>
-        </div>}
+        </div></>}
       </div>
 
       {/* ========================================================================= */}
       {/* MODAL: QUICK CREATE SESSION FROM TIMETABLE SLOT */}
       {/* ========================================================================= */}
       {sessionModalSlot && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-surface rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-border space-y-4">
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <div className="flex items-center gap-2 font-bold text-text text-base">
-                <Sparkles className="w-4 h-4 text-indigo-600" />
-                <span>Create Attendance Session</span>
-              </div>
-              <button
-                onClick={() => setSessionModalSlot(null)}
-                className="text-text-muted hover:text-text-muted"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
+        <Modal isOpen title="Create attendance session" onClose={() => { if (!creatingSession) setSessionModalSlot(null); }}>
             {sessionError && (
               <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start justify-between gap-2">
                 <div className="flex items-start gap-2">
@@ -509,8 +511,8 @@ export const TimetablePage: React.FC<TimetablePageProps> = ({ onNavigate, canEdi
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="font-bold text-text">Scheduled Date *</label>
-                  <input
+                  <label htmlFor="timetable-scheduled-date" className="font-bold text-text">Scheduled Date *</label>
+                  <input id="timetable-scheduled-date"
                     type="date"
                     required
                     value={sessionForm.scheduled_date}
@@ -520,8 +522,8 @@ export const TimetablePage: React.FC<TimetablePageProps> = ({ onNavigate, canEdi
                 </div>
 
                 <div className="space-y-1">
-                  <label className="font-bold text-text">Room / Hall *</label>
-                  <input
+                  <label htmlFor="timetable-room-hall" className="font-bold text-text">Room / Hall *</label>
+                  <input id="timetable-room-hall"
                     type="text"
                     required
                     value={sessionForm.room}
@@ -534,8 +536,8 @@ export const TimetablePage: React.FC<TimetablePageProps> = ({ onNavigate, canEdi
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="font-bold text-text">Attendance Mode</label>
-                  <select
+                  <label htmlFor="timetable-attendance-mode" className="font-bold text-text">Attendance Mode</label>
+                  <select id="timetable-attendance-mode"
                     value={sessionForm.attendance_mode}
                     onChange={(e) => setSessionForm({ ...sessionForm, attendance_mode: e.target.value as SessionCreatePayload['attendance_mode'] })}
                     className="w-full bg-surface-muted border border-border rounded-xl px-3 py-2 text-xs font-semibold text-text focus:outline-none focus:border-indigo-500"
@@ -546,8 +548,8 @@ export const TimetablePage: React.FC<TimetablePageProps> = ({ onNavigate, canEdi
                 </div>
 
                 <div className="space-y-1">
-                  <label className="font-bold text-text">Late Threshold (Min)</label>
-                  <input
+                  <label htmlFor="timetable-late-threshold-min" className="font-bold text-text">Late Threshold (Min)</label>
+                  <input id="timetable-late-threshold-min"
                     type="number"
                     min="0"
                     max="60"
@@ -581,30 +583,18 @@ export const TimetablePage: React.FC<TimetablePageProps> = ({ onNavigate, canEdi
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </Modal>
       )}
 
       {/* ========================================================================= */}
       {/* MODAL: EDIT / MAP TIMETABLE ENTRY */}
       {/* ========================================================================= */}
       {canEdit && editingEntry && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-surface rounded-3xl max-w-md w-full p-6 shadow-2xl border border-border space-y-4">
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <div className="font-bold text-text text-sm flex items-center gap-2">
-                <Edit2 className="w-4 h-4 text-indigo-600" />
-                <span>Edit Timetable Slot ({editingEntry.day_of_week})</span>
-              </div>
-              <button onClick={() => setEditingEntry(null)} className="text-text-muted hover:text-text-muted">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
+        <Modal isOpen title={`Edit timetable slot · ${editingEntry.day_of_week}`} onClose={() => { if (!savingEdit) setEditingEntry(null); }}>
             <form onSubmit={handleSaveEditSlot} className="space-y-3 text-xs">
               <div className="space-y-1">
-                <label className="font-bold text-text">Timetable Label *</label>
-                <input
+                <label htmlFor="timetable-timetable-label" className="font-bold text-text">Timetable Label *</label>
+                <input id="timetable-timetable-label"
                   type="text"
                   required
                   value={editLabel}
@@ -614,8 +604,8 @@ export const TimetablePage: React.FC<TimetablePageProps> = ({ onNavigate, canEdi
               </div>
 
               <div className="space-y-1">
-                <label className="font-bold text-text">Map to Academic Course</label>
-                <select
+                <label htmlFor="timetable-map-to-academic-course" className="font-bold text-text">Map to Academic Course</label>
+                <select id="timetable-map-to-academic-course"
                   value={editSubjectId}
                   onChange={(e) => setEditSubjectId(e.target.value)}
                   className="w-full bg-surface-muted border border-border rounded-xl px-3 py-2 text-xs font-semibold text-text focus:outline-none focus:border-indigo-500"
@@ -631,8 +621,8 @@ export const TimetablePage: React.FC<TimetablePageProps> = ({ onNavigate, canEdi
 
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
-                  <label className="font-bold text-text">Room / Lab</label>
-                  <input
+                  <label htmlFor="timetable-room-lab" className="font-bold text-text">Room / Lab</label>
+                  <input id="timetable-room-lab"
                     type="text"
                     value={editRoom}
                     onChange={(e) => setEditRoom(e.target.value)}
@@ -642,8 +632,8 @@ export const TimetablePage: React.FC<TimetablePageProps> = ({ onNavigate, canEdi
                 </div>
 
                 <div className="space-y-1">
-                  <label className="font-bold text-text">Batch</label>
-                  <input
+                  <label htmlFor="timetable-batch" className="font-bold text-text">Batch</label>
+                  <input id="timetable-batch"
                     type="text"
                     value={editBatch}
                     onChange={(e) => setEditBatch(e.target.value)}
@@ -654,8 +644,8 @@ export const TimetablePage: React.FC<TimetablePageProps> = ({ onNavigate, canEdi
               </div>
 
               <div className="space-y-1">
-                <label className="font-bold text-text">Entry Type</label>
-                <select
+                <label htmlFor="timetable-entry-type" className="font-bold text-text">Entry Type</label>
+                <select id="timetable-entry-type"
                   value={editType}
                   onChange={(e) => setEditType(e.target.value)}
                   className="w-full bg-surface-muted border border-border rounded-xl px-3 py-2 text-xs font-semibold text-text focus:outline-none focus:border-indigo-500"
@@ -684,8 +674,7 @@ export const TimetablePage: React.FC<TimetablePageProps> = ({ onNavigate, canEdi
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

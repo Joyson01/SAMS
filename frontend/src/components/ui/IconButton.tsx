@@ -33,7 +33,7 @@ export const IconButton: React.FC<IconButtonProps> = ({
       type="button"
       title={label}
       aria-label={label}
-      className={`min-w-11 min-h-11 inline-flex items-center justify-center rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${sizeClasses} ${variantClasses} ${className}`}
+      className={`ui-press shrink-0 min-w-11 min-h-11 inline-flex items-center justify-center rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${sizeClasses} ${variantClasses} ${className}`}
       {...props}
     >
       {children}

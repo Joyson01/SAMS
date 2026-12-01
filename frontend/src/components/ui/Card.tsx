@@ -12,7 +12,7 @@ export const Card: React.FC<CardProps> = ({
 }) => {
   return (
     <div
-      className={`bg-white border border-slate-200 rounded-xl shadow-xs ${
+      className={`min-w-0 bg-surface border border-border rounded-[var(--radius-card)] shadow-[var(--shadow-card)] ${
         compact ? 'p-4' : 'p-4 sm:p-6'
       } ${className}`}
       {...props}

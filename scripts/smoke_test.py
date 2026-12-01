@@ -87,6 +87,7 @@ def run_http(base,bootstrap_token,samples):
         for i in (1,2):
             students.append(request('POST','/students',201,json=dict(student_code=f'SMOKE{i}',roll_number=f'SMOKE{i}',first_name='Smoke',last_name=f'Student {i}',email=f'smoke{i}@example.com',department='CS',class_name='SMOKE-A')))
         sid=students[0]['id']
+        request('POST',f'/student-profiles/{sid}/consent',json={'accepted':True})
         request('PUT',f"/auth/users/{user['id']}/student",json={'roll_number':'SMOKE1','student_code':'SMOKE1'})
         files={'file':('face.jpg',samples[0],'image/jpeg')}
         checked=request('POST',f'/students/{sid}/enroll/check',files=files,data={'pose_type':'FRONT'})
@@ -103,9 +104,11 @@ def run_http(base,bootstrap_token,samples):
         })
         student_headers = {'Authorization': 'Bearer ' + student_tokens['access_token']}
         match_endpoint = '/student-portal/face/match'
-        assert request('POST', match_endpoint, headers=student_headers, files=files) ["matched"] is True
-        assert request('POST', match_endpoint, headers=student_headers,
-                       files={'file': ('other.jpg', samples[1], 'image/jpeg')}) ["matched"] is False
+        known_match = request('POST', match_endpoint, headers=student_headers, files=files)
+        assert [face['status'] for face in known_match['faces']] == ['VERIFIED'], known_match
+        other_match = request('POST', match_endpoint, headers=student_headers,
+                              files={'file': ('other.jpg', samples[1], 'image/jpeg')})
+        assert [face['status'] for face in other_match['faces']] == ['UNKNOWN'], other_match
         now=datetime.now(timezone.utc)
         session=request('POST','/attendance/sessions',201,json=dict(class_id=cls['id'],class_name=cls['name'],subject_id=subject['id'],subject=subject['name'],room='Laptop',scheduled_date=now.date().isoformat(),start_time=now.time().replace(tzinfo=None).isoformat(),end_time=(now+timedelta(minutes=30)).time().replace(tzinfo=None).isoformat()))
         session_id=session['id'];request('PUT',f'/attendance/sessions/{session_id}/start')

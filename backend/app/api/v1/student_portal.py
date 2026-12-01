@@ -16,6 +16,7 @@ from backend.app.models.entities import (
     AttendanceRecord, AttendanceSession, AuditLog, Batch, ClassSection, FaceProfile, Student, StudentPortalRequest, TimetableEntry,
     User, UserStudentLink,
 )
+from backend.app.models.student_profile import StudentProfileExtension
 from backend.app.schemas.attendance import AttendanceOverridePayload
 from backend.app.services.attendance_service import AttendanceService
 from backend.app.services.enrollment_service import POSE_HINTS, check_face_matches, check_image, enroll, face_update_allowed, required_poses
@@ -97,7 +98,7 @@ async def student_timetable(db: AsyncSession = Depends(get_db), user: User = Dep
                       and_(TimetableEntry.batch_id.is_(None), legacy_batch == batch.name.strip().upper()))
     query = select(
         TimetableEntry.id, TimetableEntry.day_of_week, TimetableEntry.start_time,
-        TimetableEntry.end_time, TimetableEntry.label, TimetableEntry.room,
+        TimetableEntry.end_time, TimetableEntry.label, TimetableEntry.room, TimetableEntry.batch, TimetableEntry.entry_type,
     ).where(TimetableEntry.class_id == class_id, TimetableEntry.status == "ACTIVE")
     if batch:
         query = query.where(visible)
@@ -123,6 +124,8 @@ async def student_requests(db: AsyncSession = Depends(get_db), user: User = Depe
                StudentPortalRequest.kind == "FACE_UPDATE")
         .order_by(StudentPortalRequest.created_at.desc(), StudentPortalRequest.id.desc()).limit(1))
     return {
+        "consent_active": bool(await db.scalar(select(StudentProfileExtension.biometric_consent_at).where(StudentProfileExtension.student_id == sid))),
+        "last_face_update": await db.scalar(select(func.max(FaceProfile.created_at)).where(FaceProfile.student_id == sid)),
         "items": [request_data(req) for req in requests],
         "face_update_request": request_data(face_request) if face_request else None,
         "can_update_face": await face_update_allowed(db, sid, user.id),
@@ -221,8 +224,6 @@ async def test_face_match(
         .join(FaceProfile, FaceProfile.student_id == Student.id)
         .where(Student.status == "ACTIVE", scope)
     )).all()
-    if not any(row.id == sid for row in rows):
-        raise HTTPException(409, "Register a face before checking for a match.")
     data = await file.read(10 * 1024 * 1024 + 1)
     if len(data) > 10 * 1024 * 1024:
         raise HTTPException(413, "Upload a JPEG or PNG under 10 MB.")

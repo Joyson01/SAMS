@@ -66,7 +66,8 @@ apiClient.interceptors.response.use(
           setAuthTokens(access_token, refresh_token);
           return access_token as string;
         })
-        .catch(() => {
+        .catch((refreshError: unknown) => {
+          if (!axios.isAxiosError(refreshError) || ![401, 403].includes(refreshError.response?.status ?? 0)) throw refreshError;
           expireSession();
           return null;
         })
@@ -82,7 +83,11 @@ apiClient.interceptors.response.use(
   },
 );
 
-export const fetchHealthStatus = async (): Promise<ServiceHealthResponse> => {
-  const response = await apiClient.get<ServiceHealthResponse>('/health');
-  return response.data;
-};
+let pendingHealth: Promise<ServiceHealthResponse> | undefined;
+
+export function fetchHealthStatus(): Promise<ServiceHealthResponse> {
+  pendingHealth ??= apiClient.get<ServiceHealthResponse>('/health')
+    .then(response => response.data)
+    .finally(() => { pendingHealth = undefined; });
+  return pendingHealth;
+}

@@ -13,6 +13,7 @@ if str(_ROOT) not in sys.path:
 from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -121,6 +122,11 @@ async def request_logging_middleware(request: Request, call_next):
         response.headers["X-Request-ID"] = req_id
         response.headers["X-Process-Time-Ms"] = str(elapsed_ms)
 
+        if settings.ENVIRONMENT == "production" and response.headers.get("content-type", "").startswith("text/html"):
+            response.headers.setdefault("Content-Security-Policy", "frame-ancestors 'self'; base-uri 'self'; object-src 'none'")
+            response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+            response.headers.setdefault("X-Content-Type-Options", "nosniff")
+
         # Skip noisy high-frequency frame polling logs
         if not request.url.path.endswith("/frame") and not request.url.path.endswith("/preview"):
             logger.info(
@@ -220,7 +226,7 @@ async def http_exception_handler(request: Request, exc: HTTPException):
                 "details": details if isinstance(details, list) else [details],
             },
         },
-        headers={"X-Request-ID": req_id},
+        headers={**(exc.headers or {}), "X-Request-ID": req_id},
     )
 
 
@@ -280,7 +286,8 @@ _FRONTEND_DIST = _ROOT / "frontend" / "dist"
 if _FRONTEND_DIST.exists() and (_FRONTEND_DIST / "index.html").exists():
     _ASSETS_DIR = _FRONTEND_DIST / "assets"
     if _ASSETS_DIR.exists():
-        app.mount("/assets", StaticFiles(directory=str(_ASSETS_DIR)), name="frontend-assets")
+        static_assets = StaticFiles(directory=str(_ASSETS_DIR))
+        app.mount("/assets", GZipMiddleware(static_assets, minimum_size=1024, compresslevel=4), name="frontend-assets")
 
 
 @app.get("/", tags=["Root"])

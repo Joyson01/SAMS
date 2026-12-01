@@ -36,7 +36,7 @@ export const SearchInput: React.FC<SearchInputProps> = ({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className={`w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-8 text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors ${
+        className={`w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-11 text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors ${
           sizeVariant === 'sm' ? 'py-1.5 text-xs' : 'py-2 text-sm'
         }`}
         {...props}
@@ -45,7 +45,7 @@ export const SearchInput: React.FC<SearchInputProps> = ({
         <button
           type="button"
           onClick={handleClear}
-          className="absolute right-2.5 p-0.5 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-200 transition-colors"
+          className="absolute right-0 grid w-11 place-items-center rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-200 transition-colors"
           title="Clear search"
         >
           <X className="w-3 h-3" />

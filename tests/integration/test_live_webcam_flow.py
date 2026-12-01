@@ -12,6 +12,7 @@ async def test_live_face_consensus_close_and_isolation(staff_client):
         r=await c.post('/api/v1/students',json=dict(student_code=f'LIVE{n}',roll_number=f'LIVE{n}',first_name='Live',last_name=str(n),email=f'live{n}@example.com',department='CS',class_name='LIVE-A'))
         assert r.status_code==201,r.text
         ids.append(r.json()['id'])
+    assert (await c.post(f'/api/v1/student-profiles/{ids[0]}/consent',json={'accepted':True})).status_code == 200
     r=await c.post(f'/api/v1/students/{ids[0]}/enroll',files={'file':('face.jpg',image,'image/jpeg')},data={'pose_type':'FRONT'})
     assert r.json()['success'],r.text
     now=datetime.now(timezone.utc)

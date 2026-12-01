@@ -38,6 +38,8 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
+    // Keep the avatar library out of the initial JavaScript download.
+    assetsInlineLimit: (path) => path.includes('/student-avatars/') ? false : undefined,
     chunkSizeWarningLimit: 800,
     rollupOptions: {
       output: {

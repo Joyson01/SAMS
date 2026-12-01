@@ -34,16 +34,16 @@ export const Drawer: React.FC<DrawerProps> = ({
   }[width];
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden select-none">
+    <div className="fixed inset-0 z-50 overflow-hidden">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"
+        className="fixed inset-0 bg-black/45"
         onClick={onClose}
       />
 
-      <div className="fixed inset-y-0 right-0 flex max-w-full pl-10">
+      <div className="fixed inset-y-0 right-0 flex max-w-full sm:pl-10">
         <div
-          className={`w-screen ${widthClasses} bg-white border-l border-slate-200 shadow-2xl flex flex-col`}
+          className={`ui-drawer w-screen ${widthClasses} bg-white border-l border-slate-200 shadow-2xl flex flex-col`}
           ref={dialogRef}
           tabIndex={-1}
           aria-labelledby={titleId}
@@ -53,11 +53,11 @@ export const Drawer: React.FC<DrawerProps> = ({
           {/* Header */}
           <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 bg-white">
             <div className="min-w-0 pr-3">
-              <h3 id={titleId} className="text-base font-semibold text-slate-900 tracking-tight truncate">
+              <h3 id={titleId} className="text-base font-semibold text-slate-900 tracking-tight break-words">
                 {title}
               </h3>
               {subtitle && (
-                <p className="text-xs text-slate-500 mt-0.5 truncate">{subtitle}</p>
+                <p className="text-xs text-slate-500 mt-0.5 break-words">{subtitle}</p>
               )}
             </div>
             <IconButton label="Close panel" onClick={onClose} size="sm" variant="ghost">

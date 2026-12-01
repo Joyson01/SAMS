@@ -20,6 +20,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import TypeDecorator, JSON
 
 from backend.app.database.base import Base
+from backend.app.core.biometrics import EncryptedTemplate
 
 # Universal JSON column type supporting both SQLite and PostgreSQL
 JSON_TYPE = JSON().with_variant(JSONB, "postgresql")
@@ -132,8 +133,8 @@ class FaceProfile(Base):
 
     id: Mapped[str] = mapped_column(GUID, primary_key=True, default=generate_uuid)
     student_id: Mapped[str] = mapped_column(GUID, ForeignKey("students.id", ondelete="CASCADE"), index=True, nullable=False)
-    # Stored as serialized JSON list of floats for broad database compatibility
-    embedding_data: Mapped[List[float]] = mapped_column(JSON_TYPE, nullable=False)
+    # Authenticated ciphertext shares the existing JSON column with readable legacy rows.
+    embedding_data: Mapped[List[float]] = mapped_column(EncryptedTemplate(), nullable=False)
     model_name: Mapped[str] = mapped_column(String(64), default="ArcFace-ResNet50", nullable=False)
     model_version: Mapped[str] = mapped_column(String(32), default="1.0.0", nullable=False)
     quality_score: Mapped[float] = mapped_column(Float, default=1.0, nullable=False)

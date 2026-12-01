@@ -14,3 +14,15 @@ def test_settings_env_override():
     assert settings.PROJECT_NAME == "Custom SAMS Test"
     assert settings.DEBUG is False
 
+
+
+def test_production_name_is_normalized_before_secret_validation(monkeypatch):
+    import pytest
+    from pydantic import ValidationError
+
+    monkeypatch.delenv("DEBUG", raising=False)
+    with pytest.raises(ValidationError, match="unique SECRET_KEY"):
+        Settings(_env_file=None, ENVIRONMENT=" Production ", SECRET_KEY="development-only-change-me-before-deploying")
+    config = Settings(_env_file=None, ENVIRONMENT=" PROD ", SECRET_KEY="x" * 48)
+    assert config.ENVIRONMENT == "production"
+    assert config.DEBUG is False

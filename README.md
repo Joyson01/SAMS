@@ -397,7 +397,7 @@ python -m alembic -c backend/alembic.ini current
 python -m alembic -c backend/alembic.ini check
 ```
 
-The bootstrap creates the current schema and records its Alembic revision in one transaction. It refuses databases with existing tables or views. The historical upgrade path from earlier revisions still needs repair and verification. PostgreSQL bootstrap has not been verified against a running PostgreSQL server.
+The bootstrap creates the current schema and records its Alembic revision in one transaction. It refuses databases with existing tables or views. The historical upgrade path from earlier revisions still needs repair and verification. The empty PostgreSQL bootstrap has been exercised against a disposable server, including revision and schema-drift checks.
 
 In production, login, live frame analysis, photo inference, and video submission have separate per-IP limits shared across the API aliases. A throttled request returns HTTP 429 with a `Retry-After` header. Compose keeps the backend on its internal network and Nginx replaces incoming forwarded-client headers. For other reverse proxies, trust only the proxy that sets the client IP. Clients behind a shared IP share each quota. The limits apply to HTTP and are stored in the backend worker’s memory.
 

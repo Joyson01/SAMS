@@ -1,64 +1,101 @@
-import mascot from "../../assets/atted-mascot.webp";
-import React, { FormEvent, useEffect, useState } from 'react';
-import { Eye, EyeOff } from 'lucide-react';
-import { login, register, bootstrapAdmin } from '../../services/authApi';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { ArrowRight, Eye, EyeOff } from 'lucide-react';
+import { login, register, bootstrapAdmin, type AuthUser } from '../../services/authApi';
 import { formatApiErrorMessage } from '../../utils/apiError';
-import { Button } from '../ui';
+import { Button, Input, ThemeToggle } from '../ui';
+import mascot from '../../assets/atted-mascot.webp';
 
-export const AuthPage: React.FC<{ onLogin: () => Promise<void> }> = ({ onLogin }) => {
-  const [mode, setMode] = useState(window.location.pathname === '/setup' ? 'setup' : window.location.pathname === '/register' ? 'register' : 'login');
-  useEffect(() => {
-    if (window.location.pathname === '/student-login') {
-      history.replaceState(history.state, '', `/login${location.search}${location.hash}`);
-    }
-  }, []);
-  const [form, setForm] = useState({username: '', email: '', full_name: '', password: '', bootstrap_token: ''});
+type Mode = 'login' | 'register' | 'setup';
+const initialForm = { username: '', email: '', full_name: '', password: '', bootstrap_token: '' };
+type Field = keyof typeof initialForm;
+const labels = { username: 'Username', email: 'Email address', full_name: 'Full name', password: 'Password', bootstrap_token: 'Bootstrap token' };
+const titles = { login: 'Sign in', register: 'Create your account', setup: 'Set up the first administrator' };
+
+export function AuthPage({ onLogin }: { onLogin: (user: AuthUser) => void }) {
+  const [mode] = useState<Mode>(location.pathname === '/setup' ? 'setup' : location.pathname === '/register' ? 'register' : 'login');
+  const [form, setForm] = useState(initialForm);
   const [error, setError] = useState(new URLSearchParams(location.search).has('expired') ? 'Your session expired. Please sign in again.' : '');
   const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
   const [showPassword, setShowPassword] = useState(false);
-  const strength = [form.password.length >= 8, /[a-z]/i.test(form.password), /\d/.test(form.password)].filter(Boolean).length;
-  const submit = async (event: FormEvent) => {
-    event.preventDefault(); setError(''); setBusy(true);
+  const creating = mode !== 'login';
+  const fields: Field[] = creating ? ['username', 'full_name', 'email', 'password'] : ['username', 'password'];
+  if (mode === 'setup') fields.push('bootstrap_token');
+  useEffect(() => {
+    if (location.pathname === '/student-login') history.replaceState(history.state, '', `/login${location.search}${location.hash}`);
+  }, []);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (submitting.current) return;
+    submitting.current = true;
+    setBusy(true);
+    setError('');
     try {
       if (mode === 'register') await register(form);
       if (mode === 'setup') await bootstrapAdmin(form);
-      await login(form.username.trim(), form.password);
-      await onLogin();
-      history.replaceState(null, '', '/');
-    } catch (e) { setError(formatApiErrorMessage(e, 'Unable to sign in or create the account.')); }
-    finally { setBusy(false); }
-  };
-  return <main className="flex min-h-screen items-center justify-center bg-background px-4 py-6 sm:px-8 text-text">
-    <div className="grid w-full max-w-5xl overflow-hidden rounded-[2rem] border border-border bg-surface shadow-card lg:grid-cols-[1fr_1.02fr]">
-      <aside className="auth-brand flex items-center gap-4 px-6 py-5 text-[#f5eddb] sm:px-10 lg:flex-col lg:items-start lg:justify-center lg:gap-8 lg:p-12">
-        <img src={mascot} alt="" width="512" height="512" className="h-16 w-16 shrink-0 lg:h-56 lg:w-56" />
-        <div>
-          <p className="text-2xl font-semibold tracking-tight lg:text-5xl">AttedDEL</p>
-          <p className="mt-1 text-sm text-[#d9e7d3] lg:mt-3 lg:text-lg">College attendance and classroom portal</p>
+      const user = await login(form.username.trim(), form.password);
+      onLogin(user);
+      if (['/register', '/setup', '/login', '/student-login'].includes(location.pathname)) {
+        history.replaceState(null, '', '/');
+      }
+    } catch (cause) {
+      setError(formatApiErrorMessage(cause, creating ? 'Unable to create the account.' : 'Unable to sign in.'));
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
+  }
+
+  return <main className="min-h-screen bg-background text-text">
+    <header className="flex items-center justify-between border-b border-border bg-surface px-5 py-3 sm:px-10">
+      <div className="flex items-center gap-2.5">
+        <img src={mascot} alt="" width="40" height="40" className="h-10 w-10 rounded-lg bg-[#163f30]"/>
+        <span className="text-lg font-semibold tracking-tight">AttedDEL</span>
+      </div>
+      <ThemeToggle/>
+    </header>
+    <div className="mx-auto grid w-full max-w-5xl items-stretch px-4 py-8 sm:px-8 sm:py-14 lg:grid-cols-[.85fr_1fr]">
+      <aside className="auth-brand hidden rounded-l-xl px-10 py-12 text-white lg:flex lg:flex-col lg:justify-between">
+        <img src={mascot} alt="" width="144" height="144" className="h-36 w-36 object-contain"/>
+        <div className="mt-12">
+          <p className="max-w-xs text-3xl font-semibold leading-tight tracking-tight">College attendance portal</p>
+          <p className="mt-3 max-w-xs text-sm leading-6 text-[#d1e5d9]">Access your attendance records and classroom tools with your college account.</p>
         </div>
       </aside>
-      <section className="self-center p-6 sm:p-10 lg:p-12">
-        <h1 className="mb-6 text-3xl font-semibold tracking-tight">{mode === 'login' ? 'Sign in' : mode === 'setup' ? 'First administrator' : 'Create your account'}</h1>
-      {mode === 'setup' && <p className="mb-5 text-sm text-text-muted">Production setup requires a bootstrap token.</p>}
-      <form onSubmit={submit} className="space-y-5">
-        {(['username', ...(mode !== 'login' ? ['full_name', 'email'] : []), 'password', ...(mode === 'setup' ? ['bootstrap_token'] : [])] as (keyof typeof form)[]).map(key => <div key={key}><label htmlFor={`auth-${key}`} className="mb-2 block text-sm font-medium">{key === 'username' && mode === 'login' ? 'Username or email' : <span className="capitalize">{key.replace('_', ' ')}</span>}{key === 'bootstrap_token' && <span className="ml-1 text-xs font-normal text-text-muted">if required</span>}</label><div className="relative">
-          <input id={`auth-${key}`} placeholder={mode === 'login' ? ({ username: 'e.g. 124name2000', password: 'last 4 digit' } as Partial<Record<keyof typeof form, string>>)[key] : undefined} className={`min-h-12 w-full rounded-xl border border-border bg-surface px-3 py-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 ${key === 'password' ? 'pr-14' : ''}`} type={key === 'password' ? (showPassword ? 'text' : 'password') : key === 'bootstrap_token' ? 'password' : key === 'email' ? 'email' : 'text'} required={key !== 'bootstrap_token'} minLength={key === 'password' && mode !== 'login' ? 8 : undefined} autoComplete={key === 'password' ? (mode === 'login' ? 'current-password' : 'new-password') : key === 'username' ? 'username' : key === 'email' ? 'email' : key === 'full_name' ? 'name' : 'off'} value={form[key]} disabled={busy} onChange={e => setForm({...form, [key]: e.target.value})}/>
-          {key === 'password' && <button type="button" className="absolute inset-y-0 right-0 w-12 text-text-muted" aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff className="mx-auto" size={18}/> : <Eye className="mx-auto" size={18}/>}</button>}
-        </div></div>)}
-        {mode !== 'login' && <div><div className="mb-2 flex gap-1" aria-label={`Password requirements: ${strength} of 3 met`}>{[1,2,3].map(i => <div key={i} className={`h-1 flex-1 rounded-full ${strength >= i ? 'bg-primary' : 'bg-surface-muted'}`}/>)}</div><p className="text-xs leading-5 text-text-muted">Use at least 8 characters, including a letter and a digit.</p></div>}
-        {error && <p role="alert" className="rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p>}
-        <Button disabled={busy} type="submit" className="w-full min-h-12">{busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}</Button>
-      </form>
-      {mode !== 'login' && (
-        <nav aria-label="Account options" className="mt-7 border-t border-border pt-5 text-sm">
-          <button type="button" className="min-h-11 font-medium text-primary" onClick={() => {
-            setMode('login');
-            setError('');
-            history.replaceState(null, '', '/login');
-          }}>Sign in</button>
-        </nav>
-      )}
+      <section className="mx-auto w-full max-w-lg rounded-xl border border-border bg-surface p-5 sm:p-9 lg:max-w-none lg:rounded-l-none lg:p-12">
+        <h1 className="text-2xl font-semibold tracking-tight">{titles[mode]}</h1>
+        <p className="mb-7 mt-2 text-sm leading-6 text-text-muted">{mode === 'login' ? 'Enter your college account details to continue.' : mode === 'setup' ? 'Production setup requires a bootstrap token.' : 'Enter your details to register a student account.'}</p>
+        <form onSubmit={submit} className="space-y-4">
+          {fields.map(key => {
+            const password = key === 'password';
+            const token = key === 'bootstrap_token';
+            const autoComplete = password ? (creating ? 'new-password' : 'current-password') : token ? 'off' : key === 'full_name' ? 'name' : key;
+            return <div key={key} className="relative">
+              <Input id={`auth-${key}`} name={key} label={key === 'username' && !creating ? 'Username or email' : labels[key]}
+                type={password ? (showPassword ? 'text' : 'password') : token ? 'password' : key === 'email' ? 'email' : 'text'}
+                className={password ? 'pr-12' : ''} required={!token} autoComplete={autoComplete}
+                minLength={creating ? ({ username: 3, full_name: 2, password: 8 } as Partial<Record<Field, number>>)[key] : undefined}
+                maxLength={creating ? ({ username: 64, full_name: 128, password: 128 } as Partial<Record<Field, number>>)[key] : undefined}
+                helperText={password && creating ? 'Use at least 8 characters, including a letter and a digit.' : undefined}
+                disabled={busy} value={form[key]} onChange={event => {
+                  const value = event.target.value;
+                  if (password && creating) {
+                    const message = new TextEncoder().encode(value).length > 72 ? 'Use a password of 72 UTF-8 bytes or fewer.' :
+                      value && (!/\p{L}/u.test(value) || !/\p{Nd}/u.test(value)) ? 'Include a letter and a digit.' : '';
+                    event.target.setCustomValidity(message);
+                  }
+                  setForm(previous => ({ ...previous, [key]: value }));
+                }}
+                rightIcon={password && <button type="button" className="grid h-11 w-11 place-items-center rounded-md text-text-muted" aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff size={18}/> : <Eye size={18}/>}</button>}
+              />
+            </div>;
+          })}
+          {error && <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p>}
+          <Button type="submit" loading={busy} className="w-full">{busy ? 'Please wait…' : <span className="inline-flex items-center gap-2">{creating ? 'Create account' : 'Sign in'}<ArrowRight size={16}/></span>}</Button>
+        </form>
+        {creating && <a href="/login" className="mt-5 inline-flex min-h-11 items-center text-sm font-medium text-primary underline">Back to sign in</a>}
       </section>
     </div>
   </main>;
-};
+}

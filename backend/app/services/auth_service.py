@@ -75,7 +75,7 @@ class AuthService:
         user = User(
             username=register_in.username,
             email=register_in.email,
-            password_hash=hash_password(register_in.password),
+            password_hash=await asyncio.to_thread(hash_password, register_in.password),
             full_name=register_in.full_name,
             role=role,
             department=department,

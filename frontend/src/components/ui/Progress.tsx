@@ -52,8 +52,8 @@ export const Progress: React.FC<ProgressProps> = ({
       )}
       <div role="progressbar" aria-label="Progress" aria-valuenow={percentage} aria-valuemin={0} aria-valuemax={100} className={`w-full bg-slate-100 rounded-full overflow-hidden ${sizeClasses}`}>
         <div
-          className={`h-full rounded-full transition-colors duration-150 ${barColor}`}
-          style={{ width: `${percentage}%` }}
+          className={`h-full origin-left rounded-full transition-transform duration-200 ${barColor}`}
+          style={{ transform: `scaleX(${percentage / 100})` }}
         />
       </div>
     </div>

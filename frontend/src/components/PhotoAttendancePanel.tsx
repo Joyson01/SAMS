@@ -178,7 +178,7 @@ export function PhotoAttendancePanel({ sessionId, active, visible = true, onConf
     {cameraStream && <div className="space-y-3 rounded border p-3">
       <video ref={videoRef} autoPlay playsInline muted className="max-h-[60vh] w-full rounded bg-black" aria-label="Laptop camera preview" />
       <div className="flex gap-3">
-        <button type="button" onClick={captureLaptopPhoto} disabled={busy || files.length >= 3} className="rounded bg-primary px-4 py-2 text-white disabled:opacity-40">Capture photo</button>
+        <button type="button" onClick={captureLaptopPhoto} disabled={busy || files.length >= 3} className="rounded bg-primary px-4 py-2 text-primary-foreground disabled:opacity-40">Capture photo</button>
         <button type="button" onClick={stopCamera} className="rounded border px-4 py-2">Close camera</button>
       </div>
     </div>}

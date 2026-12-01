@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CalendarDays, ChevronDown, ChevronRight, LogOut, Menu, UserRound } from 'lucide-react';
+import { pages } from '../layouts/navigation';
 import { StudentNotifications } from './StudentNotifications';
 import { ThemeToggle } from './ui/ThemeToggle';
 import { StudentAvatar } from './ui/StudentAvatar';
@@ -15,31 +16,6 @@ interface HeaderProps {
   onOpenProfile?: () => void;
   onLogout?: () => void;
 }
-
-const TAB_TITLES: Record<string, string> = {
-  'recognition-test': 'Recognition Test',
-  'anonymous-detection': 'Anonymous Detection',
-  users: 'Users',
-  'my-attendance': 'My Attendance',
-  dashboard: 'Dashboard',
-  'my-timetable': 'My Timetable',
-  classmates: 'Class Space',
-  messages: 'Messages',
-  'student-profile': 'My Profile',
-  classroom: 'Classroom',
-  'semester-results': 'Semester marksheets',
-  department: 'Department',
-  attendance: 'Attendance Sessions',
-  students: 'Students',
-  timetable: 'Timetable',
-  reports: 'Reports',
-  settings: 'Settings',
-  live: 'Live Attendance',
-  media: 'Photo Attendance',
-  enrollment: 'Face Enrollment',
-  subjects: 'Courses & Rooms',
-  audit: 'Audit Logs',
-};
 
 export const Header: React.FC<HeaderProps> = ({
   userName = "",
@@ -78,17 +54,19 @@ export const Header: React.FC<HeaderProps> = ({
     timeZone: 'Asia/Kolkata', day: '2-digit', month: '2-digit', year: 'numeric',
   }).format(today);
   const weekday = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', weekday: 'short' }).format(today);
-  const pageTitle = TAB_TITLES[activeTab] || 'Dashboard';
+  const page = pages.find(item => item.id === activeTab);
+  const pageTitle = page?.label || 'Workspace';
+  useEffect(() => { document.title = pageTitle + ' · Atendel'; }, [pageTitle]);
 
   return (
     <header className="sticky top-0 z-[45] flex min-h-16 items-center justify-between gap-2 border-b border-border bg-surface px-3 text-text sm:gap-4 sm:px-6">
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         {onToggleMobileMenu && <button type="button" onClick={onToggleMobileMenu}
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-text-muted hover:bg-surface-muted md:hidden"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-text-muted hover:bg-surface-muted lg:hidden"
           aria-label="Open navigation"><Menu size={19} aria-hidden="true" /></button>}
         <div className="min-w-0">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="hidden shrink-0 text-sm font-semibold text-primary sm:inline">AttedDEL</span>
+            <span className="hidden shrink-0 text-sm text-text-muted sm:inline">{page?.group}</span>
             <ChevronRight size={14} className="hidden shrink-0 text-text-muted sm:block" aria-hidden="true" />
             <span className="truncate text-sm font-semibold sm:text-base">{pageTitle}</span>
           </div>
@@ -96,13 +74,13 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-        <div className="mr-2 hidden items-center gap-2 rounded-lg bg-surface-muted px-3 py-2 text-xs font-medium text-text-muted lg:flex">
+        <div className="mr-2 hidden items-center gap-2 px-3 py-2 text-xs font-medium text-text-muted lg:flex">
           <CalendarDays size={15} aria-hidden="true" /><span>{weekday}, {dateLabel}</span>
         </div>
         {role === 'STUDENT' && <StudentNotifications openChat={openChat} />}
         <ThemeToggle />
         {onOpenProfile ? <details ref={profileMenu} className="relative ml-1">
-          <summary ref={profileTrigger} aria-label="Profile menu" title="Profile menu"
+          <summary ref={profileTrigger} aria-label={userName ? userName + ', profile menu' : 'Profile menu'} title="Profile menu"
             className="flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center gap-2 rounded-xl border border-border px-1.5 hover:bg-surface-muted sm:px-2 [&::-webkit-details-marker]:hidden">
             <StudentAvatar name={userName || 'Student'} avatarUrl={avatarUrl} />
             <span className="hidden max-w-32 truncate text-sm font-semibold sm:inline">{userName || 'Profile'}</span>

@@ -178,14 +178,19 @@ class DashboardService:
                 )
             )
 
-        # Calculate attendance rate
+        # A day without marks needs the 30-day fallback. Its daily rows also
+        # cover the chart, so one report serves both dashboard sections.
+        trend_start = today - timedelta(days=13)
+        analytics = await ReportService.get_institution_analytics(
+            db, start_date=trend_start if total_records_today else None, end_date=today
+        )
+
         if total_records_today > 0:
             attendance_rate_pct = round(
                 ((present_today + late_today + excused_today) / total_records_today) * 100.0, 1
             )
         else:
             # Fallback to institutional 30-day rate
-            analytics = await ReportService.get_institution_analytics(db)
             attendance_rate_pct = analytics.overall_attendance_rate_pct
 
         summary = DashboardSummaryMetrics(
@@ -308,14 +313,11 @@ class DashboardService:
         # ==========================================
         # 5. ATTENDANCE TREND (PAST 14 DAYS)
         # ==========================================
-        trend_start = today - timedelta(days=13)
-        analytics_trend = await ReportService.get_institution_analytics(
-            db, start_date=trend_start, end_date=today
-        )
-
         attendance_trend: List[DashboardTrendItem] = []
-        for tr in analytics_trend.daily_trends:
+        for tr in analytics.daily_trends:
             d_obj = tr.record_date
+            if d_obj < trend_start:
+                continue
             day_name = d_obj.strftime("%a")  # e.g. Mon, Tue
             attendance_trend.append(
                 DashboardTrendItem(

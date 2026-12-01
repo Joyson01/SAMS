@@ -84,3 +84,45 @@ async def test_attendance_api_rest_workflow(staff_client):
     assert history_resp.json()["total_sessions"] == 1
     assert history_resp.json()["present_sessions"] == 1
 
+
+
+@pytest.mark.asyncio
+async def test_batch_failure_leaves_no_marks_and_retry_respects_zero_grace(staff_client, monkeypatch):
+    from datetime import datetime, timezone
+    from backend.app.services import attendance_service
+    from backend.app.services.presence_service import presence_manager
+
+    now = datetime(2026, 1, 12, 9, 1, tzinfo=timezone.utc)
+    monkeypatch.setattr(attendance_service, "_utc_now", lambda: now)
+    student = await staff_client.post("/api/v1/students", json={
+        "first_name": "Test", "last_name": "Student", "student_code": "B1", "roll_number": "B1",
+        "department": "CS", "class_name": "Batch", "section": "A", "email": "batch@example.com",
+    })
+    assert student.status_code == 201
+    student_id = student.json()["id"]
+    created = await staff_client.post("/api/v1/attendance/sessions", json={
+        "class_name": "Batch", "subject": "Databases", "room": "1",
+        "scheduled_date": now.date().isoformat(), "start_time": "09:00", "end_time": "10:00",
+        "late_threshold_minutes": 0,
+    })
+    assert created.status_code == 201
+    session_id = created.json()["id"]
+    route = f"/api/v1/attendance/sessions/{session_id}"
+    assert (await staff_client.put(route + "/start")).status_code == 200
+
+    mark = {"student_id": student_id, "confidence": 0.9}
+    failed = await staff_client.post(route + "/batch-mark", json={"records": [mark, {"student_id": "missing"}]})
+    assert failed.status_code == 404
+    assert (await staff_client.get(route + "/records")).json() == []
+    assert not presence_manager.get_session_presence(session_id)
+
+    batch = {"records": [{**mark, "status": "ABSENT"}, mark]}
+    response = await staff_client.post(route + "/batch-mark", json=batch)
+    assert response.status_code == 200
+    first, second = response.json()
+    assert first["id"] == second["id"]
+    assert [first["status"], second["status"]] == ["ABSENT", "LATE"]
+    assert second["remarks"] == "Recovered from ABSENT to LATE"
+    retry = await staff_client.post(route + "/batch-mark", json={"records": [mark]})
+    assert retry.json()[0]["id"] == second["id"]
+    assert len((await staff_client.get(route + "/records")).json()) == 1

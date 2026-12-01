@@ -18,13 +18,13 @@ import cv2
 import numpy as np
 from PIL import Image, ImageOps
 from insightface.app import FaceAnalysis
+from backend.app.core.biometrics import decrypt_template
+from backend.app.core.config import settings
+from sqlalchemy.engine import make_url
 
 logger = logging.getLogger("jojipa_sams.face_recognition_service")
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent.parent
-EMBEDDINGS_PATHS = [
-    PROJECT_ROOT / "embeddings" / "student_embeddings.npy",
-]
 OUTPUTS_DIR = PROJECT_ROOT / "outputs"
 PROCESSED_DIR = PROJECT_ROOT / "data" / "uploads" / "media"
 OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
@@ -115,37 +115,33 @@ class FaceRecognitionService:
             self._initialize_engine()
         return self._app
 
+    def use_database_gallery(self, templates):
+        """Publish the committed gallery, including withdrawals, to legacy recognition callers."""
+        gallery = {}
+        for template in templates:
+            gallery[template.student_id] = template.embedding
+            if template.student_code:
+                gallery[template.student_code] = template.embedding
+        self._embeddings = gallery
+        self._canonical_gallery = True
+        self._gallery_matrix_cache = self._gallery_ids_cache = None
+
     def load_embeddings(self, force_reload: bool = False) -> Dict[str, np.ndarray]:
         """
-        Loads and normalizes student embeddings from .npy files or SQLite database.
+        Uses the current database gallery, with a SQLite fallback before application startup.
         Returns: Dict mapping student_id / student_code -> (512,) float32 normalized vector.
         """
+        if getattr(self, "_canonical_gallery", False):
+            return self._embeddings
         if not force_reload and self._embeddings and (time.time() - self._last_embeddings_load_time < 10):
             return self._embeddings
 
         loaded: Dict[str, np.ndarray] = {}
 
-        # 1. Check .npy files
-        for emb_path in EMBEDDINGS_PATHS:
-            if emb_path.is_file():
-                try:
-                    raw_dict = np.load(str(emb_path), allow_pickle=True).item()
-                    if isinstance(raw_dict, dict):
-                        for key, vec in raw_dict.items():
-                            arr = np.asarray(vec, dtype=np.float32)
-                            norm = float(np.linalg.norm(arr))
-                            if norm > 0:
-                                arr = arr / norm
-                            loaded[str(key)] = arr
-                        if len(loaded) > 0:
-                            logger.info(f"[FaceRecognitionService] Loaded {len(loaded)} embeddings from {emb_path}")
-                            break
-                except Exception as e:
-                    logger.warning(f"[FaceRecognitionService] Reading {emb_path}: {e}")
-
-        # 2. Fallback / Synchronize from SQLite face_profiles table
-        db_path = PROJECT_ROOT / "data" / "sams_dev.db"
-        if db_path.is_file():
+        # Use the database as the source of truth. Old file snapshots may contain revoked templates.
+        database = make_url(settings.DATABASE_URL)
+        db_path = Path(database.database or "")
+        if database.get_backend_name() == "sqlite" and db_path.is_file():
             try:
                 conn = sqlite3.connect(str(db_path))
                 conn.row_factory = sqlite3.Row
@@ -165,7 +161,7 @@ class FaceRecognitionService:
                         emb_list = json.loads(raw_emb)
                     else:
                         emb_list = raw_emb
-                    arr = np.asarray(emb_list, dtype=np.float32)
+                    arr = np.asarray(decrypt_template(emb_list), dtype=np.float32)
                     norm = float(np.linalg.norm(arr))
                     if norm > 0:
                         arr = arr / norm
@@ -174,11 +170,6 @@ class FaceRecognitionService:
                         loaded[s_code] = arr
                 conn.close()
 
-                # Sync to .npy for fast loading
-                if len(loaded) > 0:
-                    for target_p in EMBEDDINGS_PATHS:
-                        target_p.parent.mkdir(parents=True, exist_ok=True)
-                        np.save(str(target_p), loaded)
             except Exception as db_err:
                 logger.warning(f"[FaceRecognitionService] Syncing embeddings from DB: {db_err}")
 

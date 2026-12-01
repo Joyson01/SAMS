@@ -215,6 +215,8 @@ class RecognitionService:
 
         async with _gallery_lock:
             pipeline.load_gallery(templates)
+            from backend.app.services.face_recognition_service import face_recognition_service
+            face_recognition_service.use_database_gallery(templates)
 
         logger.info(f"Synchronized gallery index: {len(templates)} templates across {pipeline.matcher.total_students} students.")
         return len(templates)

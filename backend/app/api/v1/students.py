@@ -1,8 +1,8 @@
 from typing import Optional
-from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from backend.app.core.security import require_roles, get_current_user
 from backend.app.core.teacher_access import require_student_access
-from backend.app.models.entities import User
+from backend.app.models.entities import Student, User
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.database.session import get_db
@@ -105,6 +105,13 @@ async def update_student(
     db: AsyncSession = Depends(get_db),
     actor: User = Depends(require_roles("ADMIN", "OPERATOR")),
 ) -> StudentResponse:
+    if actor.role != "ADMIN":
+        academic = {"student_code", "roll_number", "department", "class_name", "batch_id", "section", "status"}
+        supplied = payload.model_fields_set & academic
+        if supplied:
+            student = await db.get(Student, student_id)
+            if student and any(getattr(student, key) != getattr(payload, key) for key in supplied):
+                raise HTTPException(403, "Only administrators can change academic information.")
     return await StudentService.update_student(db=db, student_id=student_id, payload=payload, user_id=actor.id)
 
 
