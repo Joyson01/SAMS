@@ -103,9 +103,11 @@ def run_http(base,bootstrap_token,samples):
         })
         student_headers = {'Authorization': 'Bearer ' + student_tokens['access_token']}
         match_endpoint = '/student-portal/face/match'
-        assert request('POST', match_endpoint, headers=student_headers, files=files) ["matched"] is True
-        assert request('POST', match_endpoint, headers=student_headers,
-                       files={'file': ('other.jpg', samples[1], 'image/jpeg')}) ["matched"] is False
+        known_match = request('POST', match_endpoint, headers=student_headers, files=files)
+        assert [face['status'] for face in known_match['faces']] == ['VERIFIED'], known_match
+        other_match = request('POST', match_endpoint, headers=student_headers,
+                              files={'file': ('other.jpg', samples[1], 'image/jpeg')})
+        assert [face['status'] for face in other_match['faces']] == ['UNKNOWN'], other_match
         now=datetime.now(timezone.utc)
         session=request('POST','/attendance/sessions',201,json=dict(class_id=cls['id'],class_name=cls['name'],subject_id=subject['id'],subject=subject['name'],room='Laptop',scheduled_date=now.date().isoformat(),start_time=now.time().replace(tzinfo=None).isoformat(),end_time=(now+timedelta(minutes=30)).time().replace(tzinfo=None).isoformat()))
         session_id=session['id'];request('PUT',f'/attendance/sessions/{session_id}/start')
