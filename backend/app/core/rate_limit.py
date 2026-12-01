@@ -23,6 +23,7 @@ VIDEO = Limit(3, 3 / 60)
 
 ROUTE_LIMITS = {
     "/auth/login": ("login", LOGIN),
+    "/auth/register": ("registration", LOGIN),
     "/recognition/process": ("live", LIVE),
     "/recognition/analyze-frame": ("live", LIVE),
     "/student-portal/face/match": ("student-face-check", LIVE),

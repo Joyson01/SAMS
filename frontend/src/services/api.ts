@@ -66,7 +66,8 @@ apiClient.interceptors.response.use(
           setAuthTokens(access_token, refresh_token);
           return access_token as string;
         })
-        .catch(() => {
+        .catch((refreshError: unknown) => {
+          if (!axios.isAxiosError(refreshError) || ![401, 403].includes(refreshError.response?.status ?? 0)) throw refreshError;
           expireSession();
           return null;
         })

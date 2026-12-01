@@ -40,3 +40,26 @@ async def test_api_v1_ping_endpoint(client):
     assert data["status"] == "ok"
     assert data["message"] == "pong"
 
+
+
+@pytest.mark.asyncio
+async def test_health_returns_public_database_failure_message(client, monkeypatch):
+    from backend.app.api.v1 import health
+
+    async def unavailable():
+        return False, "internal-driver-diagnostic", 2.0
+
+    monkeypatch.setattr(health, "check_database_connection", unavailable)
+    response = await client.get("/api/v1/health")
+    database = response.json()["database"]
+    assert database["status"] == "disconnected"
+    assert database["error"] == "Database connection unavailable."
+
+@pytest.mark.asyncio
+async def test_production_html_response_headers(client, monkeypatch):
+    from backend.app.core.config import settings
+    monkeypatch.setattr(settings, 'ENVIRONMENT', 'production')
+    response = await client.get('/api/v1/docs')
+    assert response.status_code == 200
+    assert response.headers['X-Content-Type-Options'] == 'nosniff'
+    assert "frame-ancestors 'self'" in response.headers['Content-Security-Policy']

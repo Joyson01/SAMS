@@ -166,11 +166,7 @@ async def batch_mark_attendance(
     user: User = Depends(get_current_user),
 ) -> List[AttendanceRecordResponse]:
     await require_roster_access(db, user, session_id, {item.student_id for item in payload.records})
-    results = []
-    for item in payload.records:
-        rec = await AttendanceService.mark_attendance(db, session_id, item)
-        results.append(rec)
-    return results
+    return await AttendanceService.mark_attendance_batch(db, session_id, payload.records)
 
 
 @router.get(

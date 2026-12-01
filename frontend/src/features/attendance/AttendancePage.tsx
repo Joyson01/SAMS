@@ -150,6 +150,13 @@ export const AttendancePage: React.FC = () => {
         scheduled_date: dateParam,
       });
       setSessions(list);
+      const url = new URL(window.location.href);
+      const requested = list.find(session => session.id === url.searchParams.get('session_id'));
+      if (requested) {
+        setSelectedSession(requested);
+        url.searchParams.delete('session_id');
+        window.history.replaceState(window.history.state, '', url);
+      }
     } catch (err) {
       setLoadError(formatApiErrorMessage(err, 'Unable to load this view. Please try again.'));
     } finally {

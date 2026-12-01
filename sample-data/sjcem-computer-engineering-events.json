@@ -1,0 +1,86 @@
+{
+  "institution": "St. John College of Engineering and Management",
+  "department": "Computer Engineering",
+  "academic_year": "2025-26",
+  "semester": "Even",
+  "source": "https://sjcem.edu.in/computer-engdeg/wp-content/uploads/sites/8/2026/03/Academic-Calendar-2025-26.pdf",
+  "events": [
+    {
+      "title": "Even semester begins",
+      "category": "General announcement",
+      "start_date": "2025-12-01",
+      "end_date": "2025-12-01",
+      "roles": [
+        "STUDENT",
+        "FACULTY"
+      ],
+      "status": "DRAFT"
+    },
+    {
+      "title": "Winter break",
+      "category": "Holiday",
+      "start_date": "2025-12-24",
+      "end_date": "2026-01-02",
+      "roles": [
+        "STUDENT",
+        "FACULTY"
+      ],
+      "status": "DRAFT"
+    },
+    {
+      "title": "Prasang sports and annual day",
+      "category": "Sports event",
+      "start_date": "2026-01-05",
+      "end_date": "2026-01-09",
+      "roles": [
+        "STUDENT",
+        "FACULTY"
+      ],
+      "status": "DRAFT"
+    },
+    {
+      "title": "Term ends",
+      "category": "Academic deadline",
+      "start_date": "2026-04-11",
+      "end_date": "2026-04-11",
+      "roles": [
+        "STUDENT",
+        "FACULTY"
+      ],
+      "status": "DRAFT"
+    },
+    {
+      "title": "End-semester examinations",
+      "category": "Examination",
+      "start_date": "2026-04-13",
+      "end_date": "2026-04-24",
+      "roles": [
+        "STUDENT",
+        "FACULTY"
+      ],
+      "status": "DRAFT"
+    },
+    {
+      "title": "Provisional results",
+      "category": "General announcement",
+      "start_date": "2026-05-04",
+      "end_date": "2026-05-04",
+      "roles": [
+        "STUDENT",
+        "FACULTY"
+      ],
+      "status": "DRAFT"
+    },
+    {
+      "title": "Supplementary examinations",
+      "category": "Examination",
+      "start_date": "2026-06-01",
+      "end_date": "2026-06-06",
+      "roles": [
+        "STUDENT",
+        "FACULTY"
+      ],
+      "status": "DRAFT"
+    }
+  ]
+}

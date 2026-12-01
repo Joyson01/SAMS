@@ -8,7 +8,7 @@ import { formatApiErrorMessage } from '../../utils/apiError';
 
 type Enrollment = {required_poses:string[];completed_poses:string[];hints:Record<string,string>;complete:boolean};
 export function FaceEnrollmentPage({initialStudentId,canRemoveFaceData,onNavigate}:{initialStudentId?:string;canRemoveFaceData?:boolean;onNavigate?:(tab:string)=>void}) {
- const [students,setStudents]=useState<Student[]>([]),[sid,setSid]=useState(initialStudentId||''),[status,setStatus]=useState<Enrollment|null>(null),[pose,setPose]=useState('FRONT'),[error,setError]=useState(''),[busy,setBusy]=useState(false),[automatic,setAutomatic]=useState(true),[search,setSearch]=useState('');
+ const [students,setStudents]=useState<Student[]>([]),[sid,setSid]=useState(initialStudentId||''),[status,setStatus]=useState<Enrollment|null>(null),[pose,setPose]=useState('FRONT'),[error,setError]=useState(''),[busy,setBusy]=useState(false),[automatic,setAutomatic]=useState(false),[search,setSearch]=useState('');
  const [confirmRemoval, setConfirmRemoval] = useState(false);
  const [removing, setRemoving] = useState(false);
  const [removalError, setRemovalError] = useState('');

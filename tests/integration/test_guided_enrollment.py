@@ -9,7 +9,9 @@ async def test_guided_enrollment_checks_real_image_and_rejects_duplicate(staff_c
     async def student(n):
         r=await c.post('/api/v1/students',json=dict(student_code=f'GUIDE{n}',roll_number=f'GUIDE{n}',first_name='Guide',last_name=str(n),email=f'guide{n}@example.com',department='CS',class_name='TEST-A'))
         assert r.status_code==201,r.text
-        return r.json()['id']
+        sid = r.json()['id']
+        assert (await c.post(f"/api/v1/student-profiles/{sid}/consent", json={"accepted": True})).status_code == 200
+        return sid
     sid=await student(1)
     image=Path('tests/fixtures/sample_student.jpg').read_bytes()
     files={'file':('face.jpg',image,'image/jpeg')}

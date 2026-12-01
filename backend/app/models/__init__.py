@@ -27,3 +27,5 @@ __all__ = [
     "SyncQueue",
 ]
 
+
+from backend.app.models import academic_records, student_profile, teaching  # noqa: F401

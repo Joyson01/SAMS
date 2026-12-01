@@ -1,5 +1,10 @@
 from fastapi import APIRouter
 from backend.app.api.v1 import (
+    academic_workspace,
+    academic_events,
+    assessments,
+    student_profile,
+    teaching,
     anonymous_detection,
     attendance,
     audit,
@@ -51,3 +56,8 @@ api_router.include_router(stream.router)
 
 
 api_router.include_router(photo_attendance.router)
+api_router.include_router(academic_workspace.router)
+api_router.include_router(academic_events.router)
+api_router.include_router(assessments.router)
+api_router.include_router(student_profile.router)
+api_router.include_router(teaching.router)

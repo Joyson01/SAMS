@@ -1,0 +1,422 @@
+{
+  "department": "Computer Engineering",
+  "class_name": "TE-B",
+  "academic_year": "2026-27",
+  "semester": "Even",
+  "version": "SJCEM/Comp/Even/2026-27/V-1",
+  "effective_from": "2026-12-01",
+  "classroom": "CR-02",
+  "saturday_note": "Make-up timetable for declared holidays may be scheduled on Saturday.",
+  "entries": [
+    {
+      "day_of_week": "Monday",
+      "start_time": "09:00",
+      "end_time": "11:00",
+      "label": "MDM - MG",
+      "room": "L6",
+      "batch": null,
+      "entry_type": "SUBJECT",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Monday",
+      "start_time": "11:00",
+      "end_time": "11:15",
+      "label": "Short break",
+      "room": null,
+      "batch": null,
+      "entry_type": "BREAK",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Monday",
+      "start_time": "11:15",
+      "end_time": "12:15",
+      "label": "DL - PK",
+      "room": "CR-02",
+      "batch": null,
+      "entry_type": "SUBJECT",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Monday",
+      "start_time": "12:15",
+      "end_time": "13:15",
+      "label": "ICS - RB (SL)",
+      "room": "CR-02",
+      "batch": null,
+      "entry_type": "SUBJECT",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Monday",
+      "start_time": "13:15",
+      "end_time": "14:15",
+      "label": "Lunch break",
+      "room": null,
+      "batch": null,
+      "entry_type": "BREAK",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Monday",
+      "start_time": "14:15",
+      "end_time": "15:15",
+      "label": "SPCC - AM (SL)",
+      "room": "CR-02",
+      "batch": null,
+      "entry_type": "SUBJECT",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Monday",
+      "start_time": "15:15",
+      "end_time": "16:15",
+      "label": "SEAM - AS",
+      "room": "CR-02",
+      "batch": null,
+      "entry_type": "SUBJECT",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Monday",
+      "start_time": "16:15",
+      "end_time": "17:15",
+      "label": "H/M",
+      "room": null,
+      "batch": null,
+      "entry_type": "SUBJECT",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Tuesday",
+      "start_time": "09:00",
+      "end_time": "10:00",
+      "label": "SEAM - AS",
+      "room": "CR-02",
+      "batch": null,
+      "entry_type": "SUBJECT",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Tuesday",
+      "start_time": "10:00",
+      "end_time": "11:00",
+      "label": "DL - PK (SL)",
+      "room": "CR-02",
+      "batch": null,
+      "entry_type": "SUBJECT",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Tuesday",
+      "start_time": "11:00",
+      "end_time": "11:15",
+      "label": "Short break",
+      "room": null,
+      "batch": null,
+      "entry_type": "BREAK",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Tuesday",
+      "start_time": "11:15",
+      "end_time": "12:15",
+      "label": "MP",
+      "room": "L1",
+      "batch": null,
+      "entry_type": "SUBJECT",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Tuesday",
+      "start_time": "12:15",
+      "end_time": "13:15",
+      "label": "SPCC - AM",
+      "room": "CR-02",
+      "batch": null,
+      "entry_type": "SUBJECT",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Tuesday",
+      "start_time": "13:15",
+      "end_time": "14:15",
+      "label": "Lunch break",
+      "room": null,
+      "batch": null,
+      "entry_type": "BREAK",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Tuesday",
+      "start_time": "14:15",
+      "end_time": "16:15",
+      "label": "SEAM - PC",
+      "room": "L4",
+      "batch": "B1",
+      "entry_type": "SUBJECT",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Tuesday",
+      "start_time": "14:15",
+      "end_time": "16:15",
+      "label": "DL - PK",
+      "room": "L5",
+      "batch": "B2",
+      "entry_type": "SUBJECT",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Tuesday",
+      "start_time": "16:15",
+      "end_time": "17:15",
+      "label": "H/M",
+      "room": null,
+      "batch": null,
+      "entry_type": "SUBJECT",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Tuesday",
+      "start_time": "17:15",
+      "end_time": "18:15",
+      "label": "H/M",
+      "room": null,
+      "batch": null,
+      "entry_type": "SUBJECT",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Wednesday",
+      "start_time": "09:00",
+      "end_time": "10:00",
+      "label": "ICS - RB",
+      "room": "CR-02",
+      "batch": null,
+      "entry_type": "SUBJECT",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Wednesday",
+      "start_time": "10:00",
+      "end_time": "11:00",
+      "label": "SEAM - AS",
+      "room": "CR-02",
+      "batch": null,
+      "entry_type": "SUBJECT",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Wednesday",
+      "start_time": "11:00",
+      "end_time": "11:15",
+      "label": "Short break",
+      "room": null,
+      "batch": null,
+      "entry_type": "BREAK",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Wednesday",
+      "start_time": "11:15",
+      "end_time": "12:15",
+      "label": "DL - PK",
+      "room": "CR-02",
+      "batch": null,
+      "entry_type": "SUBJECT",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Wednesday",
+      "start_time": "12:15",
+      "end_time": "13:15",
+      "label": "Mentoring",
+      "room": "CR-02",
+      "batch": null,
+      "entry_type": "ACTIVITY",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Wednesday",
+      "start_time": "13:15",
+      "end_time": "14:15",
+      "label": "Lunch break",
+      "room": null,
+      "batch": null,
+      "entry_type": "BREAK",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Wednesday",
+      "start_time": "14:15",
+      "end_time": "16:15",
+      "label": "MDM - MG",
+      "room": "L6",
+      "batch": null,
+      "entry_type": "SUBJECT",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Thursday",
+      "start_time": "09:00",
+      "end_time": "10:00",
+      "label": "SPCC - AM",
+      "room": "CR-02",
+      "batch": null,
+      "entry_type": "SUBJECT",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Thursday",
+      "start_time": "10:00",
+      "end_time": "11:00",
+      "label": "OE",
+      "room": null,
+      "batch": null,
+      "entry_type": "SUBJECT",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Thursday",
+      "start_time": "11:00",
+      "end_time": "11:15",
+      "label": "Short break",
+      "room": null,
+      "batch": null,
+      "entry_type": "BREAK",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Thursday",
+      "start_time": "11:15",
+      "end_time": "12:15",
+      "label": "OE",
+      "room": null,
+      "batch": null,
+      "entry_type": "SUBJECT",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Thursday",
+      "start_time": "12:15",
+      "end_time": "13:15",
+      "label": "OE",
+      "room": null,
+      "batch": null,
+      "entry_type": "SUBJECT",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Thursday",
+      "start_time": "13:15",
+      "end_time": "14:15",
+      "label": "Lunch break",
+      "room": null,
+      "batch": null,
+      "entry_type": "BREAK",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Thursday",
+      "start_time": "14:15",
+      "end_time": "15:15",
+      "label": "SEAM - AS (SL)",
+      "room": "CR-02",
+      "batch": null,
+      "entry_type": "SUBJECT",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Thursday",
+      "start_time": "15:15",
+      "end_time": "16:15",
+      "label": "ICS - RB",
+      "room": "CR-02",
+      "batch": null,
+      "entry_type": "SUBJECT",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Friday",
+      "start_time": "09:00",
+      "end_time": "11:00",
+      "label": "DL - PK",
+      "room": "L5",
+      "batch": "B1",
+      "entry_type": "SUBJECT",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Friday",
+      "start_time": "09:00",
+      "end_time": "11:00",
+      "label": "SEAM - PC",
+      "room": "L4",
+      "batch": "B2",
+      "entry_type": "SUBJECT",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Friday",
+      "start_time": "11:00",
+      "end_time": "11:15",
+      "label": "Short break",
+      "room": null,
+      "batch": null,
+      "entry_type": "BREAK",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Friday",
+      "start_time": "11:15",
+      "end_time": "12:15",
+      "label": "MP",
+      "room": "L1",
+      "batch": null,
+      "entry_type": "SUBJECT",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Friday",
+      "start_time": "12:15",
+      "end_time": "13:15",
+      "label": "ICS - RB",
+      "room": "CR-02",
+      "batch": null,
+      "entry_type": "SUBJECT",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Friday",
+      "start_time": "13:15",
+      "end_time": "14:15",
+      "label": "Lunch break",
+      "room": null,
+      "batch": null,
+      "entry_type": "BREAK",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Friday",
+      "start_time": "14:15",
+      "end_time": "15:15",
+      "label": "DL - PK",
+      "room": "CR-02",
+      "batch": null,
+      "entry_type": "SUBJECT",
+      "effective_from": "2026-12-01"
+    },
+    {
+      "day_of_week": "Friday",
+      "start_time": "15:15",
+      "end_time": "16:15",
+      "label": "SPCC - AM",
+      "room": "CR-02",
+      "batch": null,
+      "entry_type": "SUBJECT",
+      "effective_from": "2026-12-01"
+    }
+  ]
+}

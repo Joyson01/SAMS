@@ -1,3 +1,4 @@
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from typing import Any, List, Union
 from pydantic import ValidationInfo, Field
 from pydantic import field_validator
@@ -10,11 +11,31 @@ class Settings(BaseSettings):
     VERSION: str = "1.0.0"
     API_V1_STR: str = "/api/v1"
     ENVIRONMENT: str = "development"
-    DEBUG: bool = True
+    INSTITUTION_TIMEZONE: str = "Asia/Kolkata"
+
+    @field_validator("INSTITUTION_TIMEZONE")
+    @classmethod
+    def validate_timezone(cls, value: str) -> str:
+        try:
+            ZoneInfo(value)
+        except (ZoneInfoNotFoundError, ValueError) as exc:
+            raise ValueError("Use an IANA timezone such as Asia/Kolkata.") from exc
+        return value
+
+    DEBUG: bool = False
     AUTH_BYPASS: bool = False
+    BIOMETRIC_KEY: str = ""
+    BIOMETRIC_LOCAL_KEY_FILE: str = "./data/.biometric.key"
     BOOTSTRAP_TOKEN: str = ""
     TRUSTED_CLOUDFLARE_PROXY_IPS: str = ""
     ENROLLMENT_REQUIRED_POSES: str = "FRONT,LEFT_15,RIGHT_15,TILT_UP,TILT_DOWN,ROLL_RIGHT,BACKUP_FRONT"
+
+    @field_validator("ENVIRONMENT")
+    @classmethod
+    def normalize_environment(cls, value: str) -> str:
+        # All production-only safeguards must agree on the environment name.
+        value = value.strip()
+        return "production" if value.lower() in {"production", "prod"} else value
 
     @field_validator("DEBUG", mode="before")
     @classmethod
@@ -27,7 +48,7 @@ class Settings(BaseSettings):
                 return True
             if v_lower in ("false", "0", "f", "no", "n", "release", "prod", "production"):
                 return False
-        return bool(v)
+        return v
 
     # Database Settings
     DATABASE_URL: str = "sqlite+aiosqlite:///./data/sams_dev.db"

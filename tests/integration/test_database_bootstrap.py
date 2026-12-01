@@ -47,3 +47,20 @@ async def test_bootstrap_refuses_existing_unversioned_database(tmp_path):
             assert tables == ["existing_data"]
     finally:
         await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_runtime_sqlite_engine_enforces_declared_foreign_keys(tmp_path):
+    from backend.app.database.session import _enable_sqlite_pragmas
+    from sqlalchemy.exc import IntegrityError
+
+    engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'constraints.db'}")
+    _enable_sqlite_pragmas(engine)
+    try:
+        async with engine.begin() as conn:
+            await conn.execute(text("CREATE TABLE parents (id INTEGER PRIMARY KEY)"))
+            await conn.execute(text("CREATE TABLE children (parent INTEGER REFERENCES parents(id))"))
+            with pytest.raises(IntegrityError):
+                await conn.execute(text("INSERT INTO children VALUES (10)"))
+    finally:
+        await engine.dispose()

@@ -48,3 +48,10 @@ async def test_development_default_cannot_login_in_production(client,test_db_ses
     monkeypatch.setattr(settings,'ENVIRONMENT','production')
     r=await client.post('/api/v1/auth/login',json={'username_or_email':'admin','password':'Admin@12345'})
     assert r.status_code==403
+
+@pytest.mark.asyncio
+async def test_production_startup_leaves_schema_management_to_operator(monkeypatch):
+    from backend.app.database import session
+    monkeypatch.setattr(settings, 'ENVIRONMENT', 'production')
+    monkeypatch.setattr(session, 'get_engine', lambda: pytest.fail('Implicit production DDL'))
+    await session.init_db_schema()

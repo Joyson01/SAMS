@@ -1,11 +1,24 @@
 import React, { useState, useEffect } from 'react';
+import axios from 'axios';
 import { DashboardLayout } from './layouts/DashboardLayout';
 import { permittedPage } from './layouts/navigation';
 
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { AuthPage } from './components/auth/AuthPage';
 import { clearAuthTokens, getAccessToken } from './services/api';
-import { getCurrentUser, logout } from './services/authApi';
+import { getCurrentUser, logout, type AuthUser } from './services/authApi';
+
+const StudentOverview = React.lazy(() => import('./features/academics/AcademicWorkspace').then(module => ({ default: module.StudentOverview })));
+const MyClasses = React.lazy(() => import('./features/academics/AcademicWorkspace').then(module => ({ default: module.MyClasses })));
+const TeacherProfiles = React.lazy(() => import('./features/academics/AcademicWorkspace').then(module => ({ default: module.TeacherProfiles })));
+const AcademicNotices = React.lazy(() => import('./features/academics/AcademicWorkspace').then(module => ({ default: module.AcademicNotices })));
+const Preferences = React.lazy(() => import('./features/academics/AcademicWorkspace').then(module => ({ default: module.Preferences })));
+const MarksPage = React.lazy(() => import('./features/academics/MarksPage').then(module => ({ default: module.MarksPage })));
+const EventsPage = React.lazy(() => import('./features/academics/EventsPage').then(module => ({ default: module.EventsPage })));
+const TeacherDashboard = React.lazy(() => import('./features/teaching/TeachingWorkspace').then(module => ({ default: module.TeacherDashboard })));
+const TeacherTimetable = React.lazy(() => import('./features/teaching/TeachingWorkspace').then(module => ({ default: module.TeacherTimetable })));
+const TeachingAdministration = React.lazy(() => import('./features/teaching/TeachingWorkspace').then(module => ({ default: module.TeachingAdministration })));
+const TeacherLogbook = React.lazy(() => import('./features/teaching/TeachingWorkspace').then(module => ({ default: module.TeacherLogbook })));
 
 const TimetableEditor = React.lazy(() => import('./features/academics/TimetableEditor').then(module => ({ default: module.TimetableEditor })));
 const LaptopAttendancePage = React.lazy(() => import('./features/live/LaptopAttendancePage').then(module => ({ default: module.LaptopAttendancePage })));
@@ -56,21 +69,36 @@ const Workspace: React.FC = () => {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [isAuthChecking, setIsAuthChecking] = useState<boolean>(true);
 
+  const [sessionError, setSessionError] = useState(false);
+  const [sessionAttempt, setSessionAttempt] = useState(0);
+  function signInUser(user: AuthUser) {
+    setRole(user.role);
+    setUserName(user.full_name);
+    setAvatarUrl(user.avatar_url ?? null);
+    setIsAuthenticated(true);
+  }
+
   useEffect(() => { const expired = () => { setIsAuthenticated(false); history.replaceState(null, '', '/login?expired=1'); }; window.addEventListener('auth-expired', expired); return () => window.removeEventListener('auth-expired', expired); }, []);
 
   useEffect(() => {
     let mounted = true;
+    setSessionError(false);
+    setIsAuthChecking(true);
     if (authBypass) clearAuthTokens();
     if (!authBypass && !getAccessToken()) {
       setIsAuthChecking(false);
       return () => { mounted = false; };
     }
     getCurrentUser()
-      .then(user => { if (mounted) { setRole(user.role); setUserName(user.full_name); setAvatarUrl(user.avatar_url ?? null); setIsAuthenticated(true); } })
-      .catch(() => { clearAuthTokens(); })
+      .then(user => { if (mounted) signInUser(user); })
+      .catch(error => {
+        if (!mounted) return;
+        if (axios.isAxiosError(error) && [401, 403].includes(error.response?.status ?? 0)) clearAuthTokens();
+        else setSessionError(true);
+      })
       .finally(() => { if (mounted) setIsAuthChecking(false); });
     return () => { mounted = false; };
-  }, [authBypass]);
+  }, [authBypass, sessionAttempt]);
 
   useEffect(() => {
     function restorePage() {
@@ -100,20 +128,19 @@ const Workspace: React.FC = () => {
     return <div className="flex min-h-screen items-center justify-center bg-slate-950 text-sm text-slate-300">Checking your session…</div>;
   }
 
+  if (sessionError) {
+    return <main className="grid min-h-screen place-content-center gap-4 bg-background p-6 text-text">
+      <h1 className="text-xl font-semibold">Couldn’t check your session</h1>
+      <p role="status" className="text-sm text-text-muted">Check your connection and try again.</p>
+      <button type="button" className="rounded-lg bg-primary px-4 py-2 font-medium text-primary-foreground" onClick={() => setSessionAttempt(count => count + 1)}>Try again</button>
+    </main>;
+  }
+
   if (!isAuthenticated) {
-    return <AuthPage onLogin={async () => {
-      try {
-        const user = await getCurrentUser();
-        setRole(user.role);
-        setUserName(user.full_name);
-        setAvatarUrl(user.avatar_url ?? null);
-        setActiveTab(initialTab(window.location.pathname));
-        setChatSelection(undefined);
-        setIsAuthenticated(true);
-      } catch (error) {
-        clearAuthTokens();
-        throw error;
-      }
+    return <AuthPage onLogin={user => {
+      signInUser(user);
+      setActiveTab(initialTab(window.location.pathname));
+      setChatSelection(undefined);
     }} />;
   }
 
@@ -138,6 +165,17 @@ const Workspace: React.FC = () => {
         setActiveTab={handleNavigate}
       >
         <ErrorBoundary key={activeTab} fallbackTitle={`Error in ${activeTab.toUpperCase()}`}>
+          {currentTab === 'student-overview' && <StudentOverview onNavigate={handleNavigate}/>}
+          {currentTab === 'academic-notices' && <AcademicNotices role={role} onNavigate={handleNavigate}/>}
+          {currentTab === 'preferences' && <Preferences/>}
+          {currentTab === 'teacher-overview' && <TeacherDashboard onNavigate={handleNavigate}/>}
+          {currentTab === 'teacher-timetable' && <TeacherTimetable onNavigate={handleNavigate}/>}
+          {currentTab === 'teacher-classes' && <MyClasses onNavigate={handleNavigate}/>}
+          {currentTab === 'teacher-logbook' && <TeacherLogbook admin={role === 'ADMIN'}/>}
+          {currentTab === 'teaching-admin' && <TeachingAdministration/>}
+          {['teacher-profile','teacher-profiles'].includes(currentTab) && <TeacherProfiles admin={role === 'ADMIN'}/>}
+          {currentTab === 'events' && <EventsPage role={role}/>}
+          {currentTab === 'marks' && <MarksPage role={role}/>}
           {currentTab === 'my-attendance' && role === 'STUDENT' && <MyAttendancePage />}
           {currentTab === 'student-profile' && role === 'STUDENT' && <MyAttendancePage profileView />}
           {currentTab === 'my-timetable' && role === 'STUDENT' && <StudentTimetable />}
@@ -151,7 +189,7 @@ const Workspace: React.FC = () => {
           {currentTab === 'anonymous-detection' && ['ADMIN','FACULTY'].includes(role) && <AnonymousDetectionPage />}
           {currentTab === 'users' && role === 'ADMIN' && <UsersPage />}
           {currentTab === 'dashboard' && role !== 'FACULTY' && <DashboardOverview onNavigate={handleNavigate} admin={role === 'ADMIN'} />}
-          {currentTab === 'students' && <StudentListPage onNavigate={handleNavigate} canManage={role === 'ADMIN' || role === 'OPERATOR'} />}
+          {currentTab === 'students' && <StudentListPage canEditPrivateProfile={role === 'ADMIN'} onNavigate={handleNavigate} canManage={role === 'ADMIN' || role === 'OPERATOR'} />}
           {currentTab === 'subjects' && role === 'ADMIN' && <><SubjectManagementPage onNavigate={handleNavigate} /><AcademicTools /></>}
           {currentTab === 'timetable' && <><TimetablePage onNavigate={handleNavigate} canEdit={role === 'ADMIN'} />{role === 'ADMIN' && <TimetableEditor />}</>}
           {currentTab === 'enrollment' && (

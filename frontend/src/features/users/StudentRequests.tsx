@@ -21,6 +21,8 @@ export type RequestState = {
   face_update_request: StudentRequest | null;
   can_update_face: boolean;
   existing_poses: string[];
+  consent_active?: boolean;
+  last_face_update?: string | null;
   required_poses: string[];
   hints: Record<string, string>;
 };
@@ -125,8 +127,9 @@ export function FaceRequests({ state, onSaved }: { state: RequestState; onSaved:
   const [notice, setNotice] = useState('');
   const [savedPoses, setSavedPoses] = useState<string[] | null>(null);
   const [editing, setEditing] = useState(false);
-  const [automatic, setAutomatic] = useState(true);
-  const autoEnabled = useRef(true);
+  const [consented,setConsented] = useState(false);
+  const [automatic, setAutomatic] = useState(false);
+  const autoEnabled = useRef(false);
   const saving = useRef(false);
   const stable = useRef<{ pose: string; since: number; lastFrame: number } | null>(null);
   const enrolled = new Set(savedPoses ?? state.existing_poses);
@@ -197,6 +200,12 @@ export function FaceRequests({ state, onSaved }: { state: RequestState; onSaved:
               }} />
             </label>;
 
+  if (!consented) return <div className="space-y-4 text-sm">
+    <p>Face registration stores encrypted templates for attendance and recognition. You can withdraw consent and remove them from your profile. Ask your teacher for manual attendance at any time.</p>
+    <p>If you are under 18, or your birth date is unconfirmed, the college must verify guardian authorization first.</p>
+    {error && <p role="alert" className="text-danger">{error}</p>}
+    <Button loading={busy} onClick={async()=>{setBusy(true);setError('');try{await apiClient.post('/student-profiles/me/consent',{accepted:true});setConsented(true);onSaved();}catch(e){setError(formatApiErrorMessage(e,'Unable to record consent.'));}finally{setBusy(false);}}}>I consent and wish to continue</Button>
+  </div>;
   return <section id="face-registration" className="scroll-mt-24 overflow-hidden rounded-2xl border border-border bg-surface">
     {complete && <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-6">
       <h2 className="flex items-center gap-2 font-semibold"><Check size={19} className="text-primary" /> Face registered</h2>

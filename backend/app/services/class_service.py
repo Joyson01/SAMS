@@ -286,6 +286,9 @@ class ClassService:
         if entry.status not in {"ACTIVE", "INACTIVE"} or entry.entry_type not in {"SUBJECT", "ACTIVITY", "BREAK"}:
             raise HTTPException(422, "Choose a valid slot type and status.")
 
+        from backend.app.services.teaching_conflicts import validate_slot_conflicts
+        await validate_slot_conflicts(db, entry)
+
     @classmethod
     async def create_timetable_entry(cls, db: AsyncSession, entry_in: TimetableEntryCreate) -> TimetableEntryResponse:
         """Creates a new timetable schedule slot."""
@@ -322,7 +325,7 @@ class ClassService:
             raise SAMSException(status_code=404, error_code="TIMETABLE_ENTRY_NOT_FOUND", message=f"Timetable slot '{entry_id}' not found.")
 
         changes = update_in.model_dump(exclude_unset=True)
-        proposed = TimetableEntry(class_id=entry.class_id, **{
+        proposed = TimetableEntry(id=entry.id, class_id=entry.class_id, **{
             field: changes.get(field, getattr(entry, field))
             for field in TimetableEntryUpdate.model_fields
         })

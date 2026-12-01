@@ -20,6 +20,11 @@ export function WebcamPanel({ onFrame, onSample, onCapture, disabled=false, comp
  callback.current=onFrame; sample.current=onSample;
  const [devices,setDevices]=useState<MediaDeviceInfo[]>([]),[device,setDevice]=useState(''),[running,setRunning]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[fps,setFps]=useState(0),[quality,setQuality]=useState<FrameResult['quality']>(),[valid,setValid]=useState(false);
  useEffect(()=>{
+  const stopWhenHidden=()=>{if(document.hidden)setRunning(false);};
+  document.addEventListener('visibilitychange',stopWhenHidden);
+  return ()=>document.removeEventListener('visibilitychange',stopWhenHidden);
+ },[]);
+ useEffect(()=>{
   setCaptureReady(false);
   if(!running||disabled)return;
   let stopped=false,stream:MediaStream|undefined,timer:ReturnType<typeof setTimeout>|undefined;

@@ -6,6 +6,7 @@ __pycache__/
 *.py[cod]
 data/
 models/
+!backend/app/models/
 
 .venv-backend/
 frontend/node_modules/
@@ -20,3 +21,5 @@ outputs/*_detected.jpg
 .venv-attedel/
 
 embeddings/*.npy
+
+/data/.biometric.key

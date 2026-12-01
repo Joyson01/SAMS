@@ -9,6 +9,7 @@ async def test_photo_preview_real_face_no_writes_then_confirm(staff_client,test_
     c=staff_client
     st=(await c.post('/api/v1/students',json=dict(student_code='REAL-PHOTO',roll_number='REAL-PHOTO',first_name='Photo',last_name='Student',email='photo-real@example.com',department='CS',class_name='PHOTO-A'))).json()
     image=Path('tests/fixtures/sample_student.jpg').read_bytes()
+    assert (await c.post(f"/api/v1/student-profiles/{st['id']}/consent", json={"accepted":True})).status_code == 200
     enrolled=await c.post(f"/api/v1/students/{st['id']}/enroll",files={'file':('face.jpg',image,'image/jpeg')},data={'pose_type':'FRONT'})
     assert enrolled.json()['success'],enrolled.text
     now=datetime.now(timezone.utc)

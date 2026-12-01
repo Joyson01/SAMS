@@ -87,6 +87,7 @@ def run_http(base,bootstrap_token,samples):
         for i in (1,2):
             students.append(request('POST','/students',201,json=dict(student_code=f'SMOKE{i}',roll_number=f'SMOKE{i}',first_name='Smoke',last_name=f'Student {i}',email=f'smoke{i}@example.com',department='CS',class_name='SMOKE-A')))
         sid=students[0]['id']
+        request('POST',f'/student-profiles/{sid}/consent',json={'accepted':True})
         request('PUT',f"/auth/users/{user['id']}/student",json={'roll_number':'SMOKE1','student_code':'SMOKE1'})
         files={'file':('face.jpg',samples[0],'image/jpeg')}
         checked=request('POST',f'/students/{sid}/enroll/check',files=files,data={'pose_type':'FRONT'})

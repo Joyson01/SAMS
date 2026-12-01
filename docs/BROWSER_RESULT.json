@@ -2,14 +2,18 @@
   "result": "PASS",
   "checks": [
     "student registration",
-    "student login/My Attendance",
+    "student login/profile",
     "logout",
     "admin bootstrap/login",
     "real-image fake webcam enrollment",
     "live VERIFIED name",
     "switching student clears captured frame",
     "camera stop releases stream",
+    "denied camera permission shows recovery instructions and Retry; permission grant restores verified recognition",
     "390px viewport has no horizontal overflow",
+    "linked student profile edit survives reload",
+    "student recognition dialog closes with Escape",
+    "student withdrawal removes saved face data",
     "no browser JS errors"
   ],
   "enrollment_poses_tested": [

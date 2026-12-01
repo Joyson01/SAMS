@@ -43,4 +43,36 @@ jobs:
           tests/integration/test_classmates.py
           tests/integration/test_semester_results.py
           tests/integration/test_academic_setup.py
+          tests/integration/test_academic_workspace.py
+          tests/integration/test_academic_events_assessments.py
+          tests/integration/test_teaching_workspace.py
+          tests/integration/test_private_student_profile.py
           tests/test_classroom.py
+
+  postgres-bootstrap:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci@only
+          POSTGRES_DB: schema_check
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+asyncpg://postgres:ci%40only@localhost:5432/schema_check
+      DATABASE_FALLBACK_SQLITE: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install 'SQLAlchemy[asyncio]' asyncpg aiosqlite alembic pydantic-settings cryptography
+      - run: python -m scripts.bootstrap_database
+      - run: python -m alembic -c backend/alembic.ini current
+      - run: python -m alembic -c backend/alembic.ini check

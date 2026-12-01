@@ -25,7 +25,7 @@ async def get_health_status() -> ServiceHealthResponse:
         status="connected" if db_connected else "disconnected",
         db_type=db_info if db_connected else "unknown",
         latency_ms=latency_ms,
-        error=None if db_connected else db_info,
+        error=None if db_connected else "Database connection unavailable.",
     )
 
     from backend.app.services.recognition_service import _pipeline_instance

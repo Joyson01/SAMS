@@ -121,3 +121,38 @@ async def test_report_service_analytics_and_defaulters(test_db_session):
     )
     assert "SESS-REP-01" in filtered_csv
     assert "SESS-REP-02" not in filtered_csv
+
+
+@pytest.mark.asyncio
+async def test_report_distinguishes_excused_marks_and_unheld_sessions(test_db_session):
+    from backend.app.models.entities import AttendanceRecord, AttendanceSession, Student
+
+    student = Student(first_name="Report", last_name="Fixture", student_code="R1",
+                      roll_number="01", department="CS", class_name="CS-A", email="r1@example.test")
+    test_db_session.add(student)
+    await test_db_session.flush()
+    for code, session_status, mark in (
+        ("1", "COMPLETED", "PRESENT"),
+        ("2", "COMPLETED", "EXCUSED"),
+        ("3", "COMPLETED", "MANUAL_EXCUSED"),
+        ("4", "COMPLETED", "MANUAL_ABSENT"),
+        ("5", "SCHEDULED", None),
+        ("6", "CANCELLED", None),
+    ):
+        session = AttendanceSession(session_code=code, class_name="CS-A", room="A",
+                                    subject="Reports", status=session_status,
+                                    scheduled_date=date.today(), start_time=time(9), end_time=time(10))
+        test_db_session.add(session)
+        await test_db_session.flush()
+        if mark:
+            test_db_session.add(AttendanceRecord(student_id=student.id, session_id=session.id, status=mark))
+    await test_db_session.flush()
+    report = await ReportService.get_institution_analytics(test_db_session)
+
+    assert report.total_sessions_conducted == 4
+    assert report.overall_attendance_rate_pct == 25
+    for summary in [*report.class_breakdowns, *report.daily_trends]:
+        assert summary.total_sessions == 4
+        assert summary.present_count == 1
+        assert summary.absent_count == 1
+    assert report.defaulters[0].total_sessions == 4

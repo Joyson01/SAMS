@@ -50,7 +50,7 @@ export function Sidebar({ role = '', userName = '', onLogout, activeTab, setActi
         <Search size={16} className="pointer-events-none absolute left-3 top-3.5 text-text-muted" aria-hidden="true"/>
         <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Find a page" className="min-h-11 w-full rounded-lg border border-border bg-surface pl-9 pr-2 text-sm"/>
       </label>}
-      <nav aria-label="Main navigation" className="sidebar-nav flex-1 overflow-y-auto px-2.5 py-3">
+      <nav aria-label={role === 'STUDENT' ? 'Student navigation' : 'Main navigation'} className="sidebar-nav flex-1 overflow-y-auto px-2.5 py-3">
         {!visible.length && <p role="status" className="px-3 py-3 text-sm text-text-muted">No matching pages.</p>}
         {groups.map(group => <div key={group} className="shell-nav-group">
           {!compact && <p className="mb-1 px-3 text-xs font-semibold text-text-muted">{group}</p>}

@@ -1,4 +1,4 @@
-import { StudentAvatar } from '../../components/ui/StudentAvatar';
+import { StudentProfileCard } from './StudentProfileCard';
 import { AttendanceDateInput } from './AttendanceDateInput';
 import { formatCalendarDate } from '../../utils/formatDate';
 import { ClipboardList, ScanFace } from 'lucide-react';
@@ -41,6 +41,7 @@ export function UsersPage() {
 }
 
 type StudentProfile = {
+  status?: string;
   display_name?: string;
   avatar_url?: string | null;
   name: string;
@@ -58,54 +59,6 @@ type StudentProfile = {
   mobile_number: string | null;
   discipline: string | null;
 };
-
-function StudentDetails({ profile }: { profile: StudentProfile }) {
-  const sections = [
-    {
-      title: 'Student identity',
-      fields: [
-        ['Full name', profile.name],
-        ['Student PID', profile.student_pid],
-        ['Sign-in ID', profile.student_id],
-        ['Roll number', profile.roll_number],
-      ],
-    },
-    {
-      title: 'Academics',
-      fields: [
-        ['Department', profile.department],
-        ['Class', profile.class_name],
-        ['Division', profile.section],
-        ['Current semester', profile.current_semester],
-        ...(profile.academic_year_range
-          ? [['Academic cohort', profile.academic_year_range]]
-          : [['Admission year', profile.admission_academic_year]]),
-        ['Branch code', profile.branch],
-        ['Discipline', profile.discipline],
-      ],
-    },
-    {
-      title: 'Contact',
-      fields: [
-        ['College email', profile.email],
-        ['Mobile number', profile.mobile_number],
-      ],
-    },
-  ];
-
-  return <div className="space-y-3">
-    {sections.map(({ title, fields }) => <div key={title} className="rounded-xl border border-border bg-surface-muted/40 p-4">
-      <h3 className="text-sm font-semibold text-primary">{title}</h3>
-      <dl className="mt-3 grid gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
-        {fields.map(([label, value]) => <div key={label} className="min-w-0">
-          <dt className="text-xs font-medium text-text-muted">{label}</dt>
-          <dd className="mt-1 break-words text-sm font-semibold">{value === null || value === '' ? 'Not on file' : value}</dd>
-        </div>)}
-      </dl>
-    </div>)}
-    <p className="text-sm text-text-muted">If any detail is incorrect, ask your college office to update your student record.</p>
-  </div>;
-}
 
 type AttendanceItem = PeriodRecord & { remarks: string | null };
 type PersonalAttendance = { linked: boolean; profile?: StudentProfile; items: AttendanceItem[] };
@@ -255,11 +208,13 @@ function AttendanceDashboard({ items, requests, onSaved }: { items: AttendanceIt
   </>;
 }
 
-type FacePanel = 'setup' | 'check' | 'update';
+type FacePanel = 'setup' | 'check' | 'update' | 'remove';
 
 export function MyAttendancePage({ profileView = false }: { profileView?: boolean }) {
   const [facePanel, setFacePanel] = useState<FacePanel | null>(null);
   const [data, setData] = useState<PersonalAttendance | null>(null);
+  const [removing,setRemoving] = useState(false);
+  const [removalError,setRemovalError] = useState('');
   const [error, setError] = useState('');
   const [requestError, setRequestError] = useState('');
   const [requests, setRequests] = useState<RequestState | null>(null);
@@ -290,13 +245,14 @@ export function MyAttendancePage({ profileView = false }: { profileView?: boolea
   const displayName = data?.profile?.display_name || data?.profile?.name;
   const hasFaceSamples = Boolean(requests?.existing_poses.length);
   const faceActions: { id: FacePanel; title: string }[] = [];
-  if (!hasFaceSamples || requests?.can_update_face || facePanel === 'setup') {
+  if (!hasFaceSamples || (requests && requests.existing_poses.length < requests.required_poses.length) || requests?.can_update_face || facePanel === 'setup') {
     faceActions.push({
       id: 'setup',
       title: facePanel === 'setup' ? 'Close face setup' : hasFaceSamples ? 'Open face setup' : 'Register face',
     });
   }
-  faceActions.push({ id: 'check', title: 'Check recognition' });
+  faceActions.push({ id: 'check', title: 'Test recognition' });
+  if (hasFaceSamples || requests?.consent_active) faceActions.push({id:'remove',title:hasFaceSamples?'Remove face data':'Withdraw consent'});
   if (hasFaceSamples) {
     faceActions.push({
       id: 'update',
@@ -307,10 +263,9 @@ export function MyAttendancePage({ profileView = false }: { profileView?: boolea
 
   return <div className="mx-auto max-w-5xl space-y-5">
     <header className="overflow-hidden border-b border-border pb-5 text-text">
-      {profileView && <StudentAvatar name={displayName || 'Student'} avatarUrl={data?.profile?.avatar_url} size="lg" className="mb-3 !h-14 !w-14 !border-white/20" />}
-      <p className="text-sm font-medium text-primary">{displayName ? [displayName, data?.profile?.class_name].filter(Boolean).join(' · ') : 'Student portal'}</p>
+      {!profileView && <p className="text-sm font-medium text-primary">{displayName ? [displayName, data?.profile?.class_name, data?.profile?.section, data?.profile?.status].filter(Boolean).join(' · ') : 'Student portal'}</p>}
       <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-3xl">{profileView ? 'My profile' : 'My attendance'}</h1>
-      {profileView && <p className="mt-2 max-w-lg text-sm text-text-muted">Your student details and face recognition setup.</p>}
+      {profileView && data?.profile && <p className="mt-2 text-sm text-text-muted">Sign-in ID · {data.profile.student_id}{data.profile.academic_year_range && ' · Cohort ' + data.profile.academic_year_range}</p>}
       {!profileView && linked && <dl className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
         {[
           { label: 'Attendance', value: rate === null ? '—' : rate + '%' },
@@ -326,33 +281,30 @@ export function MyAttendancePage({ profileView = false }: { profileView?: boolea
       : !data ? <div role="status"><span className="sr-only">Loading student record…</span><Skeleton className="h-48" /></div>
       : !data.linked ? <EmptyState title="Connect your student record" description="Ask your administrator to link your account using your roll number and student code." />
       : profileView ? <>
+        <StudentProfileCard onSaved={()=>void load()}/>
         {requests && <section className={`rounded-2xl border ${hasFaceSamples ? 'border-border bg-surface' : 'border-primary/30 bg-primary/5'}`} aria-labelledby="face-setup-heading">
           <div className="flex flex-wrap items-start gap-3 p-5">
             <ScanFace size={24} className="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
             <div className="min-w-0 flex-1 basis-44">
               <h2 id="face-setup-heading" className="font-semibold">{hasFaceSamples ? 'Face recognition' : 'Register your face for attendance'}</h2>
               <p className="mt-1 text-sm text-text-muted">
-                {hasFaceSamples ? 'Your face is registered.'
-                  : 'Follow the guided poses to set up camera attendance.'}
+                {requests.existing_poses.length} of {requests.required_poses.length} poses · {Math.round(requests.existing_poses.filter(p=>requests.required_poses.includes(p)).length * 100 / Math.max(1,requests.required_poses.length))}% complete{requests.last_face_update && ' · Updated ' + new Date(requests.last_face_update).toLocaleDateString()}
               </p>
             </div>
           </div>
           <div className="flex flex-wrap gap-2 px-5 pb-5">
             {faceActions.map(({ id, title }) => (
-              <Button key={id} aria-expanded={facePanel === id} aria-controls="student-face-panel"
+              <Button key={id} aria-expanded={facePanel === id}
                 variant={facePanel === id || (!hasFaceSamples && id === 'setup') ? 'primary' : 'secondary'}
                 onClick={() => setFacePanel(current => current === id ? null : id)}>{title}</Button>
             ))}
           </div>
-          <div id="student-face-panel" hidden={!facePanel} className="border-t border-border p-3 sm:p-4">
+          <Modal isOpen={!!facePanel} onClose={()=>{if(!removing)setFacePanel(null);}} title={facePanel==='remove'?'Remove your face data?':facePanel==='setup'?'Guided face registration':facePanel==='check'?'Test recognition':'Request face update'} maxWidth="2xl">
+            {facePanel==='remove' && <div className="space-y-3"><p>Your saved templates will be deleted and consent withdrawn. Your teacher can continue marking attendance manually.</p>{removalError && <p role="alert">{removalError}</p>}<Button variant="danger" loading={removing} onClick={async()=>{setRemoving(true);setRemovalError('');try{await apiClient.delete('/student-profiles/me/biometric');await loadRequests();setFacePanel(null);}catch(e){setRemovalError(formatApiErrorMessage(e,'Unable to remove face data.'));}finally{setRemoving(false);}}}>Remove face data</Button></div>}
             {facePanel === 'setup' && <FaceRequests state={requests} onSaved={() => void loadRequests()} />}
             {facePanel === 'check' && <FaceMatchPanel />}
             {facePanel === 'update' && <FaceUpdateForm state={requests} onSaved={() => void loadRequests()} />}
-          </div>
-        </section>}
-        {data.profile && <section className="space-y-4 rounded-2xl border border-border bg-surface p-5">
-          <h2 className="font-semibold">Student details</h2>
-          <StudentDetails profile={data.profile} />
+          </Modal>
         </section>}
         {!requests && !requestError && <p role="status" className="text-sm text-text-muted">Loading face setup…</p>}
       </> : <>

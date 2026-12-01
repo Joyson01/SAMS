@@ -122,6 +122,11 @@ async def request_logging_middleware(request: Request, call_next):
         response.headers["X-Request-ID"] = req_id
         response.headers["X-Process-Time-Ms"] = str(elapsed_ms)
 
+        if settings.ENVIRONMENT == "production" and response.headers.get("content-type", "").startswith("text/html"):
+            response.headers.setdefault("Content-Security-Policy", "frame-ancestors 'self'; base-uri 'self'; object-src 'none'")
+            response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+            response.headers.setdefault("X-Content-Type-Options", "nosniff")
+
         # Skip noisy high-frequency frame polling logs
         if not request.url.path.endswith("/frame") and not request.url.path.endswith("/preview"):
             logger.info(
@@ -221,7 +226,7 @@ async def http_exception_handler(request: Request, exc: HTTPException):
                 "details": details if isinstance(details, list) else [details],
             },
         },
-        headers={"X-Request-ID": req_id},
+        headers={**(exc.headers or {}), "X-Request-ID": req_id},
     )
 
 

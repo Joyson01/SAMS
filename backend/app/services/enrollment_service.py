@@ -13,6 +13,8 @@ from ai_engine.recognition.photo_matcher import assign_faces
 from ai_engine.recognition.vector_matcher import EnrolledTemplate, VectorMatcher
 from backend.app.services.audit_service import record_student_activity
 from backend.app.core.config import settings
+from backend.app.core.biometrics import cipher
+from backend.app.models.student_profile import StudentProfileExtension
 from backend.app.models.entities import User, AuditLog, FaceProfile, Student, StudentPortalRequest
 from backend.app.services.recognition_service import get_pipeline, RecognitionService
 from backend.app.services.photo_attendance_service import decode_photo, recognize_photo
@@ -64,7 +66,13 @@ def check_image(data, target, embed=False):
     pose=pipeline.pose_estimator.estimate(face.landmarks)
     valid=quality.is_valid and pose_matches(pose,target)
     hint='Hold still' if valid else (quality.rejection_reason if not quality.is_valid else POSE_HINTS[target])
-    if quality.brightness and quality.brightness<40: hint='Too dark. Face a light source.'
+    if quality.brightness is not None and quality.brightness < 40:
+        valid, hint = False, 'Too dark. Face a light source.'
+    if valid:
+        liveness = pipeline.liveness_detector.predict(image, face.bbox, face.landmarks)
+        if not liveness.is_live:
+            valid, hint = False, 'Camera quality check failed. Retake the photo in even lighting.'
+        result['liveness_checked'] = pipeline.liveness_detector.mode != 'DISABLED'
     result.update(bbox=face.bbox.to_list()[:4],yaw=pose.yaw,pitch=pose.pitch,roll=pose.roll,blur=quality.sharpness,brightness=quality.brightness,valid=bool(valid),hint=hint,quality=asdict(quality))
     embedding=pipeline.embedder.extract_from_crop(pipeline.aligner.align(image,face.landmarks)) if embed and valid else None
     return result,embedding
@@ -144,6 +152,9 @@ async def remove_face_data(db, student_id: str, admin_id: str):
         student = await db.get(Student, student_id)
         if student is None:
             raise HTTPException(404, "Student not found.")
+        extension = await db.scalar(select(StudentProfileExtension).where(
+            StudentProfileExtension.student_id == student_id).with_for_update())
+        had_consent = bool(extension and extension.biometric_consent_at)
         removed = await db.execute(delete(FaceProfile).where(FaceProfile.student_id == student_id))
         cleared = await db.execute(
             update(StudentPortalRequest)
@@ -154,12 +165,14 @@ async def remove_face_data(db, student_id: str, admin_id: str):
             )
             .values(
                 status="REJECTED", pending_key=None, photo=None,
-                review_note="Face data removed by an administrator.",
+                review_note="Face data removed by an authorized user.",
                 reviewed_by=admin_id, reviewed_at=datetime.now(timezone.utc),
             )
         )
+        if extension:
+            extension.biometric_consent_at = extension.biometric_consent_by = None
         student.enrollment_status = "NOT_ENROLLED"
-        if removed.rowcount or cleared.rowcount:
+        if had_consent or removed.rowcount or cleared.rowcount:
             db.add(AuditLog(
                 user_id=admin_id, action="DELETE_FACE_DATA", entity_type="Student",
                 entity_id=student_id,
@@ -183,10 +196,20 @@ async def face_update_allowed(db, student_id: str, user_id: str) -> bool:
 async def enroll(db, student_id, data, target, *, self_enrollment: bool = False, actor: User | None = None):
     student=await db.get(Student,student_id)
     if not student: raise HTTPException(404,'Student not found.')
+    if not await db.scalar(select(StudentProfileExtension.biometric_consent_at).where(StudentProfileExtension.student_id == student_id)):
+        raise HTTPException(403, "Record biometric consent on the student profile before enrollment. Manual attendance is available.")
+    try:
+        cipher()
+    except (ValueError, RuntimeError, OSError) as error:
+        raise HTTPException(503, "Biometric storage is unavailable. Ask an administrator to check the encryption key.") from error
     result,embedding=await asyncio.to_thread(check_image,data,target,True)
     if embedding is None:
         return {'success':False,'message':result['hint'],**result}
     async with _enrollment_lock:
+        consent = await db.scalar(select(StudentProfileExtension.biometric_consent_at).where(
+            StudentProfileExtension.student_id == student_id).with_for_update())
+        if not consent:
+            raise HTTPException(403, "Record biometric consent on the student profile before enrollment. Manual attendance is available.")
         profiles=(await db.scalars(select(FaceProfile))).all()
         own_profiles = [profile for profile in profiles if profile.student_id == student_id]
         if self_enrollment and own_profiles and not any(
@@ -202,6 +225,7 @@ async def enroll(db, student_id, data, target, *, self_enrollment: bool = False,
         if self_enrollment and same and (actor is None or not await face_update_allowed(db, student_id, actor.id)):
             raise HTTPException(403, "Ask your administrator to approve replacing saved face photos.")
         profile=same[0] if same else FaceProfile(student_id=student_id,pose_type=target)
+        profile.created_at = datetime.now(timezone.utc)
         profile.embedding_data=embedding.tolist()
         profile.image_hash=hashlib.sha256(data).hexdigest()
         profile.model_name='buffalo_l/ArcFace'

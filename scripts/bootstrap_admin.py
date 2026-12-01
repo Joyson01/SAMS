@@ -22,9 +22,9 @@ import sys
 
 sys.path.insert(0, os.path.abspath("."))
 
-from sqlalchemy import select, or_
+from sqlalchemy import select, or_, update
 from backend.app.database.session import AsyncSessionLocal, init_db_schema
-from backend.app.models.entities import User
+from backend.app.models.entities import AuthSession, User, utc_now
 from backend.app.core.security import hash_password
 from backend.app.schemas.auth import UserRegisterRequest
 
@@ -43,7 +43,10 @@ async def bootstrap_admin(username: str, email: str, password: str, role: str = 
 
     async with AsyncSessionLocal() as db:
         query = select(User).where(or_(User.username == username, User.email == email))
-        existing = (await db.execute(query)).scalars().first()
+        matches = (await db.scalars(query.with_for_update())).all()
+        if any(user.username != username or user.email != email for user in matches):
+            raise ValueError("Account identifiers conflict. Supply the existing username and email together.")
+        existing = matches[0] if matches else None
 
         if existing:
             print(f"  ℹ User '{username}' / '{email}' already exists (Current role: {existing.role}).")
@@ -51,6 +54,9 @@ async def bootstrap_admin(username: str, email: str, password: str, role: str = 
             existing.role = role
             existing.full_name = full_name
             existing.is_active = True
+            await db.execute(update(AuthSession).where(
+                AuthSession.user_id == existing.id, AuthSession.revoked_at.is_(None)
+            ).values(revoked_at=utc_now()))
             await db.commit()
             print(f"  ✓ Account credentials and role updated to '{role}'.")
         else:

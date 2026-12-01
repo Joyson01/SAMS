@@ -535,131 +535,89 @@ class AttendanceService:
         payload: AttendanceMarkPayload,
         allow_non_active: bool = False,
     ) -> AttendanceRecordResponse:
-        """Marks attendance ONCE per student+session with strict 3-level duplicate protection and presence tracking."""
-        from sqlalchemy.exc import IntegrityError
+        records = await cls.mark_attendance_batch(db, session_id, [payload], allow_non_active)
+        return records[0]
+
+    @classmethod
+    async def mark_attendance_batch(
+        cls,
+        db: AsyncSession,
+        session_id: str,
+        payloads: list[AttendanceMarkPayload],
+        allow_non_active: bool = False,
+    ) -> list[AttendanceRecordResponse]:
+        """Commit all marks before publishing any changes to live presence."""
         from backend.app.services.presence_service import presence_manager
 
-        session = await db.get(AttendanceSession, session_id)
+        await cls.lock_session(db, session_id)
+        session = await db.get(AttendanceSession, session_id, populate_existing=True)
         if not session:
             raise SessionNotFoundError(session_id)
-
         if not allow_non_active and session.status != "ACTIVE":
             raise SessionNotActiveError(session_id, session.status)
 
-        student = await db.get(Student, payload.student_id)
-        if not student:
-            raise StudentNotFoundError(payload.student_id)
+        student_ids = {item.student_id for item in payloads}
+        students = {student.id: student for student in (await db.scalars(
+            select(Student).where(Student.id.in_(student_ids))
+        )).all()}
+        for item in payloads:
+            if item.student_id not in students:
+                raise StudentNotFoundError(item.student_id)
 
-        now = _utc_now()
-
-        # Update in-memory Presence Manager
-        presence_state, is_first_verified = presence_manager.observe_student(
-            session_id=session_id,
-            student=student,
-            confidence=payload.confidence,
-            camera_id=payload.camera_id,
-        )
-
-        # Determine assigned status: explicit payload override OR auto PRESENT/LATE based on scheduled time
-        if payload.status:
-            assigned_status = payload.status.upper()
-        else:
-            assigned_status = "PRESENT"
-            grace_min = session.late_threshold_minutes or 10
-            scheduled_start = datetime.combine(session.scheduled_date, session.start_time, tzinfo=timezone.utc)
-            if now > (scheduled_start + timedelta(minutes=grace_min)):
-                assigned_status = "LATE"
-
-        # Level 1 Duplicate Check: Query existing record for this (session, student)
-        query = (
-            select(AttendanceRecord)
-            .where(
-                and_(
-                    AttendanceRecord.session_id == session_id,
-                    AttendanceRecord.student_id == payload.student_id,
+        records = {record.student_id: record for record in (await db.scalars(
+            select(AttendanceRecord).where(
+                AttendanceRecord.session_id == session_id, AttendanceRecord.student_id.in_(student_ids)
+            ).execution_options(populate_existing=True)
+        )).all()}
+        scheduled_start = datetime.combine(session.scheduled_date, session.start_time, tzinfo=timezone.utc)
+        late_after = scheduled_start + timedelta(minutes=session.late_threshold_minutes)
+        results = []
+        for item in payloads:
+            now = _utc_now()
+            assigned = item.status.upper() if item.status else ("LATE" if now > late_after else "PRESENT")
+            record = records.get(item.student_id)
+            if record is None:
+                record = AttendanceRecord(
+                    session_id=session_id, student_id=item.student_id, status=assigned,
+                    source=item.source or "AI", first_seen=now, confidence=item.confidence,
+                    liveness_score=item.liveness_score, verification_metadata=item.verification_metadata,
+                    remarks=item.remarks or f"Marked via {assigned}",
                 )
-            )
-            .options(selectinload(AttendanceRecord.student))
-        )
-        existing = (await db.execute(query)).scalars().first()
-
-        if existing:
-            # Auto-recovery: If previously marked ABSENT, NOT_DETECTED, or REVIEW_REQUIRED, upgrade to PRESENT/LATE
-            if existing.status in ["ABSENT", "MANUAL_ABSENT", "NOT_DETECTED", "REVIEW_REQUIRED"]:
-                existing.status = assigned_status
-                existing.first_seen = now
-                existing.source = payload.source or "AI"
-                existing.confidence = payload.confidence
-                existing.remarks = payload.remarks or f"Recovered from {existing.status} to {assigned_status}"
-                logger.info(f"[STATE RECOVERY] Student {student.student_code} recovered from ABSENT to {assigned_status}")
-            elif payload.status:
-                existing.status = assigned_status
-                if payload.remarks:
-                    existing.remarks = payload.remarks
-                if payload.source:
-                    existing.source = payload.source
+                db.add(record)
+                records[item.student_id] = record
+            elif record.status in {"ABSENT", "MANUAL_ABSENT", "NOT_DETECTED", "REVIEW_REQUIRED"}:
+                original = record.status
+                record.status = assigned
+                record.first_seen = now
+                record.confidence = item.confidence
+                record.source = item.source or "AI"
+                record.remarks = item.remarks or f"Recovered from {original} to {assigned}"
+            elif item.status:
+                record.status = assigned
+                if item.remarks:
+                    record.remarks = item.remarks
+                if item.source:
+                    record.source = item.source
             else:
-                if payload.confidence > existing.confidence:
-                    existing.confidence = payload.confidence
+                record.confidence = max(record.confidence, item.confidence)
+            record.last_seen = now
+            if item.track_id is not None:
+                record.track_id = item.track_id
+            if item.camera_id:
+                record.camera_id = item.camera_id
+            await db.flush()
+            await db.refresh(record)
+            results.append(cls._serialize_record(record, students[item.student_id]))
 
-            existing.last_seen = now
-            if payload.track_id:
-                existing.track_id = payload.track_id
-            if payload.camera_id:
-                existing.camera_id = payload.camera_id
-
-            await db.commit()
-            await db.refresh(existing)
-            if assigned_status in ["ABSENT", "MANUAL_ABSENT"]:
-                presence_manager.remove_student(session_id, payload.student_id)
+        await db.commit()
+        for item, result in zip(payloads, results):
+            student = students[item.student_id]
+            presence_manager.observe_student(session_id, student, item.confidence, item.camera_id)
+            if result.status in {"ABSENT", "MANUAL_ABSENT"}:
+                presence_manager.remove_student(session_id, item.student_id)
             else:
-                presence_manager.mark_student_present(session_id, student, payload.camera_id)
-            logger.info(f"[PRESENCE TRACKING] Updated last_seen for {student.student_code} ({presence_state})")
-            return cls._serialize_record(existing, student)
-
-        # Level 2 & 3: Atomic insertion with unique constraint fallback
-        try:
-            new_record = AttendanceRecord(
-                session_id=session_id,
-                student_id=payload.student_id,
-                status=assigned_status,
-                source=payload.source or "AI",
-                first_seen=now,
-                last_seen=now,
-                confidence=payload.confidence,
-                track_id=payload.track_id,
-                camera_id=payload.camera_id,
-                liveness_score=payload.liveness_score,
-                verification_metadata=payload.verification_metadata,
-                remarks=payload.remarks or f"Marked via {assigned_status}",
-            )
-            db.add(new_record)
-            await db.commit()
-            await db.refresh(new_record)
-
-            if assigned_status in ["ABSENT", "MANUAL_ABSENT"]:
-                presence_manager.remove_student(session_id, payload.student_id)
-            else:
-                presence_manager.mark_student_present(session_id, student, payload.camera_id)
-            logger.info(f"[FIRST VERIFIED] Marked attendance ONCE: {student.student_code} ({student.first_name} {student.last_name}) as {assigned_status}")
-            return cls._serialize_record(new_record, student)
-        except IntegrityError:
-            # Concurrent duplicate caught by database unique constraint
-            await db.rollback()
-            existing_after_race = (await db.execute(query)).scalars().first()
-            if existing_after_race:
-                if existing_after_race.status in ["ABSENT", "MANUAL_ABSENT", "NOT_DETECTED", "REVIEW_REQUIRED"]:
-                    existing_after_race.status = assigned_status
-                    existing_after_race.first_seen = now
-                    existing_after_race.source = payload.source or "AI"
-                    existing_after_race.confidence = payload.confidence
-                    existing_after_race.remarks = payload.remarks or f"Recovered from {existing_after_race.status} to {assigned_status}"
-                existing_after_race.last_seen = now
-                if payload.confidence > existing_after_race.confidence:
-                    existing_after_race.confidence = payload.confidence
-                await db.commit()
-                return cls._serialize_record(existing_after_race, student)
-            raise
+                presence_manager.mark_student_present(session_id, student, item.camera_id)
+        return results
 
     @classmethod
     async def override_record(

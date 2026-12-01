@@ -1,3 +1,4 @@
+import { StudentProfileCard } from '../users/StudentProfileCard';
 import { useDialogFeedback } from '../../components/common/useDialogFeedback';
 import { StudentBatchSelect } from '../../components/StudentBatchSelect';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
@@ -45,6 +46,7 @@ import { StatusBadge, Progress, Avatar, Button, Badge } from '../../components/u
 
 interface StudentListPageProps {
   canManage?: boolean;
+  canEditPrivateProfile?: boolean;
   onNavigate?: (tab: string, studentId?: string) => void;
 }
 
@@ -116,7 +118,7 @@ interface CapturedAngleSample {
   capturedAt: string;
 }
 
-export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, canManage = false }) => {
+export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, canManage = false, canEditPrivateProfile = false }) => {
   const { confirmAction, notify, feedback } = useDialogFeedback();
   // Data State
   const [students, setStudents] = useState<Student[]>([]);
@@ -724,7 +726,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
     setFormSubmitting(true);
     setModalError(null);
     try {
-      await updateStudent(activeStudent.id, formData);
+      await updateStudent(activeStudent.id, canEditPrivateProfile ? formData : {first_name:formData.first_name,last_name:formData.last_name,email:formData.email});
       setIsEditModalOpen(false);
       loadData();
       if (selectedProfileStudent?.id === activeStudent.id) {
@@ -1320,6 +1322,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
 
               {/* Drawer Content */}
               <div className="flex-1 overflow-y-auto p-5 space-y-5 text-xs">
+                {canEditPrivateProfile && <StudentProfileCard key={selectedProfileStudent.id} studentId={selectedProfileStudent.id}/>}
                 {/* Profile Identity Card */}
                 <div className="p-4 rounded-xl bg-surface-muted border border-border space-y-3">
                   <div className="flex items-center gap-3">
@@ -2029,7 +2032,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              {canEditPrivateProfile && <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="font-semibold text-text">Class</label>
                   <input
@@ -2043,6 +2046,13 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                 <StudentBatchSelect className={formData.class_name} value={formData.batch_id}
                   onChange={batch_id => setFormData(prev => ({ ...prev, batch_id }))} />
               </div>
+              }
+              {canEditPrivateProfile && <div className="grid grid-cols-2 gap-3">
+                <label>Roll number<input className="mt-1 block w-full rounded-lg border px-3 text-text bg-surface" name="roll_number" required value={formData.roll_number} onChange={handleFormChange}/></label>
+                <label>Division<input className="mt-1 block w-full rounded-lg border px-3 text-text bg-surface" name="section" required value={formData.section} onChange={handleFormChange}/></label>
+                <label>Enrollment status<select className="mt-1 block w-full rounded-lg border px-3 text-text bg-surface" name="status" value={formData.status} onChange={handleFormChange}>
+                  {['ACTIVE','INACTIVE','SUSPENDED'].map(value=><option key={value}>{value}</option>)}</select></label>
+              </div>}
 
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
                 <button

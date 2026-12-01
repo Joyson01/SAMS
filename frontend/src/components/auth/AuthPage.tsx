@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, Eye, EyeOff } from 'lucide-react';
-import { login, register, bootstrapAdmin } from '../../services/authApi';
+import { login, register, bootstrapAdmin, type AuthUser } from '../../services/authApi';
 import { formatApiErrorMessage } from '../../utils/apiError';
 import { Button, Input, ThemeToggle } from '../ui';
 import mascot from '../../assets/atted-mascot.webp';
@@ -11,7 +11,7 @@ type Field = keyof typeof initialForm;
 const labels = { username: 'Username', email: 'Email address', full_name: 'Full name', password: 'Password', bootstrap_token: 'Bootstrap token' };
 const titles = { login: 'Sign in', register: 'Create your account', setup: 'Set up the first administrator' };
 
-export function AuthPage({ onLogin }: { onLogin: () => Promise<void> }) {
+export function AuthPage({ onLogin }: { onLogin: (user: AuthUser) => void }) {
   const [mode] = useState<Mode>(location.pathname === '/setup' ? 'setup' : location.pathname === '/register' ? 'register' : 'login');
   const [form, setForm] = useState(initialForm);
   const [error, setError] = useState(new URLSearchParams(location.search).has('expired') ? 'Your session expired. Please sign in again.' : '');
@@ -34,8 +34,8 @@ export function AuthPage({ onLogin }: { onLogin: () => Promise<void> }) {
     try {
       if (mode === 'register') await register(form);
       if (mode === 'setup') await bootstrapAdmin(form);
-      await login(form.username.trim(), form.password);
-      await onLogin();
+      const user = await login(form.username.trim(), form.password);
+      onLogin(user);
       if (['/register', '/setup', '/login', '/student-login'].includes(location.pathname)) {
         history.replaceState(null, '', '/');
       }
