@@ -13,6 +13,7 @@ if str(_ROOT) not in sys.path:
 from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -280,7 +281,8 @@ _FRONTEND_DIST = _ROOT / "frontend" / "dist"
 if _FRONTEND_DIST.exists() and (_FRONTEND_DIST / "index.html").exists():
     _ASSETS_DIR = _FRONTEND_DIST / "assets"
     if _ASSETS_DIR.exists():
-        app.mount("/assets", StaticFiles(directory=str(_ASSETS_DIR)), name="frontend-assets")
+        static_assets = StaticFiles(directory=str(_ASSETS_DIR))
+        app.mount("/assets", GZipMiddleware(static_assets, minimum_size=1024, compresslevel=4), name="frontend-assets")
 
 
 @app.get("/", tags=["Root"])

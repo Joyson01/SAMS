@@ -26,7 +26,7 @@ export const Tabs: React.FC<TabsProps> = ({
 }) => {
   if (variant === 'underline') {
     return (
-      <div className={`flex items-center gap-4 border-b border-slate-200 ${className}`}>
+      <div className={`flex max-w-full flex-wrap items-center gap-x-4 border-b border-slate-200 ${className}`}>
         {items.map((tab) => {
           const isActive = tab.id === activeId;
           return (
@@ -61,7 +61,7 @@ export const Tabs: React.FC<TabsProps> = ({
 
   return (
     <div
-      className={`inline-flex items-center gap-1 bg-slate-100 p-1 rounded-lg text-xs font-medium text-slate-600 ${className}`}
+      className={`inline-flex max-w-full flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-lg text-xs font-medium text-slate-600 ${className}`}
     >
       {items.map((tab) => {
         const isActive = tab.id === activeId;

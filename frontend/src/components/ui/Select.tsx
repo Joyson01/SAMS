@@ -19,9 +19,9 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
     const selectId = id || generatedId;
 
     return (
-      <div className="w-full space-y-1">
+      <div className="min-w-0 w-full space-y-1.5">
         {label && (
-          <label htmlFor={selectId} className="block text-xs font-semibold text-slate-700">
+          <label htmlFor={selectId} className="block text-sm font-medium text-text">
             {label}
           </label>
         )}
@@ -30,8 +30,8 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
           id={selectId}
           aria-invalid={!!error}
           aria-describedby={error || helperText ? `${selectId}-hint` : undefined}
-          className={`w-full bg-white border text-xs sm:text-sm rounded-lg px-3 py-2 text-slate-800 transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary disabled:bg-slate-50 disabled:text-slate-500 cursor-pointer shadow-2xs ${
-            error ? 'border-rose-400 focus:ring-rose-500' : 'border-slate-200'
+          className={`w-full bg-white border text-base sm:text-sm rounded-lg px-3 py-2 text-slate-800 transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary disabled:bg-slate-50 disabled:text-slate-500 cursor-pointer shadow-2xs ${
+            error ? 'border-rose-400 focus:ring-rose-500' : 'border-[rgb(var(--control-border))]'
           } ${className}`}
           {...props}
         >

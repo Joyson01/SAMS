@@ -228,9 +228,9 @@ export function Classmates({ selection, onSelectionHandled }: {
     .sort((a, b) => Number(previews.has(b.id)) - Number(previews.has(a.id)) ||
       (previews.has(a.id) && previews.has(b.id) ? recent.indexOf(a.id) - recent.indexOf(b.id) : 0));
   return <section className="mx-auto max-w-6xl space-y-4">
-    <header className="rounded-2xl bg-[#102920] px-4 py-3 text-white sm:rounded-3xl sm:p-7">
-      <h1 className="text-2xl font-semibold tracking-tight sm:text-4xl">Messages</h1>
-      {directory && <p className="mt-2 text-sm text-emerald-100">{directory.class_name} · Section {directory.section}</p>}
+    <header className="border-b border-border pb-4 text-text">
+      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Messages</h1>
+      {directory && <p className="mt-2 text-sm text-text-muted">{directory.class_name} · Section {directory.section}</p>}
     </header>
     <div className="grid min-w-0 overflow-hidden rounded-2xl border border-border bg-surface md:grid-cols-[17rem_minmax(0,1fr)] lg:grid-cols-[20rem_minmax(0,1fr)]">
       <aside aria-label="Conversations" className={`min-w-0 border-border md:block md:border-r ${peer || group ? 'hidden' : ''}`}>
@@ -282,8 +282,8 @@ export function Classmates({ selection, onSelectionHandled }: {
 export function ClassSpace() {
   const [section, setSection] = useState<Section>('stream');
   return <section className="mx-auto w-full min-w-0 max-w-6xl space-y-3 sm:space-y-4">
-    <header className="rounded-2xl bg-[#102920] px-4 py-3 text-white sm:rounded-3xl sm:p-7">
-      <h1 className="text-2xl font-semibold tracking-tight sm:text-4xl">Class Space</h1>
+    <header className="border-b border-border pb-4 text-text">
+      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Class Space</h1>
     </header>
     <nav aria-label="Class Space" className="grid grid-cols-3 gap-1 rounded-2xl border border-border bg-surface p-1.5">
       {sections.map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-current={section === id ? 'page' : undefined}

@@ -1,3 +1,4 @@
+import { localDate } from '../../utils/formatDate';
 import { useDialogFeedback } from '../../components/common/useDialogFeedback';
 import { PhotoAttendancePanel } from '../../components/PhotoAttendancePanel';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
@@ -95,9 +96,10 @@ export const AttendancePage: React.FC = () => {
   // Timetable Mode State
   const [selectedClassId, setSelectedClassId] = useState<string>('');
   const [selectedTimetableDate, setSelectedTimetableDate] = useState<string>(
-    new Date().toISOString().split('T')[0]
+    localDate(new Date())
   );
   const [timetableSlots, setTimetableSlots] = useState<TimetableEntry[]>([]);
+  const [timetableError, setTimetableError] = useState('');
   const [loadingTimetable, setLoadingTimetable] = useState<boolean>(false);
   const [selectedSlot, setSelectedSlot] = useState<TimetableEntry | null>(null);
 
@@ -108,8 +110,8 @@ export const AttendancePage: React.FC = () => {
     subject_id: '',
     class_id: '',
     timetable_entry_id: '',
-    room: 'CR 26',
-    scheduled_date: new Date().toISOString().split('T')[0],
+    room: '',
+    scheduled_date: localDate(new Date()),
     start_time: '09:00',
     end_time: '10:00',
     late_threshold_minutes: 10,
@@ -138,7 +140,7 @@ export const AttendancePage: React.FC = () => {
     try {
       let dateParam: string | undefined = undefined;
       if (filterDateRange === 'today') {
-        dateParam = new Date().toISOString().split('T')[0];
+        dateParam = localDate(new Date());
       }
 
       const list = await fetchSessions({
@@ -183,24 +185,22 @@ export const AttendancePage: React.FC = () => {
   }, [loadSessions]);
 
   // Load Timetable Slots for Create Session Modal
-  const loadDayTimetable = useCallback(async () => {
-    if (!selectedClassId || !selectedTimetableDate) return;
-    setLoadingTimetable(true);
-    try {
-      const entries = await fetchClassTimetable(selectedClassId, undefined, selectedTimetableDate);
-      setTimetableSlots(entries.filter((e) => e.entry_type === 'SUBJECT' || !e.entry_type));
-    } catch (err) {
-      console.error('Failed to load timetable for date:', err);
-    } finally {
-      setLoadingTimetable(false);
-    }
-  }, [selectedClassId, selectedTimetableDate]);
-
   useEffect(() => {
-    if (isCreateModalOpen && creationMode === 'timetable') {
-      loadDayTimetable();
-    }
-  }, [isCreateModalOpen, creationMode, loadDayTimetable]);
+    if (!isCreateModalOpen || creationMode !== 'timetable' || !selectedClassId || !selectedTimetableDate) return;
+    let current = true;
+    setLoadingTimetable(true);
+    setTimetableError('');
+    setTimetableSlots([]);
+    fetchClassTimetable(selectedClassId, undefined, selectedTimetableDate)
+      .then(entries => {
+        if (current) setTimetableSlots(entries.filter(entry => entry.entry_type === 'SUBJECT' || !entry.entry_type));
+      })
+      .catch(reason => {
+        if (current) setTimetableError(formatApiErrorMessage(reason, 'Unable to load this timetable.'));
+      })
+      .finally(() => { if (current) setLoadingTimetable(false); });
+    return () => { current = false; };
+  }, [isCreateModalOpen, creationMode, selectedClassId, selectedTimetableDate]);
 
   const loadSessionDetails = useCallback(async (sessionId: string) => {
     const request = ++rosterRequest.current;
@@ -240,7 +240,7 @@ export const AttendancePage: React.FC = () => {
       }
 
       // Check if session already exists for this slot today
-      const todayStr = new Date().toISOString().split('T')[0];
+      const todayStr = localDate(new Date());
       const existing = sessions.find(
         (s) =>
           s.timetable_entry_id === activeEntry.id &&
@@ -252,14 +252,16 @@ export const AttendancePage: React.FC = () => {
       } else {
         // Pre-fill creation modal
         setSelectedClassId(activeEntry.class_id);
+        setSelectedTimetableDate(todayStr);
+        setCreationMode('timetable');
         setSelectedSlot(activeEntry);
         setCreateForm({
           class_id: activeEntry.class_id,
-          class_name: activeEntry.class_name || 'TE-B',
+          class_name: activeEntry.class_name || availableClasses.find(item => item.id === activeEntry.class_id)?.name || '',
           timetable_entry_id: activeEntry.id,
           subject_id: activeEntry.subject_id || '',
           subject: activeEntry.subject_name || activeEntry.label,
-          room: activeEntry.room || 'CR 26',
+          room: activeEntry.room || '',
           scheduled_date: todayStr,
           start_time: activeEntry.start_time,
           end_time: activeEntry.end_time,
@@ -312,7 +314,10 @@ export const AttendancePage: React.FC = () => {
     setCreatingSession(true);
 
     try {
-      const newSession = await createSession(createForm);
+      const newSession = await createSession({
+        ...createForm,
+        timetable_entry_id: creationMode === 'timetable' ? selectedSlot?.id : undefined,
+      });
       setIsCreateModalOpen(false);
       setSessions(current => [newSession, ...current]);
       openSession(newSession, newSession.status === 'ACTIVE' ? 'photo' : 'manual');
@@ -509,7 +514,7 @@ export const AttendancePage: React.FC = () => {
                 <TableRow key={sess.id}>
                   <TableCell className="font-semibold text-text">{sess.class_name}</TableCell>
                   <TableCell className="font-semibold text-text">{sess.subject}</TableCell>
-                  <TableCell className="text-text-muted">{sess.room || 'CR 26'}</TableCell>
+                  <TableCell className="text-text-muted">{sess.room || 'Unassigned'}</TableCell>
                   <TableCell className="text-text-muted font-mono text-xs">
                     <span>{sess.scheduled_date}</span>
                     <span className="text-text-muted"> • </span>
@@ -814,6 +819,7 @@ export const AttendancePage: React.FC = () => {
             <Button
               onClick={handleCreateSubmit}
               loading={creatingSession}
+              disabled={!createForm.class_id || !createForm.scheduled_date || !createForm.room.trim() || !createForm.subject.trim() || !createForm.start_time || createForm.end_time <= createForm.start_time || (creationMode === 'timetable' && (!selectedSlot || loadingTimetable || !!timetableError))}
               variant="primary"
               size="sm"
             >
@@ -824,7 +830,7 @@ export const AttendancePage: React.FC = () => {
       >
         <div className="space-y-4 text-xs">
           {errorMessage && (
-            <div className="p-2.5 rounded bg-rose-50 border border-rose-200 text-rose-800 text-xs">
+            <div role="alert" className="p-2.5 rounded bg-rose-50 border border-rose-200 text-rose-800 text-xs">
               {errorMessage}
             </div>
           )}
@@ -833,8 +839,14 @@ export const AttendancePage: React.FC = () => {
           <div className="flex items-center bg-surface-muted p-1 rounded-lg">
             <button
               type="button"
-              onClick={() => setCreationMode('timetable')}
-              className={`flex-1 py-1.5 rounded-md font-semibold text-xs transition ${
+              aria-pressed={creationMode === 'timetable'}
+              onClick={() => {
+                if (creationMode !== 'timetable') {
+                  setCreationMode('timetable');
+                  setSelectedSlot(null);
+                }
+              }}
+              className={`min-h-11 flex-1 py-1.5 rounded-md font-semibold text-xs transition ${
                 creationMode === 'timetable'
                   ? 'bg-surface text-indigo-700 shadow-xs'
                   : 'text-text-muted hover:text-text'
@@ -844,8 +856,9 @@ export const AttendancePage: React.FC = () => {
             </button>
             <button
               type="button"
+              aria-pressed={creationMode === 'custom'}
               onClick={() => setCreationMode('custom')}
-              className={`flex-1 py-1.5 rounded-md font-semibold text-xs transition ${
+              className={`min-h-11 flex-1 py-1.5 rounded-md font-semibold text-xs transition ${
                 creationMode === 'custom'
                   ? 'bg-surface text-indigo-700 shadow-xs'
                   : 'text-text-muted hover:text-text'
@@ -855,52 +868,50 @@ export const AttendancePage: React.FC = () => {
             </button>
           </div>
 
+          <div className="grid sm:grid-cols-2 gap-2.5">
+            <div>
+              <label htmlFor="session-class" className="block text-xs font-semibold text-text mb-1">Class</label>
+              <select id="session-class"
+                value={selectedClassId}
+                onChange={(e) => {
+                  setSelectedClassId(e.target.value);
+                  setSelectedSlot(null);
+                  const cls = availableClasses.find((c) => c.id === e.target.value);
+                  if (cls) {
+                    setCreateForm((prev) => ({ ...prev, class_name: cls.name, class_id: cls.id }));
+                  }
+                }}
+                className="w-full bg-surface-muted border border-border rounded-lg p-2 text-xs text-text"
+              >
+                {availableClasses.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="session-date" className="block text-xs font-semibold text-text mb-1">Date</label>
+              <input id="session-date"
+                type="date"
+                value={selectedTimetableDate}
+                onChange={(e) => {
+                  setSelectedTimetableDate(e.target.value);
+                  setSelectedSlot(null);
+                  setCreateForm((prev) => ({ ...prev, scheduled_date: e.target.value }));
+                }}
+                className="w-full bg-surface-muted border border-border rounded-lg p-2 text-xs text-text"
+              />
+            </div>
+          </div>
           {creationMode === 'timetable' ? (
             <div className="space-y-3">
-              {/* Class & Date Selector */}
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="block text-xs font-semibold text-text mb-1">Class</label>
-                  <select
-                    value={selectedClassId}
-                    onChange={(e) => {
-                      setSelectedClassId(e.target.value);
-                      const cls = availableClasses.find((c) => c.id === e.target.value);
-                      if (cls) {
-                        setCreateForm((prev) => ({ ...prev, class_name: cls.name, class_id: cls.id }));
-                      }
-                    }}
-                    className="w-full bg-surface-muted border border-border rounded-lg p-2 text-xs text-text"
-                  >
-                    {availableClasses.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-text mb-1">Date</label>
-                  <input
-                    type="date"
-                    value={selectedTimetableDate}
-                    onChange={(e) => {
-                      setSelectedTimetableDate(e.target.value);
-                      setCreateForm((prev) => ({ ...prev, scheduled_date: e.target.value }));
-                    }}
-                    className="w-full bg-surface-muted border border-border rounded-lg p-2 text-xs text-text"
-                  />
-                </div>
-              </div>
-
               {/* Slot Picker */}
               <div>
-                <label className="block text-xs font-semibold text-text mb-1.5">
-                  Select Timetable Slot
-                </label>
+                <p className="mb-1.5 font-semibold">Select timetable slot</p>
                 {loadingTimetable ? (
                   <div className="py-6 text-center text-text-muted">Loading schedule...</div>
-                ) : timetableSlots.length === 0 ? (
+                ) : timetableError ? <p role="alert">{timetableError}</p> : timetableSlots.length === 0 ? (
                   <div className="py-6 text-center text-text-muted border border-dashed border-border rounded-lg">
                     No timetable lectures scheduled for this date.
                   </div>
@@ -909,18 +920,18 @@ export const AttendancePage: React.FC = () => {
                     {timetableSlots.map((slot) => {
                       const isSelected = selectedSlot?.id === slot.id;
                       return (
-                        <div
+                        <button type="button" aria-pressed={isSelected}
                           key={slot.id}
                           onClick={() => {
                             setSelectedSlot(slot);
                             const cls = availableClasses.find((c) => c.id === selectedClassId);
                             setCreateForm({
                               class_id: selectedClassId,
-                              class_name: cls ? cls.name : 'TE-B',
+                              class_name: cls?.name || '',
                               timetable_entry_id: slot.id,
                               subject_id: slot.subject_id || '',
                               subject: slot.subject_name || slot.label,
-                              room: slot.room || 'CR 26',
+                              room: slot.room || '',
                               scheduled_date: selectedTimetableDate,
                               start_time: slot.start_time,
                               end_time: slot.end_time,
@@ -928,7 +939,7 @@ export const AttendancePage: React.FC = () => {
                               attendance_mode: 'AI_FACE_RECOGNITION',
                             });
                           }}
-                          className={`p-2.5 rounded-lg border text-xs cursor-pointer transition flex items-center justify-between ${
+                          className={`w-full min-h-11 text-left p-2.5 rounded-lg border text-xs cursor-pointer transition flex items-center justify-between ${
                             isSelected
                               ? 'bg-indigo-50 border-indigo-400 text-indigo-900 font-semibold'
                               : 'bg-surface border-border text-text hover:bg-surface-muted'
@@ -941,7 +952,7 @@ export const AttendancePage: React.FC = () => {
                             </div>
                           </div>
                           {isSelected && <CheckCircle2 className="w-4 h-4 text-indigo-600 shrink-0" />}
-                        </div>
+                        </button>
                       );
                     })}
                   </div>
@@ -951,15 +962,15 @@ export const AttendancePage: React.FC = () => {
           ) : (
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-text mb-1">Subject</label>
-                <select
+                <label htmlFor="custom-subject" className="block text-xs font-semibold text-text mb-1">Subject</label>
+                <select id="custom-subject"
                   value={createForm.subject_id || ''}
                   onChange={(e) => {
                     const s = availableSubjects.find((sub) => sub.id === e.target.value);
                     setCreateForm((prev) => ({
                       ...prev,
                       subject_id: e.target.value,
-                      subject: s ? s.name : prev.subject,
+                      subject: s?.name || '',
                     }));
                   }}
                   className="w-full bg-surface-muted border border-border rounded-lg p-2 text-xs text-text"
@@ -974,18 +985,15 @@ export const AttendancePage: React.FC = () => {
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="block text-xs font-semibold text-text mb-1">Room</label>
-                  <input
-                    type="text"
-                    value={createForm.room || ''}
-                    onChange={(e) => setCreateForm((prev) => ({ ...prev, room: e.target.value }))}
-                    className="w-full bg-surface-muted border border-border rounded-lg p-2 text-xs text-text"
-                  />
-                </div>
+                <label>Start time<input type="time" className="mt-1 block min-h-11 w-full rounded-lg border border-border bg-surface-muted px-2" value={createForm.start_time} onChange={e => setCreateForm({...createForm, start_time: e.target.value})} /></label>
+                <label>End time<input type="time" className="mt-1 block min-h-11 w-full rounded-lg border border-border bg-surface-muted px-2" value={createForm.end_time} onChange={e => setCreateForm({...createForm, end_time: e.target.value})} /></label>
               </div>
+              {createForm.end_time && createForm.end_time <= createForm.start_time && <p role="alert" className="text-danger">Choose an end time after the start time.</p>}
             </div>
           )}
+          <label className="block font-semibold">Room (required)
+            <input type="text" required maxLength={32} value={createForm.room} onChange={e => setCreateForm({...createForm, room: e.target.value})} className="mt-1 block min-h-11 w-full rounded-lg border border-border bg-surface-muted px-2" />
+          </label>
         </div>
       </Modal>
 
@@ -1023,10 +1031,10 @@ export const AttendancePage: React.FC = () => {
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {(['PRESENT', 'LATE', 'ABSENT', 'EXCUSED'] as const).map((st) => (
                 <button
-                  key={st}
+                  key={st} aria-pressed={overrideStatus === st}
                   type="button"
                   onClick={() => setOverrideStatus(st)}
-                  className={`py-2 rounded-lg border font-semibold text-xs transition ${
+                  className={`min-h-11 py-2 rounded-lg border font-semibold text-xs transition ${
                     overrideStatus === st
                       ? st === 'PRESENT'
                         ? 'bg-emerald-50 border-emerald-400 text-emerald-800'

@@ -42,10 +42,10 @@ export default function StudentTimetable() {
   const entries = schedule?.entries.filter(entry => entry.day_of_week === day) ?? [];
 
   return <section className="mx-auto max-w-5xl space-y-5">
-    <header className="rounded-3xl bg-[#102920] p-5 text-white sm:p-7">
-      <CalendarDays size={25} className="text-emerald-200" aria-hidden="true" />
-      <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">My timetable</h1>
-      {schedule && <p className="mt-2 text-sm text-emerald-100">{schedule.class_name} · {schedule.batch ? 'Batch ' + schedule.batch : 'All class periods and lab options'}</p>}
+    <header className="border-b border-border pb-5 text-text">
+      <CalendarDays size={25} className="text-primary" aria-hidden="true" />
+      <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-3xl">My timetable</h1>
+      {schedule && <p className="mt-2 text-sm text-text-muted">{schedule.class_name} · {schedule.batch ? 'Batch ' + schedule.batch : 'All class periods and lab options'}</p>}
     </header>
     {error ? <div role="alert" className="rounded-2xl border border-border bg-surface p-5">{error} <button className="min-h-11 underline" onClick={() => setAttempt(a => a + 1)}>Retry</button></div>
       : !schedule ? <p role="status" className="rounded-2xl border border-border bg-surface p-5">Loading your timetable…</p>

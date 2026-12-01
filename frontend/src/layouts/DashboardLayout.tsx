@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { Sidebar } from '../components/Sidebar';
-import { BookOpen, CalendarDays, ChartNoAxesColumn, MessageCircle, UserRound } from 'lucide-react';
+import { accentNavigation, pages } from './navigation';
+import './shell.css';
 import { Header } from '../components/Header';
-import { ServiceHealthResponse } from '../types';
+
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -10,29 +11,19 @@ interface DashboardLayoutProps {
   userName?: string;
   avatarUrl?: string | null;
   onLogout?: () => void;
-  healthData: ServiceHealthResponse | null;
-  healthStatus: 'healthy' | 'degraded' | 'unhealthy' | 'loading';
-  onRefreshHealth: () => void;
-  isRefreshing: boolean;
   activeTab: string;
   openChat?: (peer: string) => void;
   setActiveTab: (tab: string) => void;
 }
 
-const studentPages = [
-  { id: 'student-profile', label: 'Profile', icon: UserRound },
-  { id: 'my-attendance', label: 'Attendance', icon: ChartNoAxesColumn },
-  { id: 'my-timetable', label: 'Timetable', icon: CalendarDays },
-  { id: 'classmates', label: 'Class Space', icon: BookOpen },
-  { id: 'messages', label: 'Messages', icon: MessageCircle },
-];
+const studentPages = pages.filter(page => page.roles.includes('STUDENT'));
 
 function StudentNavigation({ activeTab, navigate }: { activeTab: string; navigate: (tab: string) => void }) {
   return <nav aria-label="Student navigation"
-    className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 gap-1 border-t border-border bg-surface px-2 pt-2 pb-[max(.5rem,env(safe-area-inset-bottom))] md:sticky md:top-16 md:flex md:justify-center md:gap-2 md:border-b md:border-t-0 md:p-2">
+    className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 gap-1 border-t border-border bg-surface px-1 pt-1 pb-[max(.5rem,env(safe-area-inset-bottom))] md:sticky md:top-16 md:flex md:justify-center md:gap-2 md:border-b md:border-t-0 md:p-2">
     {studentPages.map(({ id, label, icon: Icon }) => <button type="button" key={id}
-      aria-current={activeTab === id ? 'page' : undefined} onClick={() => navigate(id)}
-      className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 text-xs font-semibold transition-colors md:flex-row md:gap-2 md:px-5 md:text-sm ${activeTab === id ? 'bg-primary/10 text-primary' : 'text-text-muted hover:bg-surface-muted hover:text-text'}`}>
+      aria-current={activeTab === id ? 'page' : undefined} onClick={event => { if (activeTab !== id) accentNavigation(event.currentTarget); navigate(id); }}
+      className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-0 text-[10px] min-[375px]:text-xs font-semibold transition-colors md:flex-row md:gap-2 md:px-5 md:text-sm ${activeTab === id ? 'bg-primary/10 text-primary' : 'text-text-muted hover:bg-surface-muted hover:text-text'}`}>
       <Icon size={19} aria-hidden="true" /><span>{label}</span>
     </button>)}
   </nav>;
@@ -87,14 +78,14 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
         <main
           id="main-content"
           tabIndex={-1}
-          className={`flex-1 overflow-y-auto w-full mx-auto ${
+          className={`flex-1 w-full mx-auto ${
             isLiveView
               ? 'p-4 sm:p-6 max-w-[1720px]'
               : student ? 'max-w-6xl px-4 pt-5 pb-28 sm:px-6 md:py-8'
               : 'p-4 sm:p-6 md:p-8 max-w-[1536px]'
           }`}
         >
-          <div key={activeTab} className="route-enter">{children}</div>
+          <React.Suspense fallback={<p role="status" className="p-4 text-sm text-text-muted">Loading page…</p>}><div key={activeTab} className="route-enter">{children}</div></React.Suspense>
         </main>
       </div>
     </div>

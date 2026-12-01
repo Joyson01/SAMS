@@ -1,3 +1,4 @@
+import { Modal } from '../../components/ui/Modal';
 import { useDialogFeedback } from '../../components/common/useDialogFeedback';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
@@ -7,7 +8,6 @@ import {
   RefreshCw,
   Edit2,
   Trash2,
-  X,
   GraduationCap,
   AlertCircle,
   Clock,
@@ -52,6 +52,7 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
   const [statusFilter, setStatusFilter] = useState<string>('');
 
   // Subject Modals
+  const [saving, setSaving] = useState(false);
   const [isSubjectModalOpen, setIsSubjectModalOpen] = useState<boolean>(false);
   const [viewingSubject, setViewingSubject] = useState<Subject | null>(null);
   const [editingSubject, setEditingSubject] = useState<Subject | null>(null);
@@ -152,6 +153,8 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
   // Handle Subject Form Submit
   const handleSubjectSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving) return;
+    setSaving(true);
     setErrorMessage(null);
     try {
       // Auto calculate total credits
@@ -179,6 +182,8 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
       setErrorMessage(
         formatApiErrorMessage(err, 'Failed to save subject. Make sure the course code is unique.')
       );
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -204,6 +209,8 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
   // Handle Class Form Submit
   const handleClassSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving) return;
+    setSaving(true);
     setErrorMessage(null);
     try {
       if (editingClass) {
@@ -219,6 +226,8 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
       setErrorMessage(
         formatApiErrorMessage(err, 'Failed to save class. Make sure the class name is unique.')
       );
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -415,7 +424,7 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
                 <Search className="w-4 h-4 text-text-muted absolute left-3 top-2.5" />
                 <input
                   type="text"
-                  placeholder="Search by course code or name..."
+                  aria-label="Search courses by code or name" placeholder="Search by code or name"
                   value={subjectSearch}
                   onChange={(e) => setSubjectSearch(e.target.value)}
                   className="w-full pl-9 pr-3 py-2 bg-surface-muted border border-border rounded-xl text-xs focus:outline-none focus:border-indigo-500"
@@ -423,9 +432,9 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
               <select
-                value={verticalFilter}
+                aria-label="Course vertical" value={verticalFilter}
                 onChange={(e) => setVerticalFilter(e.target.value)}
                 className="px-3 py-2 bg-surface-muted border border-border rounded-xl text-xs font-semibold text-text focus:outline-none focus:border-indigo-500"
               >
@@ -438,7 +447,7 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
               </select>
 
               <select
-                value={statusFilter}
+                aria-label="Course status" value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
                 className="px-3 py-2 bg-surface-muted border border-border rounded-xl text-xs font-semibold text-text focus:outline-none focus:border-indigo-500"
               >
@@ -697,29 +706,10 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
 
       {/* MODAL: VIEW SUBJECT DETAIL */}
       {viewingSubject && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-surface rounded-2xl max-w-lg max-h-[90dvh] overflow-y-auto w-full p-6 space-y-5 shadow-2xl border border-border">
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-xs">
-                  {viewingSubject.vertical || '—'}
-                </div>
-                <div>
-                  <h3 className="font-bold text-base text-text">{viewingSubject.name}</h3>
-                  <p className="text-xs text-indigo-600 font-mono font-bold">{viewingSubject.code}</p>
-                </div>
-              </div>
-              <button
-                onClick={() => setViewingSubject(null)}
-                className="p-1 text-text-muted hover:text-text-muted rounded-lg"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
+        <Modal isOpen maxWidth="xl" title={viewingSubject.name} subtitle={[viewingSubject.code, viewingSubject.vertical].filter(Boolean).join(' · ')} onClose={() => { setViewingSubject(null); }}>
             <div className="space-y-4 text-xs">
               {/* Department & Track */}
-              <div className="grid grid-cols-2 gap-3 bg-surface-muted p-3.5 rounded-xl border border-border">
+              <div className="grid gap-3 sm:grid-cols-2 bg-surface-muted p-3.5 rounded-xl border border-border">
                 <div>
                   <div className="text-[10px] text-text-muted uppercase font-bold">Department</div>
                   <div className="font-bold text-text text-xs mt-0.5">{viewingSubject.department}</div>
@@ -789,34 +779,12 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
                 Close
               </button>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
 
       {/* MODAL: VIEW CLASS DETAIL */}
       {viewingClass && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-surface rounded-2xl max-w-xl w-full p-6 space-y-5 shadow-2xl border border-border">
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <div className="flex items-center gap-2">
-                <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-sm shadow">
-                  {viewingClass.name}
-                </div>
-                <div>
-                  <h3 className="font-bold text-base text-text">{viewingClass.department}</h3>
-                  <p className="text-xs text-text-muted">
-                    Class: <span className="font-bold text-indigo-700">{viewingClass.name}</span> · Effective: <span className="font-bold text-text">{viewingClass.effective_from || 'Not set'}</span>
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => setViewingClass(null)}
-                className="p-1 text-text-muted hover:text-text-muted rounded-lg"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
+        <Modal isOpen maxWidth="xl" title={viewingClass.name} subtitle={[viewingClass.department, viewingClass.effective_from && 'Effective from ' + viewingClass.effective_from].filter(Boolean).join(' · ')} onClose={() => { setViewingClass(null); }}>
             <div className="space-y-4 text-xs">
               {/* Quick Metrics */}
               <div className="grid grid-cols-3 gap-3 text-center">
@@ -881,38 +849,24 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
                 Close
               </button>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
 
       {/* MODAL: ADD / EDIT SUBJECT */}
       {isSubjectModalOpen && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-surface rounded-2xl max-w-lg max-h-[90dvh] overflow-y-auto w-full p-6 space-y-4 shadow-2xl border border-border">
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <h3 className="font-bold text-base text-text">
-                {editingSubject ? 'Edit Academic Course' : 'Register New Course'}
-              </h3>
-              <button
-                onClick={() => setIsSubjectModalOpen(false)}
-                className="p-1 text-text-muted hover:text-text-muted rounded-lg"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
+        <Modal isOpen maxWidth="xl" title={editingSubject ? 'Edit academic course' : 'Register new course'} onClose={() => { if (!saving) setIsSubjectModalOpen(false); }}>
             {errorMessage && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
+              <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{errorMessage}</span>
               </div>
             )}
 
             <form onSubmit={handleSubjectSubmit} className="space-y-4 text-xs">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block font-bold text-text mb-1">Course Code *</label>
-                  <input
+                  <label htmlFor="course-course-code" className="block font-bold text-text mb-1">Course Code *</label>
+                  <input id="course-course-code"
                     type="text"
                     required
                     placeholder="e.g. 24CSPC501C"
@@ -923,8 +877,8 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-text mb-1">Vertical Track</label>
-                  <select
+                  <label htmlFor="course-vertical-track" className="block font-bold text-text mb-1">Vertical Track</label>
+                  <select id="course-vertical-track"
                     value={subjectForm.vertical}
                     onChange={(e) => setSubjectForm({ ...subjectForm, vertical: e.target.value })}
                     className="w-full px-3 py-2 bg-surface-muted border border-border rounded-xl focus:outline-none focus:border-indigo-500 font-semibold"
@@ -940,8 +894,8 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
               </div>
 
               <div>
-                <label className="block font-bold text-text mb-1">Course Name *</label>
-                <input
+                <label htmlFor="course-course-name" className="block font-bold text-text mb-1">Course Name *</label>
+                <input id="course-course-name"
                   type="text"
                   required
                   placeholder="e.g. Theoretical Computer Science"
@@ -951,10 +905,10 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block font-bold text-text mb-1">Abbreviation</label>
-                  <input
+                  <label htmlFor="course-abbreviation" className="block font-bold text-text mb-1">Abbreviation</label>
+                  <input id="course-abbreviation"
                     type="text"
                     placeholder="e.g. TCS"
                     value={subjectForm.short_name || ''}
@@ -963,8 +917,8 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-text mb-1">Department *</label>
-                  <input
+                  <label htmlFor="course-department" className="block font-bold text-text mb-1">Department *</label>
+                  <input id="course-department"
                     type="text"
                     required
                     value={subjectForm.department}
@@ -975,9 +929,9 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
               </div>
 
               {/* Contact Hours */}
-              <div className="space-y-1">
-                <label className="block font-bold text-text">Contact Hours (Theory / Tutorial / Practical)</label>
+              <fieldset className="space-y-1"><legend className="font-bold">Contact hours</legend>
                 <div className="grid grid-cols-3 gap-2">
+                  <label className="min-w-0 text-text-muted">Theory
                   <input
                     type="number"
                     min="0"
@@ -985,8 +939,9 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
                     placeholder="Theory"
                     value={subjectForm.theory_hours}
                     onChange={(e) => setSubjectForm({ ...subjectForm, theory_hours: parseInt(e.target.value) || 0 })}
-                    className="px-3 py-2 bg-surface-muted border border-border rounded-xl text-center font-bold"
-                  />
+                    className="mt-1 w-full min-w-0 px-2 py-2 bg-surface-muted border border-border rounded-xl text-center font-bold"
+                  /></label>
+                  <label className="min-w-0 text-text-muted">Tutorial
                   <input
                     type="number"
                     min="0"
@@ -994,8 +949,9 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
                     placeholder="Tutorial"
                     value={subjectForm.tutorial_hours}
                     onChange={(e) => setSubjectForm({ ...subjectForm, tutorial_hours: parseInt(e.target.value) || 0 })}
-                    className="px-3 py-2 bg-surface-muted border border-border rounded-xl text-center font-bold"
-                  />
+                    className="mt-1 w-full min-w-0 px-2 py-2 bg-surface-muted border border-border rounded-xl text-center font-bold"
+                  /></label>
+                  <label className="min-w-0 text-text-muted">Practical
                   <input
                     type="number"
                     min="0"
@@ -1003,10 +959,10 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
                     placeholder="Practical"
                     value={subjectForm.practical_hours}
                     onChange={(e) => setSubjectForm({ ...subjectForm, practical_hours: parseInt(e.target.value) || 0 })}
-                    className="px-3 py-2 bg-surface-muted border border-border rounded-xl text-center font-bold"
-                  />
+                    className="mt-1 w-full min-w-0 px-2 py-2 bg-surface-muted border border-border rounded-xl text-center font-bold"
+                  /></label>
                 </div>
-              </div>
+              </fieldset>
 
               <fieldset className="space-y-1">
                 <legend className="font-bold">Assigned classes</legend>
@@ -1021,9 +977,9 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
               </fieldset>
 
               {/* Credit Allocations */}
-              <div className="space-y-1">
-                <label className="block font-bold text-text">Credit Allotted (Theory / Tutorial / Practical)</label>
+              <fieldset className="space-y-1"><legend className="font-bold">Credits</legend>
                 <div className="grid grid-cols-3 gap-2">
+                  <label className="min-w-0 text-text-muted">Theory
                   <input
                     type="number"
                     min="0"
@@ -1031,8 +987,9 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
                     placeholder="Theory Cr"
                     value={subjectForm.theory_credits}
                     onChange={(e) => setSubjectForm({ ...subjectForm, theory_credits: parseInt(e.target.value) || 0 })}
-                    className="px-3 py-2 bg-surface-muted border border-border rounded-xl text-center font-bold"
-                  />
+                    className="mt-1 w-full min-w-0 px-2 py-2 bg-surface-muted border border-border rounded-xl text-center font-bold"
+                  /></label>
+                  <label className="min-w-0 text-text-muted">Tutorial
                   <input
                     type="number"
                     min="0"
@@ -1040,8 +997,9 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
                     placeholder="Tut Cr"
                     value={subjectForm.tutorial_credits}
                     onChange={(e) => setSubjectForm({ ...subjectForm, tutorial_credits: parseInt(e.target.value) || 0 })}
-                    className="px-3 py-2 bg-surface-muted border border-border rounded-xl text-center font-bold"
-                  />
+                    className="mt-1 w-full min-w-0 px-2 py-2 bg-surface-muted border border-border rounded-xl text-center font-bold"
+                  /></label>
+                  <label className="min-w-0 text-text-muted">Practical
                   <input
                     type="number"
                     min="0"
@@ -1049,49 +1007,35 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
                     placeholder="Prac Cr"
                     value={subjectForm.practical_credits}
                     onChange={(e) => setSubjectForm({ ...subjectForm, practical_credits: parseInt(e.target.value) || 0 })}
-                    className="px-3 py-2 bg-surface-muted border border-border rounded-xl text-center font-bold"
-                  />
+                    className="mt-1 w-full min-w-0 px-2 py-2 bg-surface-muted border border-border rounded-xl text-center font-bold"
+                  /></label>
                 </div>
-              </div>
+              </fieldset>
 
               <div className="pt-3 border-t border-border flex items-center justify-end gap-2">
                 <button
-                  type="button"
+                  type="button" disabled={saving}
                   onClick={() => setIsSubjectModalOpen(false)}
                   className="px-4 py-2 rounded-xl bg-surface-muted hover:bg-surface-muted text-text font-bold transition"
                 >
                   Cancel
                 </button>
                 <button
-                  type="submit"
+                  type="submit" disabled={saving}
                   className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold transition shadow-sm"
                 >
                   {editingSubject ? 'Save Changes' : 'Create Course'}
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </Modal>
       )}
 
       {/* MODAL: ADD / EDIT CLASS */}
       {isClassModalOpen && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-surface rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-border">
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <h3 className="font-bold text-base text-text">
-                {editingClass ? 'Edit Class Section' : 'Create Class Section'}
-              </h3>
-              <button
-                onClick={() => setIsClassModalOpen(false)}
-                className="p-1 text-text-muted hover:text-text-muted rounded-lg"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
+        <Modal isOpen maxWidth="xl" title={editingClass ? 'Edit class section' : 'Create class section'} onClose={() => { if (!saving) setIsClassModalOpen(false); }}>
             {errorMessage && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
+              <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{errorMessage}</span>
               </div>
@@ -1099,8 +1043,8 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
 
             <form onSubmit={handleClassSubmit} className="space-y-4 text-xs">
               <div>
-                <label className="block font-bold text-text mb-1">Class Name *</label>
-                <input
+                <label htmlFor="class-class-name" className="block font-bold text-text mb-1">Class Name *</label>
+                <input id="class-class-name"
                   type="text"
                   required
                   placeholder="e.g. TE-B"
@@ -1111,8 +1055,8 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
               </div>
 
               <div>
-                <label className="block font-bold text-text mb-1">Department *</label>
-                <input
+                <label htmlFor="class-department" className="block font-bold text-text mb-1">Department *</label>
+                <input id="class-department"
                   type="text"
                   required
                   value={classForm.department}
@@ -1121,10 +1065,10 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block font-bold text-text mb-1">Effective From</label>
-                  <input
+                  <label htmlFor="class-effective-from" className="block font-bold text-text mb-1">Effective From</label>
+                  <input id="class-effective-from"
                     type="text"
                     value={classForm.effective_from || ''}
                     onChange={(e) => setClassForm({ ...classForm, effective_from: e.target.value })}
@@ -1132,8 +1076,8 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-text mb-1">Section</label>
-                  <input
+                  <label htmlFor="class-section" className="block font-bold text-text mb-1">Section</label>
+                  <input id="class-section"
                     type="text"
                     value={classForm.section}
                     onChange={(e) => setClassForm({ ...classForm, section: e.target.value })}
@@ -1144,22 +1088,21 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
 
               <div className="pt-3 border-t border-border flex items-center justify-end gap-2">
                 <button
-                  type="button"
+                  type="button" disabled={saving}
                   onClick={() => setIsClassModalOpen(false)}
                   className="px-4 py-2 rounded-xl bg-surface-muted hover:bg-surface-muted text-text font-bold transition"
                 >
                   Cancel
                 </button>
                 <button
-                  type="submit"
+                  type="submit" disabled={saving}
                   className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold transition shadow-sm"
                 >
                   {editingClass ? 'Save Changes' : 'Create Class'}
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

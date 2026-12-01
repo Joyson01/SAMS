@@ -360,13 +360,15 @@ export const MediaAttendancePage: React.FC<MediaAttendancePageProps> = ({ onNavi
               </div>
             ) : (
               <select
+                aria-label="Attendance session" disabled={!sessions.length}
                 value={selectedSessionId}
                 onChange={(e) => {
                   setSelectedSessionId(e.target.value);
                   setErrorMessage(null);
                 }}
-                className="bg-surface-muted border border-border rounded-2xl px-4 py-2.5 text-xs font-bold text-text focus:bg-surface focus:outline-none focus:border-blue-500 shadow-xs"
+                className="min-h-11 min-w-0 max-w-full bg-surface-muted border border-border rounded-lg px-3 py-2.5 text-xs font-bold text-text focus:bg-surface focus:outline-none focus:border-blue-500 shadow-xs"
               >
+                {!sessions.length && <option value="">No sessions available</option>}
                 {sessions.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.subject} · {s.class_name} ({s.scheduled_date}) — [{s.status}]

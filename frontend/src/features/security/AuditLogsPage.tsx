@@ -73,7 +73,11 @@ export const AuditLogsPage: React.FC = () => {
   const pageSize = 25;
   const [selectedLog, setSelectedLog] = useState<AuditLogEntry | null>(null);
 
+  const pending = useRef<AbortController>();
   const loadData = async () => {
+    pending.current?.abort();
+    const controller = new AbortController();
+    pending.current = controller;
     setLoading(true);
     setError('');
     try {
@@ -84,18 +88,23 @@ export const AuditLogsPage: React.FC = () => {
         page_size: pageSize,
         student_activity: studentActivity || undefined,
         sign_in_activity: signInActivity || undefined,
-      });
+      }, controller.signal);
+      if (controller.signal.aborted) return;
       setLogs(data.items);
       setTotalCount(data.total_count);
     } catch (err) {
+      if (controller.signal.aborted) return;
+      setLogs([]);
+      setTotalCount(0);
       setError(formatApiErrorMessage(err, 'Unable to load audit logs. Please try again.'));
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadData();
+    void loadData();
+    return () => pending.current?.abort();
   }, [actionFilter, entityFilter, studentActivity, signInActivity, page]);
 
   const actionLabel = (action: string) => action.toLowerCase().replace(/_/g, ' ').replace(/^./, letter => letter.toUpperCase());
@@ -103,13 +112,13 @@ export const AuditLogsPage: React.FC = () => {
   const getActionBadgeColor = (action: string) => {
     switch (action.toUpperCase()) {
       case 'MANUAL_OVERRIDE':
-        return 'bg-purple-500/10 text-purple-400 border-purple-500/30';
+        return 'bg-purple-500/10 text-purple-800 dark:text-purple-200 border-purple-500/30';
       case 'CREATE':
-        return 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30';
+        return 'bg-emerald-500/10 text-success border-emerald-500/30';
       case 'UPDATE':
-        return 'bg-sky-500/10 text-sky-400 border-sky-500/30';
+        return 'bg-sky-500/10 text-sky-800 dark:text-sky-200 border-sky-500/30';
       case 'DELETE':
-        return 'bg-rose-500/10 text-rose-400 border-rose-500/30';
+        return 'bg-rose-500/10 text-danger border-rose-500/30';
       default:
         return 'bg-surface text-text border-border';
     }
@@ -121,7 +130,7 @@ export const AuditLogsPage: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-text flex items-center gap-2">
-            <ShieldCheck className="w-6 h-6 text-indigo-400" />
+            <ShieldCheck className="w-6 h-6 text-primary" />
             Audit logs
           </h1>
           <p className="text-sm text-text-muted">
@@ -152,43 +161,43 @@ export const AuditLogsPage: React.FC = () => {
       {/* Filter Ribbon */}
       <div className="bg-surface border border-border rounded-xl p-4 flex flex-wrap items-center gap-4 text-xs">
         <div className="flex items-center gap-1.5 text-text-muted font-semibold">
-          <Filter className="w-4 h-4 text-indigo-400" />
+          <Filter className="w-4 h-4 text-primary" />
           <span>Filters:</span>
         </div>
 
-        <div className="flex items-center gap-2">
-          <label className="text-text-muted">Action Type:</label>
+        <div className="grid min-w-0 gap-1">
+          <label htmlFor="audit-action" className="text-text-muted">Action</label>
           <select
-            aria-label="Filter audit actions"
+            id="audit-action"
             disabled={signInActivity}
             value={actionFilter}
             onChange={(e) => { setActionFilter(e.target.value); setPage(1); }}
             className="bg-surface border border-border rounded-lg px-3 py-1.5 text-text"
           >
             <option value="">All Actions</option>
-            <option value="MANUAL_OVERRIDE">MANUAL_OVERRIDE</option>
-            <option value="CREATE">CREATE</option>
-            <option value="UPDATE">UPDATE</option>
-            <option value="DELETE">DELETE</option>
+            <option value="MANUAL_OVERRIDE">Manual override</option>
+            <option value="CREATE">Create</option>
+            <option value="UPDATE">Update</option>
+            <option value="DELETE">Delete</option>
             <option value="STUDENT_SEND_MESSAGE">Private messages sent</option>
             <option value="STUDENT_SEND_GROUP_MESSAGE">Group messages sent</option>
             <option value="VIEW_CHAT_MESSAGE">Admin message reviews</option>
           </select>
         </div>
 
-        <div className="flex items-center gap-2">
-          <label className="text-text-muted">Entity Type:</label>
+        <div className="grid min-w-0 gap-1">
+          <label htmlFor="audit-entity" className="text-text-muted">Record type</label>
           <select
-            aria-label="Filter audit entities"
+            id="audit-entity"
             disabled={signInActivity}
             value={entityFilter}
             onChange={(e) => { setEntityFilter(e.target.value); setPage(1); }}
             className="bg-surface border border-border rounded-lg px-3 py-1.5 text-text"
           >
             <option value="">All Entities</option>
-            <option value="AttendanceRecord">AttendanceRecord</option>
+            <option value="AttendanceRecord">Attendance record</option>
             <option value="Student">Student</option>
-            <option value="AttendanceSession">AttendanceSession</option>
+            <option value="AttendanceSession">Attendance session</option>
             <option value="Camera">Camera</option>
             <option value="ClassmateMessage">Private chat</option>
             <option value="ClassroomPost">Class space</option>
@@ -254,7 +263,7 @@ export const AuditLogsPage: React.FC = () => {
                 <td className="py-3 px-4 text-right">
                   <button
                     onClick={() => setSelectedLog(log)}
-                    className="px-2.5 py-1 rounded bg-surface hover:bg-surface text-indigo-300 hover:text-indigo-200 flex items-center gap-1 ml-auto font-semibold"
+                    className="px-2.5 py-1 rounded bg-surface hover:bg-surface text-primary hover:underline flex items-center gap-1 ml-auto font-semibold"
                   >
                     <Eye className="w-3.5 h-3.5" /> View entry
                   </button>
@@ -334,7 +343,7 @@ export const AuditLogsPage: React.FC = () => {
                 <span className="text-text-muted font-semibold block">Record changes</span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div className="bg-surface p-3 rounded-xl border border-border/80">
-                    <span className="text-[10px] text-rose-400 font-bold uppercase block mb-1">
+                    <span className="text-[10px] text-danger font-bold uppercase block mb-1">
                       Before (Old Values)
                     </span>
                     <pre className="font-mono text-[10px] text-text overflow-x-auto">
@@ -344,7 +353,7 @@ export const AuditLogsPage: React.FC = () => {
                     </pre>
                   </div>
                   <div className="bg-surface p-3 rounded-xl border border-border/80">
-                    <span className="text-[10px] text-emerald-400 font-bold uppercase block mb-1">
+                    <span className="text-[10px] text-success font-bold uppercase block mb-1">
                       After (New Values)
                     </span>
                     <pre className="font-mono text-[10px] text-text overflow-x-auto">

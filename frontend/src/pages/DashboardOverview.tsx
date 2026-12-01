@@ -1,6 +1,6 @@
 import { formatCalendarDate } from '../utils/formatDate';
 import { SystemHealthCard } from '../components/SystemHealthCard';
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   Calendar,
   AlertTriangle,
@@ -56,12 +56,15 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ onNavigate
   const [data, setData] = useState<DashboardSummaryResponse | null>(null);
   const [timetableBackup, setTimetableBackup] = useState<TimetableEntry[]>([]);
   const [recentSessions, setRecentSessions] = useState<AttendanceSession[]>([]);
+  const [scheduleError, setScheduleError] = useState(false);
+  const [sessionsError, setSessionsError] = useState(false);
+  const requestId = useRef(0);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
   const fullFormattedDate = useMemo(() => {
     return new Intl.DateTimeFormat('en-US', {
-      weekday: 'long',
+      weekday: 'long', timeZone: 'Asia/Kolkata',
       month: 'long',
       day: 'numeric',
       year: 'numeric',
@@ -69,34 +72,40 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ onNavigate
   }, []);
 
   const todayDayName = useMemo(() => {
-    return new Intl.DateTimeFormat('en-US', { weekday: 'long' }).format(new Date());
+    return new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'Asia/Kolkata' }).format(new Date());
   }, []);
 
   const loadData = useCallback(async (showFullLoading = false) => {
+    const currentRequest = ++requestId.current;
     if (showFullLoading) setLoading(true);
-    setError(null);
     try {
       const [summary, sessionsList] = await Promise.all([
         fetchDashboardSummary(),
-        fetchSessions().catch(() => []),
+        fetchSessions().catch(() => null),
       ]);
+      if (requestId.current !== currentRequest) return;
       setData(summary);
-      setRecentSessions(sessionsList.slice(0, 5));
+      setError(null);
+      setSessionsError(sessionsList === null);
+      if (sessionsList) setRecentSessions(sessionsList.slice(0, 5));
+      setScheduleError(false);
 
       // If today_sessions is empty in the dashboard summary, fallback to today's timetable entries
       if (!summary.today_sessions || summary.today_sessions.length === 0) {
         try {
           const entries = await fetchAllTimetableEntries(undefined, todayDayName);
+          if (requestId.current !== currentRequest) return;
           setTimetableBackup(entries.filter((e) => e.entry_type === 'SUBJECT' || !e.entry_type));
         } catch {
-          // ignore timetable load error
+          if (requestId.current === currentRequest) setScheduleError(true);
         }
       }
     } catch (err: unknown) {
+      if (requestId.current !== currentRequest) return;
       console.error('Failed to load dashboard summary:', err);
       setError('Unable to load dashboard data. Please check your connection and try again.');
     } finally {
-      setLoading(false);
+      if (requestId.current === currentRequest) setLoading(false);
     }
   }, [todayDayName]);
 
@@ -104,9 +113,9 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ onNavigate
     loadData(true);
     // Real-time polling every 10 seconds while dashboard is active
     const interval = setInterval(() => {
-      loadData(false);
+      if (document.visibilityState === 'visible') loadData(false);
     }, 10000);
-    return () => clearInterval(interval);
+    return () => { requestId.current++; clearInterval(interval); };
   }, [loadData]);
 
   // Live recognition stream items extracted from actual backend events
@@ -231,14 +240,12 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ onNavigate
 
   return (
     <div className="space-y-6">
-      <div className={`flex flex-col justify-between gap-4 sm:flex-row sm:items-center ${admin ? "rounded-3xl bg-[#102920] p-5 text-white sm:p-7" : ""}`}>
+      {error && <p role="status" className="rounded-lg border border-border bg-surface p-3 text-sm text-warning">Dashboard refresh failed. Showing the last available figures.</p>}
+      <div className="flex flex-col justify-between gap-4 border-b border-border pb-5 sm:flex-row sm:items-center">
         <div>
-          <h1 className={`text-2xl font-semibold tracking-tight sm:text-3xl ${admin ? "text-white" : "text-text"}`}>
-            {admin ? "Admin dashboard" : "Attendance overview"}
-          </h1>
-          <p className={`mt-2 text-sm ${admin ? "text-emerald-100" : "text-text-muted"}`}>{fullFormattedDate}</p>
+          <p className="mb-1 text-sm text-text-muted">{fullFormattedDate}</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-text sm:text-3xl">{admin ? 'Admin dashboard' : 'Attendance overview'}</h1>
         </div>
-
         <Button
           onClick={() => onNavigate && onNavigate('live')}
           variant="primary"
@@ -248,19 +255,6 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ onNavigate
           Open live attendance
         </Button>
       </div>
-
-      {admin && <section aria-labelledby="admin-quick-actions">
-        <h2 id="admin-quick-actions" className="mb-3 text-lg font-semibold">Quick actions</h2>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {adminActions.map(({ tab, label, help, icon: Icon }) => <button key={tab} type="button"
-            onClick={() => onNavigate?.(tab)}
-            className="flex min-h-16 items-center gap-3 rounded-xl border border-border bg-surface p-3 text-left hover:border-primary hover:bg-surface-muted">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"><Icon size={19} aria-hidden="true" /></span>
-            <span className="min-w-0 flex-1"><strong className="block text-sm">{label}</strong><span className="block text-xs text-text-muted">{help}</span></span>
-            <ArrowRight size={16} className="shrink-0 text-text-muted" aria-hidden="true" />
-          </button>)}
-        </div>
-      </section>}
 
       <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border lg:grid-cols-4">
         {[
@@ -274,6 +268,19 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ onNavigate
           <p className="mt-2 text-xs text-text-muted">{detail}</p>
         </div>)}
       </div>
+
+      {admin && <section aria-labelledby="admin-quick-actions">
+        <h2 id="admin-quick-actions" className="mb-3 text-base font-semibold">Quick actions</h2>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {adminActions.map(({ tab, label, help, icon: Icon }) => <button key={tab} type="button"
+            onClick={() => onNavigate?.(tab)}
+            className="flex min-h-16 items-center gap-3 rounded-lg border border-border bg-surface p-3 text-left hover:border-primary hover:bg-surface-muted">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"><Icon size={19} aria-hidden="true" /></span>
+            <span className="min-w-0 flex-1"><strong className="block text-sm">{label}</strong><span className="block text-xs text-text-muted">{help}</span></span>
+            <ArrowRight size={16} className="shrink-0 text-text-muted" aria-hidden="true" />
+          </button>)}
+        </div>
+      </section>}
 
       {/* 3. CURRENT / NEXT CLASS (Primary Action Hero Panel) */}
       {(activeSession || nextClass) && <Card>
@@ -363,7 +370,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ onNavigate
               <h3 className="text-sm font-semibold text-text">Today's classes</h3>
             </div>
             <span className="text-xs text-text-muted font-medium">
-              {effectiveTodayClasses.length} Scheduled
+              {scheduleError ? 'Schedule unavailable' : effectiveTodayClasses.length + ' scheduled'}
             </span>
           </div>
 
@@ -385,7 +392,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ onNavigate
                     <tr
                       key={item.id}
                       className={`hover:bg-surface-muted/70 transition-colors ${
-                        item.isLive ? 'bg-indigo-50/40' : ''
+                        item.isLive ? 'bg-primary/5' : ''
                       }`}
                     >
                       <td data-label="Time" className="py-3 px-3 font-mono font-medium text-text whitespace-nowrap">
@@ -414,7 +421,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ onNavigate
                 ) : (
                   <tr>
                     <td colSpan={6} className="py-8 text-center text-text-muted text-xs font-medium">
-                      No classes scheduled for today
+                      {scheduleError ? 'Unable to load today’s timetable.' : 'No classes scheduled for today'}
                     </td>
                   </tr>
                 )}
@@ -492,6 +499,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ onNavigate
       </div>
 
       {/* 5. RECENT ATTENDANCE TABLE */}
+      {sessionsError && <p role="status" className="text-sm text-warning">Recent attendance sessions could not be refreshed.</p>}
       {recentSessions.length > 0 && (
         <div className="bg-surface border border-border rounded-lg shadow-xs overflow-hidden">
           <div className="p-4 border-b border-border flex flex-wrap items-center justify-between gap-2">

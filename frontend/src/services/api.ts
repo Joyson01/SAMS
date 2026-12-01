@@ -82,7 +82,11 @@ apiClient.interceptors.response.use(
   },
 );
 
-export const fetchHealthStatus = async (): Promise<ServiceHealthResponse> => {
-  const response = await apiClient.get<ServiceHealthResponse>('/health');
-  return response.data;
-};
+let pendingHealth: Promise<ServiceHealthResponse> | undefined;
+
+export function fetchHealthStatus(): Promise<ServiceHealthResponse> {
+  pendingHealth ??= apiClient.get<ServiceHealthResponse>('/health')
+    .then(response => response.data)
+    .finally(() => { pendingHealth = undefined; });
+  return pendingHealth;
+}

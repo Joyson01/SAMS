@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { DashboardLayout } from './layouts/DashboardLayout';
-import { fetchHealthStatus } from './services/api';
-import { ServiceHealthResponse } from './types';
+import { permittedPage } from './layouts/navigation';
 
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { AuthPage } from './components/auth/AuthPage';
@@ -34,6 +33,8 @@ const ClassroomBoard = React.lazy(() => import('./components/ClassroomBoard'));
 const SemesterResults = React.lazy(() => import('./components/SemesterResults').then(module => ({ default: module.SemesterResults })));
 
 function initialTab(pathname: string) {
+  const page = new URLSearchParams(window.location.search).get('page');
+  if (page) return page;
   switch (pathname) {
     case '/anonymous-detection': return 'anonymous-detection';
     case '/recognition-test': return 'recognition-test';
@@ -49,9 +50,6 @@ const Workspace: React.FC = () => {
   const [activeTab, setActiveTab] = useState(() => initialTab(pathname));
   const [chatSelection, setChatSelection] = useState<{ peerId: string }>();
   const [enrollingStudentId, setEnrollingStudentId] = useState<string | undefined>(new URLSearchParams(location.search).get("student_id") || undefined);
-  const [healthData, setHealthData] = useState<ServiceHealthResponse | null>(null);
-  const [healthStatus, setHealthStatus] = useState<'healthy' | 'degraded' | 'unhealthy' | 'loading'>('loading');
-  const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [userName, setUserName] = useState('');
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [role, setRole] = useState('STUDENT');
@@ -59,21 +57,6 @@ const Workspace: React.FC = () => {
   const [isAuthChecking, setIsAuthChecking] = useState<boolean>(true);
 
   useEffect(() => { const expired = () => { setIsAuthenticated(false); history.replaceState(null, '', '/login?expired=1'); }; window.addEventListener('auth-expired', expired); return () => window.removeEventListener('auth-expired', expired); }, []);
-
-  const loadHealth = async () => {
-    setIsRefreshing(true);
-    try {
-      const data = await fetchHealthStatus();
-      setHealthData(data);
-      setHealthStatus(data.status);
-    } catch (error) {
-      console.error('Failed to fetch health status:', error);
-      setHealthStatus('unhealthy');
-    } finally {
-      setIsRefreshing(false);
-    }
-
-  };
 
   useEffect(() => {
     let mounted = true;
@@ -90,24 +73,27 @@ const Workspace: React.FC = () => {
   }, [authBypass]);
 
   useEffect(() => {
-    if (!isAuthenticated) return;
-    loadHealth();
-    const interval = setInterval(loadHealth, 30000);
-    return () => clearInterval(interval);
-  }, [isAuthenticated]);
-
-  const academicTab = ['classroom', 'semester-results'].includes(activeTab) && ['FACULTY', 'HOD', 'ADMIN'].includes(role);
-  const currentTab = academicTab ? activeTab
-    : role === 'STUDENT' ? (['classmates', 'classroom'].includes(activeTab) ? 'classmates' : ['my-attendance', 'my-timetable', 'messages'].includes(activeTab) ? activeTab : 'student-profile')
-    : role === 'HOD' ? 'department'
-    : ((activeTab === 'recognition-test' && role !== 'ADMIN') || (activeTab === 'anonymous-detection' && !['ADMIN', 'FACULTY'].includes(role))) ? (role === 'FACULTY' ? 'attendance' : 'dashboard')
-    : role === 'FACULTY' && activeTab === 'dashboard' ? 'attendance' : activeTab;
-
-  const handleNavigate = (tab: string, studentId?: string) => {
-    if (studentId) {
-      setEnrollingStudentId(studentId);
+    function restorePage() {
+      setActiveTab(initialTab(window.location.pathname));
+      setEnrollingStudentId(new URLSearchParams(location.search).get('student_id') || undefined);
     }
-    setActiveTab(tab);
+    window.addEventListener('popstate', restorePage);
+    return () => window.removeEventListener('popstate', restorePage);
+  }, []);
+
+  const currentTab = permittedPage(activeTab, role);
+  const academicTab = ['classroom', 'semester-results'].includes(currentTab);
+  const handleNavigate = (tab: string, studentId?: string) => {
+    const next = permittedPage(tab, role);
+    if (!next || (next === currentTab && !studentId)) return;
+    const destination = new URL('/', window.location.origin);
+    destination.searchParams.set('page', next);
+    if (studentId) destination.searchParams.set('student_id', studentId);
+    history.pushState(null, '', destination);
+    setEnrollingStudentId(studentId);
+    setActiveTab(next);
+    document.getElementById('main-content')?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
   };
 
   if (isAuthChecking) {
@@ -136,7 +122,7 @@ const Workspace: React.FC = () => {
       await logout();
     } finally {
       setIsAuthenticated(false);
-      setHealthData(null);
+      history.replaceState(null, '', '/login');
     }
   };
 
@@ -147,13 +133,9 @@ const Workspace: React.FC = () => {
         userName={userName}
         avatarUrl={avatarUrl}
         onLogout={handleLogout}
-        healthData={healthData}
-        healthStatus={healthStatus}
-        onRefreshHealth={loadHealth}
-        isRefreshing={isRefreshing}
         activeTab={currentTab}
-        openChat={peerId => { setChatSelection({ peerId }); setActiveTab("messages"); }}
-        setActiveTab={setActiveTab}
+        openChat={peerId => { setChatSelection({ peerId }); handleNavigate("messages"); }}
+        setActiveTab={handleNavigate}
       >
         <ErrorBoundary key={activeTab} fallbackTitle={`Error in ${activeTab.toUpperCase()}`}>
           {currentTab === 'my-attendance' && role === 'STUDENT' && <MyAttendancePage />}
@@ -171,20 +153,20 @@ const Workspace: React.FC = () => {
           {currentTab === 'dashboard' && role !== 'FACULTY' && <DashboardOverview onNavigate={handleNavigate} admin={role === 'ADMIN'} />}
           {currentTab === 'students' && <StudentListPage onNavigate={handleNavigate} canManage={role === 'ADMIN' || role === 'OPERATOR'} />}
           {currentTab === 'subjects' && role === 'ADMIN' && <><SubjectManagementPage onNavigate={handleNavigate} /><AcademicTools /></>}
-          {activeTab === 'timetable' && <><TimetablePage onNavigate={handleNavigate} canEdit={role === 'ADMIN'} />{role === 'ADMIN' && <TimetableEditor />}</>}
-          {activeTab === 'enrollment' && (
+          {currentTab === 'timetable' && <><TimetablePage onNavigate={handleNavigate} canEdit={role === 'ADMIN'} />{role === 'ADMIN' && <TimetableEditor />}</>}
+          {currentTab === 'enrollment' && (
             <FaceEnrollmentPage
               initialStudentId={enrollingStudentId}
               canRemoveFaceData={role === 'ADMIN'}
-              onNavigate={handleNavigate}
+              onNavigate={role === 'ADMIN' ? handleNavigate : undefined}
             />
           )}
-          {activeTab === 'live' && <LaptopAttendancePage />}
-          {activeTab === 'media' && <MediaAttendancePage onNavigate={handleNavigate} />}
-          {(activeTab === 'attendance' || (activeTab === 'dashboard' && role === 'FACULTY')) && <AttendancePage />}
-          {activeTab === 'audit' && <AuditLogsPage />}
-          {activeTab === 'reports' && <ReportsPage />}
-          {activeTab === 'settings' && role === 'ADMIN' && <SettingsPage />}
+          {currentTab === 'live' && <LaptopAttendancePage />}
+          {currentTab === 'media' && <MediaAttendancePage onNavigate={handleNavigate} />}
+          {currentTab === 'attendance' && <AttendancePage />}
+          {currentTab === 'audit' && <AuditLogsPage />}
+          {currentTab === 'reports' && <ReportsPage />}
+          {currentTab === 'settings' && role === 'ADMIN' && <SettingsPage />}
           </>}
         </ErrorBoundary>
       </DashboardLayout>
