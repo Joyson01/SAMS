@@ -21,6 +21,29 @@ interface Schedule {
 
 const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
+// Published TE-B even-semester timetable, effective 1 December 2026.
+const teBPeriods: Record<string, { subject: string; teacher?: string }> = {
+  'SPCC - AM': { subject: 'System Programming and Compiler Construction', teacher: 'Abhishek Mane' },
+  'SEAM - AS': { subject: 'Software Engineering and Agile Methodology', teacher: 'Ajay R. Sirsat' },
+  'SEAM - PC': { subject: 'Software Engineering and Agile Methodology', teacher: 'Paras Kumari Chaudary' },
+  'DL - PK': { subject: 'Deep Learning', teacher: 'Priyanka Kambale' },
+  'ICS - RB': { subject: 'Information and Cyber Security', teacher: 'Rashmi Bhat' },
+  'MDM - MG': { subject: 'Multidisciplinary Minor', teacher: 'Megha Godboley' },
+  OE: { subject: 'Open Elective II' },
+  MP: { subject: 'Major Project - I' },
+  'H/M': { subject: 'Cyber Security / Augmented Reality & Virtual Reality', teacher: 'Pooja Gharat' },
+};
+
+function PeriodDetails({ label, isTeB }: { label: string; isTeB: boolean }) {
+  const suffix = ' (SL)';
+  const selfLearning = label.endsWith(suffix);
+  const details = isTeB ? teBPeriods[selfLearning ? label.slice(0, -suffix.length) : label] : undefined;
+  return <>
+    <div className="break-words font-semibold">{details?.subject ?? label}{details && selfLearning ? suffix : ''}</div>
+    {details?.teacher && <div className="mt-0.5 text-xs font-normal text-text-muted">{details.teacher}</div>}
+  </>;
+}
+
 export default function StudentTimetable() {
   const [schedule, setSchedule] = useState<Schedule | null>(null);
   const [error, setError] = useState('');
@@ -44,8 +67,31 @@ export default function StudentTimetable() {
   const day = selectedDay || today;
   const entries = schedule?.entries.filter(entry => entry.day_of_week === day) ?? [];
 
-  const teaching = schedule?.entries.filter(entry => entry.entry_type !== 'BREAK') ?? [];
-  const periods = [...new Set(teaching.map(entry => entry.start_time.slice(0, 5)))].sort();
+  const weekEntries = (schedule?.entries ?? []).map(entry => ({
+    ...entry, start_time: entry.start_time.slice(0, 5), end_time: entry.end_time.slice(0, 5),
+  }));
+  const boundaries = [...new Set(weekEntries.flatMap(entry => [entry.start_time, entry.end_time]))].sort();
+  const periods = boundaries.slice(0, -1).map((start, index) => ({ start, end: boundaries[index + 1] }))
+    .filter(({ start, end }) => weekEntries.some(entry => entry.start_time <= start && entry.end_time >= end));
+
+  function weeklyCells(name: string) {
+    const dayEntries = weekEntries.filter(entry => entry.day_of_week === name);
+    const groups: { key: string; entries: typeof dayEntries; span: number }[] = [];
+    for (const { start, end } of periods) {
+      const matches = dayEntries.filter(entry => entry.start_time <= start && entry.end_time >= end);
+      const key = matches.map(entry => entry.id).join(',');
+      const previous = groups[groups.length - 1];
+      if (key && previous?.key === key) previous.span++;
+      else groups.push({ key, entries: matches, span: 1 });
+    }
+    return groups.map(({ entries: matches, span }, index) =>
+      <td key={index} colSpan={span} className={`border-l border-border p-2 align-top ${matches[0]?.entry_type === 'BREAK' ? 'bg-surface-muted text-text-muted' : ''}`}>
+        {matches.map(entry => <div key={entry.id} className={`rounded-md px-2 py-1.5 ${entry.batch ? 'bg-primary/10' : ''}`}>
+          <PeriodDetails label={entry.label} isTeB={schedule?.class_name === 'TE-B'} />
+          {(entry.room || entry.batch) && <div className="text-xs text-text-muted">{[entry.batch, entry.room].filter(Boolean).join(' · ')}</div>}
+        </div>)}
+      </td>);
+  }
 
   return <section className="mx-auto max-w-6xl min-w-0 space-y-5">
     <header className="border-b border-border pb-5 text-text">
@@ -64,17 +110,13 @@ export default function StudentTimetable() {
           </button>)}
         </div>
         {view === 'week' && periods.length > 0 ? <div tabIndex={0} role="region" aria-label="Weekly timetable, scroll horizontally to see more periods" className="max-w-full overflow-x-auto rounded-lg border border-border">
-          <table className="w-full min-w-max border-collapse text-left text-sm">
+          <table className="w-full min-w-[78rem] table-fixed border-collapse text-left text-sm">
             <caption className="sr-only">Weekly class periods</caption>
-            <thead><tr className="bg-surface-muted"><th scope="col" className="sticky left-0 bg-surface-muted p-2">Day</th>
-              {periods.map(time => <th key={time} scope="col" className="min-w-24 border-l border-border p-2 tabular-nums">{time}</th>)}</tr></thead>
+            <thead><tr className="bg-surface-muted"><th scope="col" className="sticky left-0 w-14 bg-surface-muted p-2">Day</th>
+              {periods.map(({ start, end }) => <th key={start} scope="col" className="border-l border-border p-2 text-xs tabular-nums"><span className="block">{start}</span><span className="font-normal text-text-muted">{end}</span></th>)}</tr></thead>
             <tbody>{days.map(name => <tr key={name} className="border-t border-border">
-              <th scope="row" className="sticky left-0 bg-surface p-2">{name.slice(0, 3)}</th>
-              {periods.map(time => <td key={time} className="border-l border-border p-2 align-top">
-                {teaching.filter(entry => entry.day_of_week === name && entry.start_time.slice(0, 5) === time).map(entry =>
-                  <div key={entry.id} className="py-1"><div className="font-medium">{entry.batch ? entry.batch + ' · ' : ''}{entry.label}</div>
-                    <div className="text-xs text-text-muted">{entry.room ? entry.room + ' · ' : ''}Ends {entry.end_time.slice(0, 5)}</div></div>)}
-              </td>)}
+              <th scope="row" aria-label={name} className={`sticky left-0 bg-surface p-2 ${name === today ? 'text-primary' : ''}`}>{name.slice(0, 3)}</th>
+              {weeklyCells(name)}
             </tr>)}</tbody>
           </table>
         </div> : <>
@@ -82,15 +124,18 @@ export default function StudentTimetable() {
           {days.map(value => <button key={value} type="button" aria-label={value === today ? value + ', today' : value}
             aria-pressed={day === value} onClick={() => setSelectedDay(value)}
             className={`min-h-11 rounded-xl px-3 text-sm font-semibold ${day === value ? 'bg-primary text-primary-foreground' : 'bg-surface-muted text-text-muted hover:text-text'}`}>
-            {value}
+            {value.slice(0, 3)}
           </button>)}
         </div>
         <h2 className="mt-5 font-semibold">{day}{day === today && <span className="ml-2 text-sm font-normal text-text-muted">Today</span>}</h2>
         {entries.length ? <ul className="mt-3 space-y-2">{entries.map(entry =>
-          <li key={entry.id} className="grid gap-1 rounded-xl border border-border bg-surface-muted/50 p-3 sm:grid-cols-[9rem_1fr_auto] sm:items-center sm:gap-3">
+          <li key={entry.id} className={`grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-lg border border-border px-3 py-2.5 sm:grid-cols-[9rem_1fr_auto] ${entry.entry_type === 'BREAK' ? 'bg-surface-muted text-text-muted' : entry.batch ? 'bg-primary/10' : 'bg-surface'}`}>
             <span className="text-sm font-medium tabular-nums text-primary">{entry.start_time.slice(0, 5)} – {entry.end_time.slice(0, 5)}</span>
-            <span className="min-w-0 break-words font-medium">{entry.batch && <strong className="mr-2 text-primary">{entry.batch}</strong>}{entry.label}</span>
-            {entry.room && <span className="flex items-center gap-1.5 text-sm text-text-muted"><MapPin size={15} aria-hidden="true" />{entry.room}</span>}
+            <div className="min-w-0">
+              <PeriodDetails label={entry.label} isTeB={schedule.class_name === 'TE-B'} />
+              {entry.batch && <span className="text-xs font-semibold text-primary">{entry.batch}</span>}
+            </div>
+            {entry.room && <span className="col-start-2 flex items-center gap-1.5 text-sm text-text-muted sm:col-start-3"><MapPin size={15} aria-hidden="true" />{entry.room}</span>}
           </li>)}</ul> : <p className="mt-2 text-sm text-text-muted">{schedule.entries.length ? 'No classes scheduled for this day.' : 'No classes have been published for your timetable yet.'}</p>}
         </>}
       </section>}
