@@ -3,6 +3,7 @@ import time
 import uuid
 import traceback
 from contextlib import asynccontextmanager
+import re
 from pathlib import Path
 
 # Ensure project root is in sys.path when executed directly
@@ -281,12 +282,21 @@ def get_processed_output(filename: str):
 def reject_legacy_media_path(path: str):
     raise HTTPException(status_code=404, detail="Media file not found.")
 
+class FrontendAssets(StaticFiles):
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        # Vite includes a content hash in generated asset filenames.
+        if response.status_code in (200, 304) and re.search(r"-[A-Za-z0-9_-]{8}\.[^/]+$", path):
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
+
+
 # Mount Production Frontend Dist if Available
 _FRONTEND_DIST = _ROOT / "frontend" / "dist"
 if _FRONTEND_DIST.exists() and (_FRONTEND_DIST / "index.html").exists():
     _ASSETS_DIR = _FRONTEND_DIST / "assets"
     if _ASSETS_DIR.exists():
-        static_assets = StaticFiles(directory=str(_ASSETS_DIR))
+        static_assets = FrontendAssets(directory=str(_ASSETS_DIR))
         app.mount("/assets", GZipMiddleware(static_assets, minimum_size=1024, compresslevel=4), name="frontend-assets")
 
 
