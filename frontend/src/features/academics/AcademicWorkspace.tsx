@@ -120,9 +120,16 @@ export function StudentOverview({ onNavigate }: { onNavigate: Navigate }) {
   const { data, error, retry } = useResource<Summary>(
     '/academic-workspace/overview',
   );
-  if (!data) return <Feedback error={error} retry={retry} />;
+  return (
+    <div className="space-y-4">
+      {data ? <StudentSummary data={data} onNavigate={onNavigate} /> : <Feedback error={error} retry={retry} />}
+      <UpcomingEvents onOpen={() => onNavigate('events')} />
+    </div>
+  );
+}
+
+function StudentSummary({ data, onNavigate }: { data: Summary; onNavigate: Navigate }) {
   const marks = () => onNavigate('marks');
-  const events = () => onNavigate('events');
   if (!data.linked)
     return (
       <div className="space-y-4">
@@ -131,7 +138,6 @@ export function StudentOverview({ onNavigate }: { onNavigate: Navigate }) {
           Ask your administrator to link your account to your student record to
           see attendance and classes.
         </Panel>
-        <UpcomingEvents onOpen={events} />
       </div>
     );
   const total = data.subjects.reduce((n, row) => n + row.recorded, 0);
@@ -209,7 +215,6 @@ export function StudentOverview({ onNavigate }: { onNavigate: Navigate }) {
           ))}
         </Panel>
       </div>
-      <UpcomingEvents onOpen={events} />
       <StudentMarksOverview onOpen={marks} />
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel
