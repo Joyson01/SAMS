@@ -60,7 +60,7 @@ type StudentProfile = {
   discipline: string | null;
 };
 
-type AttendanceItem = PeriodRecord & { remarks: string | null };
+type AttendanceItem = PeriodRecord & { remarks: string | null; subject_name?: string | null };
 type PersonalAttendance = { linked: boolean; profile?: StudentProfile; items: AttendanceItem[] };
 const presenceStatuses = new Set(['PRESENT', 'LATE', 'MANUAL_PRESENT']);
 
@@ -92,10 +92,10 @@ function AttendanceDashboard({ items, requests, onSaved }: { items: AttendanceIt
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [target, setTarget] = useState('75');
-  const subjects = [...new Set(items.map(row => attendanceSubject(row.subject)))].sort();
+  const subjects = [...new Set(items.map(row => attendanceSubject(row.subject_name || row.subject)))].sort();
   const datesValid = !from || !to || from <= to;
   const filtered = datesValid ? items.filter(row =>
-    (!subject || attendanceSubject(row.subject) === subject) && (!from || row.date >= from) && (!to || row.date <= to)
+    (!subject || attendanceSubject(row.subject_name || row.subject) === subject) && (!from || row.date >= from) && (!to || row.date <= to)
   ) : [];
   const attended = filtered.filter(row => presenceStatuses.has(row.status)).length;
   const total = filtered.length;
@@ -157,7 +157,7 @@ function AttendanceDashboard({ items, requests, onSaved }: { items: AttendanceIt
         <div className="space-y-2">
           <h3 className="font-semibold">Subject-wise attendance</h3>
           {subjects.map(name => {
-            const records = filtered.filter(row => attendanceSubject(row.subject) === name);
+            const records = filtered.filter(row => attendanceSubject(row.subject_name || row.subject) === name);
             if (!records.length) return null;
             const count = records.filter(row => presenceStatuses.has(row.status)).length;
             const rate = (count * 100 / records.length).toFixed(1);
@@ -288,7 +288,8 @@ export function MyAttendancePage({ profileView = false }: { profileView?: boolea
             <div className="min-w-0 flex-1 basis-44">
               <h2 id="face-setup-heading" className="font-semibold">{hasFaceSamples ? 'Face recognition' : 'Register your face for attendance'}</h2>
               <p className="mt-1 text-sm text-text-muted">
-                {requests.existing_poses.length} of {requests.required_poses.length} poses · {Math.round(requests.existing_poses.filter(p=>requests.required_poses.includes(p)).length * 100 / Math.max(1,requests.required_poses.length))}% complete{requests.last_face_update && ' · Updated ' + new Date(requests.last_face_update).toLocaleDateString()}
+                {requests.existing_poses.some(p => /^SAMPLE_\d+$/.test(p)) && <span className="block font-semibold text-text">Legacy face samples saved</span>}
+                {requests.existing_poses.filter(p => requests.required_poses.includes(p)).length} of {requests.required_poses.length} guided poses{requests.last_face_update && ' · Updated ' + new Date(requests.last_face_update).toLocaleDateString()}
               </p>
             </div>
           </div>

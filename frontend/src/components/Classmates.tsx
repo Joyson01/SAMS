@@ -228,9 +228,12 @@ export function Classmates({ selection, onSelectionHandled }: {
     .sort((a, b) => Number(previews.has(b.id)) - Number(previews.has(a.id)) ||
       (previews.has(a.id) && previews.has(b.id) ? recent.indexOf(a.id) - recent.indexOf(b.id) : 0));
   return <section className="mx-auto max-w-6xl space-y-4">
-    <header className="border-b border-border pb-4 text-text">
-      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Messages</h1>
-      {directory && <p className="mt-2 text-sm text-text-muted">{directory.class_name} · Section {directory.section}</p>}
+    <header className="catchat-header flex items-center gap-4 rounded-2xl px-4 py-4 sm:px-6">
+      <img src="/assets/student-avatars/cat.webp" alt="" width="58" height="58" className="catchat-cat rounded-2xl" />
+      <div className="min-w-0">
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">CatChat</h1>
+        <p className="mt-1 text-sm">{directory ? directory.class_name + ' · Class chats' : 'Class chats'}</p>
+      </div>
     </header>
     <div className="grid min-w-0 overflow-hidden rounded-2xl border border-border bg-surface md:grid-cols-[17rem_minmax(0,1fr)] lg:grid-cols-[20rem_minmax(0,1fr)]">
       <aside aria-label="Conversations" className={`min-w-0 border-border md:block md:border-r ${peer || group ? 'hidden' : ''}`}>

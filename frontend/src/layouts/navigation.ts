@@ -1,4 +1,4 @@
-import { BookOpen, CalendarDays, Camera, ChartNoAxesColumn, ClipboardCheck, FileText, GraduationCap, Image, LayoutDashboard, MessageCircle, ScanFace, Settings, ShieldCheck, UserRound, Users, UsersRound } from 'lucide-react';
+import { BookOpen, Cat, CalendarDays, Camera, ChartNoAxesColumn, ClipboardCheck, FileText, GraduationCap, Image, LayoutDashboard, MessageCircle, ScanFace, Settings, ShieldCheck, UserRound, Users, UsersRound } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 interface Page {
@@ -45,7 +45,7 @@ export const pages: Page[] = [
   { id: 'my-attendance', label: 'Attendance', group: 'Student portal', icon: ChartNoAxesColumn, roles: student },
   { id: 'my-timetable', label: 'Timetable', group: 'Student portal', icon: CalendarDays, roles: student },
   { id: 'classmates', label: 'Class space', group: 'Student portal', icon: BookOpen, roles: student },
-  { id: 'messages', label: 'Messages', group: 'Student portal', icon: MessageCircle, roles: student },
+  { id: 'messages', label: 'CatChat', group: 'Student portal', icon: Cat, roles: student },
 ];
 
 export function permittedPage(id: string, role: string) {

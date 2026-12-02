@@ -35,3 +35,87 @@
   .shell-drawer { animation: shell-drawer-in 160ms ease-out; }
   @keyframes shell-drawer-in { from { transform: translateX(-100%); } to { transform: translateX(0); } }
 }
+
+.student-shell {
+  --student-accent: 98 62 128;
+  --student-tint: 247 239 253;
+  --student-ink: 46 26 61;
+}
+.dark .student-shell {
+  --student-accent: 222 181 255;
+  --student-tint: 47 32 60;
+  --student-ink: 252 235 255;
+}
+.student-shell .shell-nav-item[aria-current="page"] {
+  color: rgb(var(--student-accent));
+  background: rgb(var(--student-tint));
+  box-shadow: inset 3px 0 rgb(var(--student-accent));
+}
+.student-welcome, .catchat-header {
+  color: rgb(var(--student-ink));
+  background: rgb(var(--student-tint));
+  border: 1px solid rgb(var(--student-accent) / .2);
+}
+.student-welcome {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1.1rem;
+  padding: clamp(1rem, 3vw, 1.85rem);
+  border-radius: 1rem;
+}
+.student-welcome-meta, .catchat-header p {
+  color: rgb(var(--student-accent));
+}
+@media (width < 1024px) {
+  .student-dock {
+    position: fixed;
+    z-index: 30;
+    inset: auto 0 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .25rem;
+    padding: .35rem .5rem max(.35rem, env(safe-area-inset-bottom));
+    background: rgb(var(--surface) / .96);
+    border-top: 1px solid rgb(var(--border));
+    box-shadow: 0 -4px 18px rgb(20 10 32 / .08);
+  }
+  .student-dock button {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: .2rem;
+    min-height: 48px;
+    padding: .25rem;
+    border-radius: .6rem;
+    font-size: .72rem;
+    color: rgb(var(--text-muted));
+  }
+  .student-dock button[aria-current="page"] {
+    color: rgb(var(--student-accent));
+    background: rgb(var(--student-tint));
+    font-weight: 650;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .catchat-cat { animation: catchat-hello 420ms cubic-bezier(.2,.8,.3,1) both; }
+  .student-dock button { transition: color 140ms ease, background-color 140ms ease; }
+  @keyframes catchat-hello {
+    from { transform: translateY(4px) rotate(-7deg); }
+    60% { transform: translateY(-2px) rotate(3deg); }
+    to { transform: translateY(0) rotate(0); }
+  }
+}
+
+/* Give keyboard users a consistent visible target in both workspace layouts. */
+.shell-nav-item:focus-visible,
+.student-dock button:focus-visible,
+#main-content summary:focus-visible {
+  outline: 2px solid rgb(var(--primary));
+  outline-offset: 2px;
+}
+@media (max-width: 639px) {
+  .student-shell .student-dock button { min-height: 50px; }
+  .student-shell .student-dock { padding-inline: max(.5rem, env(safe-area-inset-left)); }
+}

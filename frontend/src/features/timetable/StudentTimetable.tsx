@@ -34,7 +34,7 @@ const teBPeriods: Record<string, { subject: string; teacher?: string }> = {
   'H/M': { subject: 'Cyber Security / Augmented Reality & Virtual Reality', teacher: 'Pooja Gharat' },
 };
 
-function PeriodDetails({ label, isTeB }: { label: string; isTeB: boolean }) {
+export function PeriodDetails({ label, isTeB }: { label: string; isTeB: boolean }) {
   const suffix = ' (SL)';
   const selfLearning = label.endsWith(suffix);
   const details = isTeB ? teBPeriods[selfLearning ? label.slice(0, -suffix.length) : label] : undefined;

@@ -908,6 +908,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                   <option value="">All Statuses</option>
                   <option value="ENROLLED">Enrolled</option>
                   <option value="PARTIAL">Pending</option>
+                  <option value="LEGACY_ENROLLED">Legacy enrollment</option>
                   <option value="NOT_ENROLLED">Not Enrolled</option>
                 </select>
               </div>

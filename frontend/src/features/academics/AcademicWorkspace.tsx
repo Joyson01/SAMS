@@ -1,10 +1,11 @@
+import { PeriodDetails } from '../timetable/StudentTimetable';
+import { formatCalendarDate } from '../../utils/formatDate';
 import { StudentAvatar } from '../../components/ui/StudentAvatar';
 import { ThemeToggle } from '../../components/ui/ThemeToggle';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import {
   CalendarDays,
   ChevronRight,
-  ClipboardCheck,
   ShieldCheck,
 } from 'lucide-react';
 import { apiClient } from '../../services/api';
@@ -37,6 +38,7 @@ type Summary = {
   division: string;
   roll_number: string;
   face_complete: boolean;
+  face_legacy?: boolean;
   date: string;
   schedule_error: string | null;
   schedule: {
@@ -144,75 +146,74 @@ function StudentSummary({ data, onNavigate }: { data: Summary; onNavigate: Navig
   const attended = data.subjects.reduce((n, row) => n + row.attended, 0);
   return (
     <div className="space-y-4">
-      <header className="flex flex-wrap items-center gap-3 border-b border-border pb-4">
-        <StudentAvatar name={data.name} avatarUrl={data.avatar_url} />
-        <div className="min-w-0 flex-1">
-          <h1 className="break-words text-2xl font-semibold">{data.name}</h1>
-          <p className="text-sm text-text-muted">
-            {data.class_name} · Division {data.division} · Roll{' '}
-            {data.roll_number}
-          </p>
+      <header className="student-welcome">
+        <div className="flex min-w-0 items-center gap-3">
+          <StudentAvatar name={data.name} avatarUrl={data.avatar_url} size="lg" />
+          <div className="min-w-0">
+            <p className="text-sm student-welcome-meta">{data.class_name} · Roll {data.roll_number}</p>
+            <h1 className="mt-1 break-words text-2xl font-semibold tracking-tight sm:text-4xl">
+              Hi, {data.name.trim().split(/\s+/)[0]}
+            </h1>
+          </div>
         </div>
-        <Button
-          variant="secondary"
-          onClick={() => onNavigate('student-profile')}
-        >
-          My profile
-        </Button>
+        <div className="flex flex-wrap gap-2 lg:justify-end">
+          <Button variant="secondary" onClick={() => onNavigate('my-timetable')}>My timetable</Button>
+          <Button variant="secondary" onClick={() => onNavigate('messages')}>CatChat</Button>
+        </div>
       </header>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid items-start gap-4 lg:grid-cols-2">
         <Panel
           title="Today’s timetable"
           action="Full timetable"
           onOpen={() => onNavigate('my-timetable')}
         >
           <p className="mb-2 flex items-center gap-2 text-sm text-text-muted">
-            <CalendarDays size={16} />
-            {data.date}
+            <CalendarDays size={16} aria-hidden="true" />
+            {formatCalendarDate(data.date)}
           </p>
           {data.schedule_error ||
             (!data.schedule.length && 'No lectures scheduled today.')}
-          {data.schedule.map((row) => (
-            <div
-              key={row.id}
-              className="flex flex-wrap items-baseline gap-x-4 border-b border-border py-2 text-sm"
-            >
-              <strong>
-                {row.start_time.slice(0, 5)}–{row.end_time.slice(0, 5)}
-              </strong>
-              <span>{row.label}</span>
-              {row.status && <strong>{row.status}</strong>}
-              {row.room && <span className="text-text-muted">{row.room}</span>}
-            </div>
-          ))}
+          <ul className="divide-y divide-border">
+            {data.schedule.map(row => (
+              <li key={row.id} className="grid grid-cols-[6.25rem_minmax(0,1fr)] items-baseline gap-3 py-2.5 text-sm">
+                <time className="whitespace-nowrap text-xs font-medium tabular-nums text-text-muted sm:text-sm">
+                  {row.start_time.slice(0, 5)}–{row.end_time.slice(0, 5)}
+                </time>
+                <div className="min-w-0">
+                  <PeriodDetails label={row.label} isTeB={data.class_name === 'TE-B'} />
+                  {(row.room || row.status) && <p className="mt-0.5 text-xs text-text-muted">
+                    {[row.room, row.status].filter(Boolean).join(' · ')}
+                  </p>}
+                </div>
+              </li>
+            ))}
+          </ul>
         </Panel>
         <Panel
           title="Attendance"
           action="View history"
           onOpen={() => onNavigate('my-attendance')}
         >
-          <p className="flex items-center gap-2 text-text-muted">
-            <ClipboardCheck size={16} />
-            {total
-              ? attended + ' of ' + total + ' recorded classes'
-              : 'No attendance recorded yet.'}
-          </p>
-          {total > 0 && (
-            <p className="my-2 text-3xl font-semibold">
-              {((100 * attended) / total).toFixed(1)}%
-            </p>
-          )}
-          {data.subjects.map((row) => (
-            <div
-              key={row.name}
-              className="flex justify-between gap-3 border-t border-border py-2 text-sm"
-            >
-              <span>{row.name}</span>
-              <strong>
-                {((100 * row.attended) / row.recorded).toFixed(1)}%
-              </strong>
+          {total ? (
+            <div className="mb-2 rounded-lg bg-surface-muted px-3 py-3">
+              <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <strong className="text-3xl font-semibold tabular-nums">{((100 * attended) / total).toFixed(1)}%</strong>
+                <span className="text-sm text-text-muted">{attended} of {total} classes attended</span>
+              </p>
+              <meter aria-label="Overall attendance" className="mt-2 block h-2 w-full" min={0} max={total} value={attended} />
             </div>
-          ))}
+          ) : <p className="text-sm text-text-muted">No attendance recorded yet.</p>}
+          <ul className="divide-y divide-border">
+            {data.subjects.map(row => (
+              <li key={row.name} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3 py-2.5 text-sm">
+                <span className="min-w-0 break-words">{row.name}</span>
+                <span className="whitespace-nowrap text-right tabular-nums">
+                  <strong>{((100 * row.attended) / row.recorded).toFixed(1)}%</strong>
+                  <span className="block text-xs text-text-muted">{row.attended}/{row.recorded} classes</span>
+                </span>
+              </li>
+            ))}
+          </ul>
         </Panel>
       </div>
       <StudentMarksOverview onOpen={marks} />
@@ -239,7 +240,7 @@ function StudentSummary({ data, onNavigate }: { data: Summary; onNavigate: Navig
         >
           <p className="flex items-center gap-2">
             <ShieldCheck size={16} />
-            {data.face_complete ? 'Registered' : 'Registration incomplete'}
+            {data.face_complete ? 'Registered' : data.face_legacy ? 'Legacy enrollment' : 'Registration incomplete'}
           </p>
         </Panel>
       </div>
