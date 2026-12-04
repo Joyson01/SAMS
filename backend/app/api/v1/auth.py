@@ -88,7 +88,7 @@ from sqlalchemy import select, update, text, func
 from sqlalchemy.exc import IntegrityError
 from backend.app.core.config import settings
 from backend.app.core.security import require_roles, hash_password
-from backend.app.models.entities import AuthSession, Student, StudentPortalDetails, UserStudentLink, AttendanceRecord, AttendanceSession
+from backend.app.models.entities import AuthSession, Student, StudentPortalDetails, UserStudentLink, AttendanceRecord, AttendanceSession, Subject
 from backend.app.schemas.auth import BootstrapRequest, UserUpdateRequest, StudentLinkRequest
 
 _setup_lock = asyncio.Lock()
@@ -195,5 +195,5 @@ async def my_attendance(db: AsyncSession = Depends(get_db), user: User = Depends
         "mobile_number": masked_mobile,
         "discipline": details.discipline if details else None,
     }
-    rows = (await db.execute(select(AttendanceRecord, AttendanceSession).join(AttendanceSession).where(AttendanceRecord.student_id == link.student_id).order_by(AttendanceSession.scheduled_date.desc()))).all()
-    return {"linked": True, "profile": profile, "items": [{"id": r.id, "date": s.scheduled_date, "subject": s.subject, "start_time": s.start_time, "end_time": s.end_time, "status": r.status, "remarks": r.remarks} for r, s in rows]}
+    rows = (await db.execute(select(AttendanceRecord, AttendanceSession, Subject.name).select_from(AttendanceRecord).join(AttendanceSession, AttendanceSession.id == AttendanceRecord.session_id).outerjoin(Subject, Subject.id == AttendanceSession.subject_id).where(AttendanceRecord.student_id == link.student_id).order_by(AttendanceSession.scheduled_date.desc()))).all()
+    return {"linked": True, "profile": profile, "items": [{"id": r.id, "date": s.scheduled_date, "subject": s.subject, "subject_name": subject_name, "start_time": s.start_time, "end_time": s.end_time, "status": r.status, "remarks": r.remarks} for r, s, subject_name in rows]}

@@ -7,6 +7,7 @@ export type PeriodRecord = {
   id: string;
   date: string;
   subject: string;
+  subject_name?: string | null;
   status: string;
   start_time: string;
   end_time: string;
@@ -15,36 +16,54 @@ export type PeriodRecord = {
 const dateKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 const shift = (date: Date, days: number) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
 const weekStart = (date: Date) => shift(date, -((date.getDay() + 6) % 7));
-const clock = (hour: number) => `${String(hour).padStart(2, '0')}:00`;
+const names: Record<string, string> = {
+  'Software Engineering and Agile Methodology': 'SEAM',
+  'System Programming and Compiler Construction': 'SPCC',
+  'Information and Cyber Security': 'ICS',
+  'Multidisciplinary Minor': 'MDM',
+};
 
 export function PeriodCalendar({ records }: { records: PeriodRecord[] }) {
   const [week, setWeek] = useState(() => weekStart(new Date()));
   const days = Array.from({ length: 7 }, (_, day) => shift(week, day));
 
   const slots = new Map<string, PeriodRecord[]>();
-  const hours = new Set(Array.from({ length: 8 }, (_, index) => index + 9));
+  const times = new Set<string>();
   for (const record of records) {
     if (record.date < dateKey(week) || record.date > dateKey(days[6])) continue;
-    const hour = Number(record.start_time?.split(':')[0]);
-    if (!Number.isInteger(hour) || hour < 0 || hour > 23) continue;
-    hours.add(hour);
-    const key = record.date + '/' + hour;
+    const start = record.start_time?.slice(0, 5);
+    if (!start || !/^\d{2}:\d{2}$/.test(start)) continue;
+    times.add(start);
+    const key = record.date + '/' + start;
     const entries = slots.get(key) || [];
     entries.push(record);
     slots.set(key, entries);
   }
 
-  const periodHours = [...hours].sort((a, b) => a - b);
+  const periodStarts = [...times].sort();
 
   function renderRecord(record: PeriodRecord) {
     const status = record.status.replace(/^MANUAL_/, '');
-    const color = status === 'PRESENT' ? 'bg-green-100 text-green-900'
-      : status === 'ABSENT' ? 'bg-red-100 text-red-900' : 'bg-yellow-100 text-yellow-900';
-    return <div key={record.id} className={'min-w-0 break-words rounded px-2 py-1 text-xs leading-snug ' + color}>
-      <strong className="block">{record.subject}</strong>
-      <span className="block">{record.start_time.slice(0, 5)}–{record.end_time.slice(0, 5)}</span>
-      {status.replace(/_/g, ' ')}
-    </div>;
+    const tone = status === 'PRESENT' ? 'border-green-600 bg-green-50 text-green-900 dark:bg-green-950 dark:text-green-100'
+      : status === 'ABSENT' ? 'border-red-600 bg-red-50 text-red-900 dark:bg-red-950 dark:text-red-100'
+      : 'border-amber-600 bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-100';
+    const fullName = record.subject_name || record.subject;
+    const isSelfLearning = /\(SL\)|\sSL$/i.test(record.subject);
+    const code = names[fullName] || (/^SEAM\b/.test(record.subject) ? 'SEAM' : fullName);
+    const title = isSelfLearning && !/\(SL\)|\sSL$/i.test(code) ? code + ' (SL)' : code;
+    const description = isSelfLearning && !/\(SL\)|\sSL$/i.test(fullName) ? fullName + ' (SL)' : fullName;
+    const content = <>
+      <span className="block font-semibold leading-tight">{title}</span>
+      <span className="mt-1 block whitespace-nowrap tabular-nums">{record.start_time.slice(0, 5)}–{record.end_time.slice(0, 5)}</span>
+      <span className="mt-0.5 block font-medium">{status.toLowerCase().replace(/_/g, ' ').replace(/^./, c => c.toUpperCase())}</span>
+    </>;
+    const style = 'min-w-0 rounded-md border-l-2 px-2 py-2 leading-snug ' + tone;
+    return title !== description
+      ? <details key={record.id} className={style}>
+        <summary title={description} aria-label={'Show subject name: ' + description} className="cursor-pointer list-none rounded-sm [&::-webkit-details-marker]:hidden">{content}</summary>
+        <p className="mt-2 border-t border-current/20 pt-1">{description}</p>
+      </details>
+      : <div key={record.id} className={style}>{content}</div>;
   }
 
   return <section className="space-y-3 rounded-xl border border-border bg-surface p-4">
@@ -60,13 +79,14 @@ export function PeriodCalendar({ records }: { records: PeriodRecord[] }) {
         <button aria-label="Next week" className="grid h-11 w-11 shrink-0 place-items-center rounded-lg hover:bg-surface-muted" onClick={() => setWeek(shift(week, 7))}><ChevronRight size={19} aria-hidden="true" /></button>
       </div>
     </div>
+    {!periodStarts.length && <p className="text-sm text-text-muted">No recorded attendance this week.</p>}
     <div className="overflow-x-auto rounded-lg border border-border" tabIndex={0} role="region" aria-label="Weekly attendance grid">
-      <table className="w-full min-w-[860px] table-fixed border-collapse text-left text-xs">
+      <table className="w-full min-w-[720px] table-fixed border-collapse text-left text-xs">
         <thead className="bg-surface-muted">
           <tr>
             <th scope="col" className="sticky left-0 z-10 w-24 bg-surface-muted px-2 py-2">Day</th>
-            {periodHours.map(hour => <th key={hour} scope="col" className="whitespace-nowrap border-l border-border px-2 py-2 tabular-nums">
-              {clock(hour)}–{clock(hour + 1)}
+            {periodStarts.map(start => <th key={start} scope="col" className="whitespace-nowrap border-l border-border px-2 py-2 tabular-nums">
+              {start}
             </th>)}
           </tr>
         </thead>
@@ -77,8 +97,8 @@ export function PeriodCalendar({ records }: { records: PeriodRecord[] }) {
               {day.toLocaleDateString('en-GB', { weekday: 'short' })}
               <time dateTime={key} className="block whitespace-nowrap font-normal text-text-muted">{formatCalendarDate(key)}</time>
             </th>
-            {periodHours.map(hour => <td key={hour} className="space-y-1 border-l border-border p-1">
-              {slots.get(key + '/' + hour)?.map(renderRecord)}
+            {periodStarts.map(start => <td key={start} className="space-y-1 border-l border-border p-1">
+              {slots.get(key + '/' + start)?.map(renderRecord)}
             </td>)}
           </tr>;
         })}</tbody>

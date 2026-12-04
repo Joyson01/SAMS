@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Sidebar } from '../components/Sidebar';
 import './shell.css';
+import { pages } from './navigation';
 import { Header } from '../components/Header';
 
 
@@ -14,6 +15,9 @@ interface DashboardLayoutProps {
   openChat?: (peer: string) => void;
   setActiveTab: (tab: string) => void;
 }
+
+const studentShortcuts = ['student-overview', 'my-timetable', 'my-attendance', 'messages']
+  .map(id => pages.find(page => page.id === id)!);
 
 export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   children,
@@ -32,7 +36,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   const isLiveView = activeTab === 'live';
 
   return (
-    <div className="flex min-h-screen bg-background text-text font-sans">
+    <div className={`flex min-h-screen bg-background text-text font-sans ${student ? 'student-shell' : ''}`}>
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-xl focus:bg-primary focus:p-3 focus:text-primary-foreground">Skip to content</a>
       {/* Sidebar (Desktop persistent + Mobile overlay drawer) */}
       <Sidebar
@@ -66,12 +70,20 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
           className={`flex-1 w-full mx-auto ${
             isLiveView
               ? 'p-4 sm:p-6 max-w-[1720px]'
-              : student ? 'max-w-6xl px-4 py-5 sm:px-6 md:py-8'
+              : student ? 'max-w-6xl px-4 pt-5 pb-24 sm:px-6 md:pt-8 lg:pb-8'
               : 'p-4 sm:p-6 md:p-8 max-w-[1536px]'
           }`}
         >
           <React.Suspense fallback={<p role="status" className="p-4 text-sm text-text-muted">Loading page…</p>}><div key={activeTab} className="route-enter">{children}</div></React.Suspense>
         </main>
+        {student && <nav aria-label="Student shortcuts" className="student-dock lg:hidden">
+          {studentShortcuts.map(({id, label, icon: Icon}) => <button
+            key={id} type="button" aria-current={activeTab === id ? 'page' : undefined}
+            onClick={() => { setActiveTab(id); setMobileMenuOpen(false); }}>
+            <Icon aria-hidden="true" size={20} />
+            <span>{label}</span>
+          </button>)}
+        </nav>}
       </div>
     </div>
   );

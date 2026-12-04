@@ -87,6 +87,9 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
       if (norm === 'ENROLLED') {
         variant = 'green';
         label = 'Enrolled';
+      } else if (norm === 'LEGACY_ENROLLED') {
+        variant = 'amber';
+        label = 'Legacy enrollment';
       } else if (norm === 'PARTIAL') {
         variant = 'amber';
         label = 'Incomplete';

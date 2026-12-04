@@ -26,6 +26,7 @@ from backend.app.models.entities import (
     ClassSection,
     FaceProfile,
     Student,
+    Subject,
     TeacherClassAssignment,
     User,
     UserStudentLink,
@@ -52,12 +53,15 @@ async def overview(
         return {"linked": False, "name": user.full_name, "date": today}
     if student.status != "ACTIVE":
         raise HTTPException(403, "An active student record is required.")
+    subject_name = func.coalesce(Subject.name, AttendanceSession.subject)
     counts = await db.execute(
-        select(AttendanceSession.subject, AttendanceRecord.status, func.count())
-        .join(AttendanceRecord, AttendanceRecord.session_id == AttendanceSession.id)
+        select(subject_name, AttendanceRecord.status, func.count())
+        .select_from(AttendanceRecord)
+        .join(AttendanceSession, AttendanceRecord.session_id == AttendanceSession.id)
+        .outerjoin(Subject, Subject.id == AttendanceSession.subject_id)
         .where(AttendanceRecord.student_id == student.id)
-        .group_by(AttendanceSession.subject, AttendanceRecord.status)
-        .order_by(AttendanceSession.subject)
+        .group_by(subject_name, AttendanceRecord.status)
+        .order_by(subject_name)
     )
     subjects = defaultdict(lambda: {"attended": 0, "recorded": 0})
     for subject, status, count in counts:
@@ -186,6 +190,7 @@ async def overview(
         "subjects": [{"name": name, **totals} for name, totals in subjects.items()],
         "announcements": announcements,
         "face_complete": bool(required) and required <= poses,
+        "face_legacy": student.enrollment_status == "LEGACY_ENROLLED",
     }
 
 
