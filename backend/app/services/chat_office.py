@@ -13,7 +13,11 @@ from openpyxl import load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
 from pptx import Presentation
 
-OFFICE_TYPES = {".docx", ".xlsx", ".pptx"}
+OFFICE_MAIN_PARTS = {
+    ".docx": "word/document.xml",
+    ".xlsx": "xl/workbook.xml",
+    ".pptx": "ppt/presentation.xml",
+}
 MAX_FIELDS = 500
 
 
@@ -180,6 +184,24 @@ def apply_style(obj, word, style):
             obj.alignment = alignment
 
 
+def validate_office_package(extension: str, content: bytes) -> None:
+    unreadable = f"This is not a readable {extension} file. Re-save it in Office and upload the new file."
+    try:
+        with ZipFile(BytesIO(content)) as archive:
+            entries = archive.infolist()
+            if (
+                len(entries) > 1500
+                or sum(entry.file_size for entry in entries) > 32 * 1024 * 1024
+                or any("vbaproject" in entry.filename.lower() for entry in entries)
+            ):
+                raise OfficeEditError("This file exceeds the editor limits or contains macros.")
+            required_parts = {"[Content_Types].xml", "_rels/.rels", OFFICE_MAIN_PARTS[extension]}
+            if not required_parts.issubset(archive.namelist()):
+                raise OfficeEditError(unreadable)
+    except (BadZipFile, UnicodeError) as error:
+        raise OfficeEditError(unreadable) from error
+
+
 def office_fields(filename, content, edits=None, formats=None):
     formats = formats or {}
     if formats and PurePath(filename).suffix.lower() not in (".docx", ".xlsx"):
@@ -197,20 +219,10 @@ def office_fields(filename, content, edits=None, formats=None):
         if set(edits) != {0} or not edits[0].strip():
             raise OfficeEditError("Enter some text before sharing a note.")
         return edits[0].encode("utf-8")
-    if extension not in OFFICE_TYPES:
+    if extension not in OFFICE_MAIN_PARTS:
         raise OfficeEditError("Choose a Word, Excel, or PowerPoint file.")
+    validate_office_package(extension, content)
     source = BytesIO(content)
-    try:
-        with ZipFile(source) as archive:
-            entries = archive.infolist()
-            if (
-                len(entries) > 1500
-                or sum(entry.file_size for entry in entries) > 32 * 1024 * 1024
-                or any("vbaproject" in entry.filename.lower() for entry in entries)
-            ):
-                raise OfficeEditError("This file exceeds the editor limits or contains macros.")
-    except BadZipFile as error:
-        raise OfficeEditError(f"This is not a readable {extension} file. Re-save it in Office and upload the new file.") from error
 
     if extension == ".docx":
         document = Document(source)
