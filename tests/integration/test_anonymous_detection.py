@@ -24,7 +24,7 @@ async def test_anonymous_photo_has_no_identity_access(staff_client, test_db_sess
     event.listen(engine, 'before_cursor_execute', capture)
     try:
         response = await staff_client.post('/api/v1/detection/photo', files={
-            'file': ('face.jpg', Path('tests/fixtures/sample_student.jpg').read_bytes(), 'image/jpeg'),
+            'file': ('face.jpg', Path('tests/fixtures/synthetic_face_front.jpg').read_bytes(), 'image/jpeg'),
         })
     finally:
         event.remove(engine, 'before_cursor_execute', capture)

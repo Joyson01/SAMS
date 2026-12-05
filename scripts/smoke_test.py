@@ -1,8 +1,9 @@
-"""Real-image HTTP smoke test on a disposable SQLite database and local server.
+"""Synthetic-image HTTP smoke test on a disposable SQLite database and local server.
 Run from the repo root: python -m scripts.smoke_test
-Uses InsightFace's t1 sample. Does not use a webcam or the user's database.
+Uses fictional portraits and does not require a webcam or an existing database.
 """
 from __future__ import annotations
+from argparse import ArgumentParser
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 import json
@@ -14,9 +15,8 @@ import subprocess
 import sys
 import tempfile
 import time
-import cv2
 import httpx
-from insightface.data import get_image
+from cryptography.fernet import Fernet
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -27,6 +27,7 @@ def isolated_server():
             sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
         token=secrets.token_urlsafe(24)
         env={**os.environ,'ENVIRONMENT':'testing','AUTH_BYPASS':'false','SECRET_KEY':secrets.token_urlsafe(48),'BOOTSTRAP_TOKEN':token,
+             'APP_DATA_DIR':tmp,'BIOMETRIC_KEY':Fernet.generate_key().decode('ascii'),
              'DATABASE_URL':f'sqlite+aiosqlite:///{tmp}/smoke.db','DATABASE_FALLBACK_SQLITE':'false','ENROLLMENT_REQUIRED_POSES':'FRONT','LOG_LEVEL':'WARNING','DEBUG':'false'}
         with open(Path(tmp)/'server.log','w+') as log:
             process=subprocess.Popen([sys.executable,'-m','uvicorn','backend.app.main:app','--host','127.0.0.1','--port',str(port)],cwd=ROOT,env=env,stdout=log,stderr=subprocess.STDOUT)
@@ -47,26 +48,9 @@ def isolated_server():
                 try:process.wait(timeout=10)
                 except subprocess.TimeoutExpired:process.kill();process.wait()
 
-def real_samples():
-    from backend.app.services.recognition_service import get_pipeline
-    from backend.app.services.enrollment_service import check_image
-    image=get_image('t1')
-    pipeline=get_pipeline()
-    samples=[]
-    known=None
-    for face in pipeline.detector.detect(image):
-        x1,y1,x2,y2=face.bbox.to_int_xyxy()
-        pad=int(max(x2-x1,y2-y1)*.35)
-        crop=image[max(0,y1-pad):min(image.shape[0],y2+pad),max(0,x1-pad):min(image.shape[1],x2+pad)]
-        ok,data=cv2.imencode('.jpg',crop)
-        if not ok: continue
-        feedback,_=check_image(data.tobytes(),'FRONT')
-        if feedback['valid'] and known is None:
-            known=data.tobytes()
-        elif feedback['face_count']==1 and feedback.get('quality',{}).get('is_valid') and abs(feedback['pitch'])<=35 and abs(feedback['yaw'])<=45:
-            samples.append(data.tobytes())
-    if known is None or not samples:raise RuntimeError('Need one valid frontal enrollment crop and a different detectable face in InsightFace t1.')
-    return [known,samples[0]]
+def synthetic_samples():
+    fixtures = ROOT / "tests" / "fixtures"
+    return [(fixtures / name).read_bytes() for name in ("synthetic_face_front.jpg", "synthetic_face_other.jpg")]
 
 def run_http(base,bootstrap_token,samples):
     with httpx.Client(base_url=base+'/api/v1',timeout=60) as c:
@@ -133,9 +117,13 @@ def run_http(base,bootstrap_token,samples):
                 'note':'Disposable test server explicitly configures FRONT only. Seven-pose physical-webcam flow requires manual QA.'}
 
 def main():
-    samples=real_samples()
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("--output-dir", type=Path, default=ROOT / "docs")
+    args = parser.parse_args()
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    samples=synthetic_samples()
     with isolated_server() as (base,token,_):result=run_http(base,token,samples)
     print(json.dumps(result,indent=2))
-    report=ROOT/'docs'/'SMOKE_RESULT.json';report.write_text(json.dumps(result,indent=2)+'\n')
+    report=args.output_dir/'SMOKE_RESULT.json';report.write_text(json.dumps(result,indent=2)+'\n')
 
 if __name__=='__main__':main()

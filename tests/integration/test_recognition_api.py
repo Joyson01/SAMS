@@ -38,14 +38,14 @@ async def test_recognition_api_thresholds_endpoints(staff_client):
 @pytest.mark.face_photo
 @pytest.mark.asyncio
 async def test_recognition_api_process_image(staff_client):
-    test_img_path = WORKSPACE_ROOT / "tests" / "fixtures" / "sample_student.jpg"
+    test_img_path = WORKSPACE_ROOT / "tests" / "fixtures" / "synthetic_face_front.jpg"
     if not test_img_path.exists():
         pytest.skip("Test image not found")
 
     with open(test_img_path, "rb") as f:
         img_bytes = f.read()
 
-    files = {"file": ("sample_student.jpg", img_bytes, "image/jpeg")}
+    files = {"file": ("synthetic_face_front.jpg", img_bytes, "image/jpeg")}
     resp = await staff_client.post("/api/v1/recognition/process?top_k=3", files=files)
     assert resp.status_code == 200
     res_data = resp.json()
@@ -76,7 +76,7 @@ async def test_recognition_api_tracked_stream_and_reset(staff_client, test_db_se
     from backend.app.models.entities import AttendanceSession
     test_db_session.add(AttendanceSession(id="stream_test_sess", session_code="STREAM-TEST", class_name="STREAM", subject="CV", room="Laptop", scheduled_date=date.today(), start_time=time(0), end_time=time(23,59), status="ACTIVE"))
     await test_db_session.commit()
-    test_img_path = WORKSPACE_ROOT / "tests" / "fixtures" / "sample_student.jpg"
+    test_img_path = WORKSPACE_ROOT / "tests" / "fixtures" / "synthetic_face_front.jpg"
     if not test_img_path.exists():
         pytest.skip("Test image not found")
 
@@ -84,7 +84,7 @@ async def test_recognition_api_tracked_stream_and_reset(staff_client, test_db_se
         img_bytes = f.read()
 
     # Call with session_id and camera_id to engage ByteFaceTracker and TrackIdentityCache
-    files = {"file": ("sample_student.jpg", img_bytes, "image/jpeg")}
+    files = {"file": ("synthetic_face_front.jpg", img_bytes, "image/jpeg")}
     url = "/api/v1/recognition/process?top_k=3&session_id=stream_test_sess&camera_id=cam_01"
     resp = await staff_client.post(url, files=files)
     assert resp.status_code == 200

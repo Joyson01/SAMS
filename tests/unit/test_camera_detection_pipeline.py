@@ -22,8 +22,8 @@ def test_detector_initialization_and_model_loading(detector):
 @pytest.mark.face_photo
 def test_detector_one_face_image(detector):
     """Verifies that single frontal face returns exactly one bounding box."""
-    img = cv2.imread("tests/fixtures/sample_student.jpg")
-    assert img is not None, "Failed to load tests/fixtures/sample_student.jpg"
+    img = cv2.imread("tests/fixtures/synthetic_face_front.jpg")
+    assert img is not None, "Failed to load tests/fixtures/synthetic_face_front.jpg"
     faces = detector.detect(img)
     assert len(faces) == 1
     assert faces[0].det_score >= 0.70
@@ -33,7 +33,7 @@ def test_detector_one_face_image(detector):
 @pytest.mark.face_photo
 def test_detector_multi_face_image(detector):
     """Verifies that multiple faces are accurately detected simultaneously."""
-    img = cv2.imread("tests/fixtures/test_grp.jpg")
+    img = cv2.imread("tests/fixtures/synthetic_faces_group.jpg")
     if img is not None:
         faces = detector.detect(img)
         assert len(faces) > 1, f"Expected multiple faces, found {len(faces)}"
@@ -56,7 +56,7 @@ def test_detector_empty_and_corrupt_inputs(detector):
 @pytest.mark.asyncio
 async def test_api_detect_endpoint_requires_auth(client):
     """Verifies that unauthenticated calls to /api/v1/recognition/detect return 401."""
-    with open("tests/fixtures/sample_student.jpg", "rb") as f:
+    with open("tests/fixtures/synthetic_face_front.jpg", "rb") as f:
         res = await client.post(
             "/api/v1/recognition/detect",
             files={"file": ("frame.jpg", f, "image/jpeg")},
@@ -68,7 +68,7 @@ async def test_api_detect_endpoint_requires_auth(client):
 @pytest.mark.asyncio
 async def test_api_detect_endpoint_valid_image(staff_client):
     """Tests POST /api/v1/recognition/detect with real image upload."""
-    with open("tests/fixtures/sample_student.jpg", "rb") as f:
+    with open("tests/fixtures/synthetic_face_front.jpg", "rb") as f:
         res = await staff_client.post(
             "/api/v1/recognition/detect",
             files={"file": ("frame.jpg", f, "image/jpeg")},
@@ -86,7 +86,7 @@ async def test_api_detect_endpoint_valid_image(staff_client):
 @pytest.mark.asyncio
 async def test_api_debug_detect_endpoint(staff_client):
     """Tests POST /api/v1/recognition/debug/detect development endpoint."""
-    with open("tests/fixtures/sample_student.jpg", "rb") as f:
+    with open("tests/fixtures/synthetic_face_front.jpg", "rb") as f:
         res = await staff_client.post(
             "/api/v1/recognition/debug/detect",
             files={"file": ("frame.jpg", f, "image/jpeg")},

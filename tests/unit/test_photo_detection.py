@@ -43,6 +43,30 @@ def test_small_face_probe_preserves_source_dimensions():
     assert faces[0].bbox.width == 26
 
 
+def test_photo_retries_empty_high_resolution_scan_at_camera_resolution(monkeypatch):
+    from ai_engine.detection import scrfd
+    from ai_engine.detection.photo import PhotoDetector
+
+    resolutions = []
+    face = DetectedFace(BoundingBox(10, 10, 80, 80, 0.9), np.zeros((5, 2)), 0.9)
+
+    class Detector:
+        def __init__(self, det_size, min_face_size):
+            self.det_size = det_size
+            resolutions.append(det_size)
+
+        def detect(self, image):
+            return [face] if self.det_size == (640, 640) else []
+
+    monkeypatch.setattr(scrfd, 'SCRFDFaceDetector', Detector)
+    detector = PhotoDetector()
+    image = np.zeros((640, 640, 3), dtype=np.uint8)
+
+    assert detector.detect(image) == [face]
+    assert detector.detect(image) == [face]
+    assert resolutions == [(1280, 1280), (640, 640)]
+
+
 def test_small_face_identity_requires_review(monkeypatch):
     from types import SimpleNamespace
     from backend.app.services import photo_attendance_service as service

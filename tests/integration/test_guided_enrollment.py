@@ -14,7 +14,7 @@ async def test_guided_enrollment_checks_real_image_and_rejects_duplicate(staff_c
         assert (await c.post(f"/api/v1/student-profiles/{sid}/consent", json={"accepted": True})).status_code == 200
         return sid
     sid=await student(1)
-    image=Path('tests/fixtures/sample_student.jpg').read_bytes()
+    image=Path('tests/fixtures/synthetic_face_front.jpg').read_bytes()
     files={'file':('face.jpg',image,'image/jpeg')}
     r=await c.post(f'/api/v1/students/{sid}/enroll/check',files=files,data={'pose_type':'FRONT'})
     assert r.status_code==200,r.text

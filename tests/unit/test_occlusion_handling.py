@@ -18,7 +18,7 @@ def test_partial_occlusion_recovery_and_confirmation():
     -> Student partially occluded by hand/obstacle (Frames 2-3) -> Tracker holds track ID & state
     -> Clear frames reappear (Frames 4-5) -> Temporal verifier confirms identity!
     """
-    sample_test_path = WORKSPACE_ROOT / "tests" / "fixtures" / "sample_student.jpg"
+    sample_test_path = WORKSPACE_ROOT / "tests" / "fixtures" / "synthetic_face_front.jpg"
 
     if not sample_test_path.exists():
         pytest.skip("Dataset images not found on disk")

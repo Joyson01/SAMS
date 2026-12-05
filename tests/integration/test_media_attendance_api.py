@@ -143,11 +143,11 @@ async def test_media_attendance_api_endpoints(staff_client, test_db_session):
         ),
     )
 
-    with open('tests/fixtures/sample_student.jpg', 'rb') as f:
+    with open('tests/fixtures/synthetic_face_front.jpg', 'rb') as f:
         sample_bytes = f.read()
 
     # Pre-register embedding for sample student so recognition succeeds
-    img_cv = cv2.imread('tests/fixtures/sample_student.jpg')
+    img_cv = cv2.imread('tests/fixtures/synthetic_face_front.jpg')
     pipeline = get_pipeline()
     faces = pipeline.detector.detect(img_cv)
     if faces:

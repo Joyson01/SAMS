@@ -37,7 +37,7 @@ def test_websocket_stream_preview(monkeypatch):
         assert "count" in resp_sync
 
         # 3. Send image frame (bytes)
-        img_path = WORKSPACE_ROOT / "tests" / "fixtures" / "sample_student.jpg"
+        img_path = WORKSPACE_ROOT / "tests" / "fixtures" / "synthetic_face_front.jpg"
         if img_path.exists():
             with open(img_path, "rb") as f:
                 img_bytes = f.read()

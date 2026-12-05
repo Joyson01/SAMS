@@ -88,7 +88,7 @@ async def test_full_enterprise_sams_workflow_end_to_end(test_db_session, client)
     )
 
     # Enroll real image embedding for student1
-    img_path = WORKSPACE_ROOT / "tests" / "fixtures" / "sample_student.jpg"
+    img_path = WORKSPACE_ROOT / "tests" / "fixtures" / "synthetic_face_front.jpg"
     pipeline = get_pipeline()
 
     if img_path.exists():

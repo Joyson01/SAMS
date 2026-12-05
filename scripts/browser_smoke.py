@@ -3,6 +3,7 @@ Install test-only tooling: uv pip install --python .venv-verify/bin/python playw
 Then: .venv-verify/bin/python -m playwright install chromium
 Run: .venv-verify/bin/python -m scripts.browser_smoke
 """
+from argparse import ArgumentParser
 import json
 import os
 from pathlib import Path
@@ -21,10 +22,13 @@ def fill_account(page,username,email,name,password,token=None):
     page.get_by_role('button',name='Create account',exact=True).click()
 
 def main():
-    screenshots=ROOT/'docs'/'screenshots';screenshots.mkdir(exist_ok=True)
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("--output-dir", type=Path, default=ROOT / "docs")
+    args = parser.parse_args()
+    screenshots=args.output_dir/'screenshots';screenshots.mkdir(parents=True,exist_ok=True)
     with isolated_server() as (base,token,tmp):
         video=tmp/'face.y4m'
-        subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-loop','1','-i',str(ROOT/'tests/fixtures/sample_student.jpg'),'-vf','scale=640:480:force_original_aspect_ratio=decrease,pad=640:480:(ow-iw)/2:(oh-ih)/2','-r','5','-t','4','-pix_fmt','yuv420p',str(video)],check=True)
+        subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-loop','1','-i',str(ROOT/'tests/fixtures/synthetic_face_front.jpg'),'-vf','scale=640:480:force_original_aspect_ratio=decrease,pad=640:480:(ow-iw)/2:(oh-ih)/2','-r','5','-t','4','-pix_fmt','yuv420p',str(video)],check=True)
         with sync_playwright() as p:
             browser=p.chromium.launch(headless=True,channel=os.environ.get('PLAYWRIGHT_CHANNEL'),args=['--use-fake-device-for-media-stream',f'--use-file-for-fake-video-capture={video}'])
             context=browser.new_context(viewport={'width':1440,'height':1000},permissions=['camera'])
@@ -73,7 +77,7 @@ def main():
             page.get_by_role('button',name='Open Recognition Test',exact=True).click()
             page.get_by_role('heading',name='Recognition test',exact=True).wait_for()
             page.get_by_role('button',name='Start camera',exact=True).click()
-            page.get_by_text('VERIFIED',exact=True).first.wait_for(timeout=60000)
+            page.get_by_text('1 matched out of 1 detected',exact=True).wait_for(timeout=60000)
             page.get_by_text('Browser Face',exact=True).wait_for()
             page.screenshot(path=str(screenshots/'recognition.png'),full_page=True)
             page.get_by_role('button',name='Stop camera',exact=True).click()
@@ -87,7 +91,8 @@ def main():
             cdp.send('Browser.setPermission',{'permission':{'name':'camera'},'setting':'granted','origin':base,'browserContextId':cdp.send('Target.getTargetInfo')['targetInfo']['browserContextId']})
             page.get_by_role('button',name='Retry camera',exact=True).click()
             page.get_by_role('button',name='Stop camera',exact=True).wait_for()
-            page.get_by_text('VERIFIED',exact=True).first.wait_for(timeout=60000)
+            page.get_by_text('1 matched out of 1 detected',exact=True).wait_for(timeout=60000)
+            page.get_by_text('Browser Face',exact=True).wait_for()
             page.get_by_role('button',name='Stop camera',exact=True).click()
             page.set_viewport_size({'width':390,'height':844})
             page.screenshot(path=str(screenshots/'recognition-mobile.png'),full_page=True)
@@ -99,7 +104,8 @@ def main():
             student_page.get_by_label('Username or email').fill('browser_student')
             student_page.locator('#auth-password').fill('BrowserPass123')
             student_page.get_by_role('button',name='Sign in',exact=True).click()
-            student_page.get_by_role('button',name='My profile',exact=True).last.click()
+            student_page.get_by_role('button',name='Open navigation',exact=True).click()
+            student_page.get_by_role('button',name='My profile',exact=True).click()
             student_page.get_by_role('button',name='Edit profile',exact=True).click()
             student_page.get_by_label('Alternate email',exact=True).fill('alternate@example.edu')
             student_page.get_by_role('button',name='Save changes',exact=True).click()
@@ -117,8 +123,8 @@ def main():
             student_context.close()
             assert not errors,errors
             browser.close()
-    result={'result':'PASS','checks':['student registration','student login/profile','logout','admin bootstrap/login','real-image fake webcam enrollment','live VERIFIED name','switching student clears captured frame','camera stop releases stream','denied camera permission shows recovery instructions and Retry; permission grant restores verified recognition','390px viewport has no horizontal overflow','linked student profile edit survives reload','student recognition dialog closes with Escape','student withdrawal removes saved face data','no browser JS errors'], 'enrollment_poses_tested':['FRONT'],'camera':'Chromium fake camera file; no physical webcam used'}
-    (ROOT/'docs'/'BROWSER_RESULT.json').write_text(json.dumps(result,indent=2)+'\n')
+    result={'result':'PASS','checks':['student registration','student login/profile','logout','admin bootstrap/login','synthetic-image fake webcam enrollment','live matched name','switching student clears captured frame','camera stop releases stream','denied camera permission shows recovery instructions and Retry; permission grant restores verified recognition','390px viewport has no horizontal overflow','linked student profile edit survives reload','student recognition dialog closes with Escape','student withdrawal removes saved face data','no browser JS errors'], 'enrollment_poses_tested':['FRONT'],'camera':'Chromium fake camera file; no physical webcam used'}
+    (args.output_dir/'BROWSER_RESULT.json').write_text(json.dumps(result,indent=2)+'\n')
     print(json.dumps(result,indent=2))
 
 if __name__=='__main__':main()

@@ -19,6 +19,8 @@ class PhotoDetector:
         self.tile_size = tile_size
         self.overlap = overlap
         self.det_size = det_size
+        self._retry_at_camera_size = detector is None and det_size > 640
+        self._camera_size_detector = None
         self.lock = Lock()
 
     def detect(self, image):
@@ -56,6 +58,13 @@ class PhotoDetector:
                                     landmarks=face.landmarks + np.array([x, y]),
                                 )
                             )
+            # Close-up faces can be missed when the network input is enlarged.
+            if not faces and self._retry_at_camera_size:
+                if self._camera_size_detector is None:
+                    self._camera_size_detector = SCRFDFaceDetector(
+                        det_size=(640, 640), min_face_size=self.min_face_size
+                    )
+                faces = self._camera_size_detector.detect(image)
             return apply_face_nms(
                 [f for f in faces if f.bbox.width >= self.min_face_size and f.bbox.height >= self.min_face_size]
             )

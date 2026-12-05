@@ -7,7 +7,7 @@ from backend.app.services import recognition_service as rec
 @pytest.mark.asyncio
 async def test_live_face_consensus_close_and_isolation(staff_client):
     c=staff_client
-    image=Path('tests/fixtures/sample_student.jpg').read_bytes()
+    image=Path('tests/fixtures/synthetic_face_front.jpg').read_bytes()
     ids=[]
     for n in [1,2]:
         r=await c.post('/api/v1/students',json=dict(student_code=f'LIVE{n}',roll_number=f'LIVE{n}',first_name='Live',last_name=str(n),email=f'live{n}@example.com',department='CS',class_name='LIVE-A'))

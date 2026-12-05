@@ -19,7 +19,7 @@ def face_pipeline():
 
 @pytest.mark.face_photo
 def test_real_pipeline_enroll_and_recognize(face_pipeline):
-    sample_test_path = WORKSPACE_ROOT / "tests" / "fixtures" / "sample_student.jpg"
+    sample_test_path = WORKSPACE_ROOT / "tests" / "fixtures" / "synthetic_face_front.jpg"
 
     if not sample_test_path.exists():
         pytest.skip("Dataset images not found on disk")
@@ -56,7 +56,7 @@ def test_real_pipeline_enroll_and_recognize(face_pipeline):
 
 @pytest.mark.face_photo
 def test_multi_person_classroom_recognition(face_pipeline):
-    grp_path = WORKSPACE_ROOT / "tests" / "fixtures" / "test_grp.jpg"
+    grp_path = WORKSPACE_ROOT / "tests" / "fixtures" / "synthetic_faces_group.jpg"
     if not grp_path.exists():
         pytest.skip("Group image not found")
 

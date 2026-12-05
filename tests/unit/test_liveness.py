@@ -19,7 +19,7 @@ def liveness_detector():
 
 @pytest.mark.face_photo
 def test_genuine_face_passes_liveness(liveness_detector):
-    sample_path = WORKSPACE_ROOT / "tests" / "fixtures" / "sample_student.jpg"
+    sample_path = WORKSPACE_ROOT / "tests" / "fixtures" / "synthetic_face_front.jpg"
     if not sample_path.exists():
         pytest.skip("Dataset image not found")
 
