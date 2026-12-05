@@ -71,7 +71,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
           className={`flex-1 w-full mx-auto ${
             isLiveView
               ? 'p-4 sm:p-6 max-w-[var(--shell-live)]'
-              : student ? 'max-w-[var(--shell-student)] px-4 pt-5 pb-24 sm:px-6 md:pt-8 lg:pb-8'
+              : student ? `${activeTab === 'student-overview' ? 'max-w-[86rem]' : 'max-w-[var(--shell-student)]'} px-4 pt-5 pb-24 sm:px-6 md:pt-8 lg:pb-8`
               : 'p-4 sm:p-6 md:p-8 max-w-[var(--shell-content)]'
           }`}
         >

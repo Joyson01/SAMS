@@ -1,4 +1,5 @@
 import { PageSkeleton } from '../../components/ui/Skeleton';
+import { AcademicPanel } from './AcademicPanel';
 import { useCallback, useEffect, useState } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, MapPin, Plus } from 'lucide-react';
 import { apiClient } from '../../services/api';
@@ -111,15 +112,8 @@ export function UpcomingEvents({ onOpen }: { onOpen?: () => void }) {
     return () => controller.abort();
   }, []);
   return (
-    <section className="rounded-xl border border-border bg-surface p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">Upcoming events</h2>
-        {onOpen && (
-          <Button size="sm" variant="ghost" onClick={onOpen}>
-            View calendar
-          </Button>
-        )}
-      </div>
+    <AcademicPanel title="Upcoming events" icon={<CalendarDays size={17} aria-hidden="true" />}
+      action="View calendar" onOpen={onOpen}>
       {error ? (
         <p role="alert">{error}</p>
       ) : !items ? (
@@ -127,9 +121,9 @@ export function UpcomingEvents({ onOpen }: { onOpen?: () => void }) {
       ) : items.length ? (
         items.map((e) => <EventArticle key={e.id} entry={e} />)
       ) : (
-        <p className="mt-2 text-sm text-text-muted">No upcoming events.</p>
+        <p className="text-sm text-text-muted">No upcoming events.</p>
       )}
-    </section>
+    </AcademicPanel>
   );
 }
 

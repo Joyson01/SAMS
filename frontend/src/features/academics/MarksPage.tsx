@@ -1,4 +1,6 @@
+import { GraduationCap } from 'lucide-react';
 import { PageSkeleton } from '../../components/ui/Skeleton';
+import { AcademicPanel } from './AcademicPanel';
 import { useCallback, useEffect, useState } from 'react';
 import { apiClient } from '../../services/api';
 import { formatApiErrorMessage } from '../../utils/apiError';
@@ -78,15 +80,8 @@ function useMine() {
 export function StudentMarksOverview({ onOpen }: { onOpen?: () => void }) {
   const { rows, error, retry } = useMine();
   return (
-    <section className="rounded-xl border border-border bg-surface p-4">
-      <div className="flex flex-wrap items-center justify-between">
-        <h2 className="font-semibold">Published marks</h2>
-        {onOpen && (
-          <Button size="sm" variant="ghost" onClick={onOpen}>
-            View marks
-          </Button>
-        )}
-      </div>
+    <AcademicPanel title="Published marks" icon={<GraduationCap size={17} aria-hidden="true" />}
+      action="View marks" onOpen={onOpen}>
       {error ? (
         <p role="alert">
           {error}{' '}
@@ -106,7 +101,7 @@ export function StudentMarksOverview({ onOpen }: { onOpen?: () => void }) {
       ) : (
         <p className="text-sm text-text-muted">No marks published yet.</p>
       )}
-    </section>
+    </AcademicPanel>
   );
 }
 

@@ -7,7 +7,8 @@ import {
   CalendarDays,
   Coffee,
   MapPin,
-  ChevronRight,
+  ChartNoAxesColumn,
+  Megaphone,
   ShieldCheck,
 } from 'lucide-react';
 import { apiClient } from '../../services/api';
@@ -16,6 +17,7 @@ import { Button, Feedback as RequestFeedback, Input, PageSkeleton } from '../../
 import { UpcomingEvents } from './EventsPage';
 import { StudentMarksOverview } from './MarksPage';
 import { TeacherClasses } from '../users/TeacherClasses';
+import { AcademicPanel as Panel } from './AcademicPanel';
 
 type Navigate = (id: string) => void;
 type Teacher = {
@@ -86,32 +88,6 @@ function Feedback({ error, retry }: { error: string; retry: () => void }) {
     : <PageSkeleton label="Loading campus information" />;
 }
 
-function Panel({
-  title,
-  action,
-  onOpen,
-  children,
-}: {
-  title: string;
-  action?: string;
-  onOpen?: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <section className="campus-panel min-w-0 rounded-[var(--radius-card)] border border-border bg-surface p-4 sm:p-5">
-      <header className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pb-1">
-        <h2 className="text-base font-semibold [overflow-wrap:anywhere] sm:text-lg">{title}</h2>
-        {action && (
-          <Button size="sm" variant="ghost" className="text-primary" onClick={onOpen}>
-            {action} <ChevronRight size={14} className="inline" />
-          </Button>
-        )}
-      </header>
-      {children}
-    </section>
-  );
-}
-
 export function StudentOverview({ onNavigate }: { onNavigate: Navigate }) {
   const { data, error, retry } = useResource<Summary>(
     '/academic-workspace/overview',
@@ -148,9 +124,10 @@ function TodaySchedule({ data }: { data: Summary }) {
       </time>
     </p>
     {data.schedule_error && <p role="status" className="text-sm text-text-muted">{data.schedule_error}</p>}
-    {!data.schedule_error && !data.schedule.length && <p className="text-sm text-text-muted">No classes scheduled today.</p>}
+    {!data.schedule_error && !data.schedule.length &&
+      <OverviewEmpty title="No classes today">Check the full timetable for the rest of the week.</OverviewEmpty>}
     {finished && <p className="mb-3 text-sm font-medium text-text-muted">No more classes today.</p>}
-    <ol className="class-agenda" aria-label="Today’s class periods">
+    {data.schedule.length > 0 && <ol className="class-agenda" aria-label="Today’s class periods">
       {data.schedule.map(row => {
         const isBreak = row.entry_type === 'BREAK';
         const timing = row.id === current?.id ? (isBreak ? 'Break now' : 'In progress')
@@ -175,8 +152,15 @@ function TodaySchedule({ data }: { data: Summary }) {
           </li>
         );
       })}
-    </ol>
+    </ol>}
   </>;
+}
+
+function OverviewEmpty({ title, children }: { title: string; children: ReactNode }) {
+  return <div className="rounded-xl bg-surface-muted px-4 py-3">
+    <p className="font-medium">{title}</p>
+    <p className="mt-1 text-sm text-text-muted">{children}</p>
+  </div>;
 }
 
 function StudentSummary({ data, onNavigate }: { data: Summary; onNavigate: Navigate }) {
@@ -196,23 +180,16 @@ function StudentSummary({ data, onNavigate }: { data: Summary; onNavigate: Navig
   return (
     <div className="space-y-5">
       <header className="student-welcome">
-        <div className="flex min-w-0 items-center gap-3">
-          <StudentAvatar name={data.name} avatarUrl={data.avatar_url} size="lg" />
-          <div className="min-w-0">
-            <h1 className="student-welcome-title [overflow-wrap:anywhere]">
-              Hi, {data.name.trim().split(/\s+/)[0]}
-            </h1>
-            <p className="student-welcome-meta mt-2 text-sm">{data.class_name} · Roll {data.roll_number}</p>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2 lg:justify-end">
-          <Button variant="primary" className="!rounded-full" icon={<CalendarDays size={16} aria-hidden="true" />} onClick={() => onNavigate('my-timetable')}>My timetable</Button>
-          <Button variant="secondary" className="!rounded-full" onClick={() => onNavigate('messages')}>WhatsCat</Button>
+        <StudentAvatar name={data.name} avatarUrl={data.avatar_url} size="lg" />
+        <div className="min-w-0">
+          <h1 className="student-welcome-title [overflow-wrap:anywhere]">Hi, {data.name.trim().split(/\s+/)[0]}</h1>
+          <p className="mt-1 text-sm text-text-muted [overflow-wrap:anywhere]">{data.class_name} · Roll {data.roll_number}</p>
         </div>
       </header>
       <div className="student-register">
         <Panel
           title="Today’s timetable"
+          icon={<CalendarDays size={17} aria-hidden="true" />}
           action="Full timetable"
           onOpen={() => onNavigate('my-timetable')}
         >
@@ -220,6 +197,7 @@ function StudentSummary({ data, onNavigate }: { data: Summary; onNavigate: Navig
         </Panel>
         <Panel
           title="Attendance"
+          icon={<ChartNoAxesColumn size={17} aria-hidden="true" />}
           action="View history"
           onOpen={() => onNavigate('my-attendance')}
         >
@@ -231,15 +209,15 @@ function StudentSummary({ data, onNavigate }: { data: Summary; onNavigate: Navig
               </p>
               <meter aria-label="Overall attendance" className="register-progress mt-2 block h-2 w-full" min={0} max={total} value={attended} />
             </div>
-          ) : <p className="text-sm text-text-muted">No attendance recorded yet.</p>}
-          {data.subjects.length > 0 && <table className="w-full border-collapse text-left text-sm">
+          ) : <OverviewEmpty title="No attendance recorded yet">Your records will appear here once a teacher marks attendance.</OverviewEmpty>}
+          {data.subjects.length > 0 && <table className="w-full border-collapse text-start text-sm">
             <thead className="border-b border-border text-xs text-text-muted">
               <tr><th scope="col" className="py-2 font-medium">Subject</th><th scope="col" className="py-2 text-right font-medium">Attendance</th></tr>
             </thead>
             <tbody className="divide-y divide-border">
               {data.subjects.map(row => (
                 <tr key={row.name}>
-                  <th scope="row" className="break-words py-2.5 pr-3 text-left font-medium">{row.name}</th>
+                  <th scope="row" className="py-2.5 pe-3 text-start font-medium [overflow-wrap:anywhere]">{row.name}</th>
                   <td className="whitespace-nowrap py-2.5 text-right tabular-nums">
                     <strong>{row.recorded ? `${((100 * row.attended) / row.recorded).toFixed(1)}%` : '—'}</strong>
                     <span className="block text-xs text-text-muted">{row.attended} / {row.recorded}</span>
@@ -249,35 +227,38 @@ function StudentSummary({ data, onNavigate }: { data: Summary; onNavigate: Navig
             </tbody>
           </table>}
         </Panel>
-      </div>
-      <div className="grid items-start gap-4 sm:grid-cols-2">
-        <StudentMarksOverview onOpen={marks} />
+
+        <Panel
+          title="Face registration"
+          icon={<ShieldCheck size={17} aria-hidden="true" />}
+          action="Open profile"
+          onOpen={() => onNavigate('student-profile')}
+        >
+          <p className="text-sm font-medium">
+            {data.face_complete ? 'Registered' : data.face_legacy ? 'Legacy enrollment' : 'Registration incomplete'}
+          </p>
+          {!data.face_complete && <p className="mt-1 text-sm text-text-muted">
+            {data.face_legacy ? 'Open your profile to review your saved samples.' : 'Open your profile to complete face setup.'}
+          </p>}
+        </Panel>
         <Panel
           title="Recent announcements"
+          icon={<Megaphone size={17} aria-hidden="true" />}
           action="Class space"
           onOpen={() => onNavigate('classmates')}
         >
           {data.announcements.length ? (
-            <ul className="space-y-2">
+            <ul className="space-y-2 text-sm">
               {data.announcements.map((item) => (
-                <li key={item.id}>{item.title}</li>
+                <li key={item.id} className="[overflow-wrap:anywhere]">{item.title}</li>
               ))}
             </ul>
           ) : (
-            'No class announcements yet.'
+            <p className="text-sm text-text-muted">No class announcements yet.</p>
           )}
         </Panel>
+        <StudentMarksOverview onOpen={marks} />
         <UpcomingEvents onOpen={() => onNavigate('events')} />
-        <Panel
-          title="Face registration"
-          action="Manage"
-          onOpen={() => onNavigate('student-profile')}
-        >
-          <p className="flex items-center gap-2">
-            <ShieldCheck size={16} />
-            {data.face_complete ? 'Registered' : data.face_legacy ? 'Legacy enrollment' : 'Registration incomplete'}
-          </p>
-        </Panel>
       </div>
     </div>
   );

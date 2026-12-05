@@ -46,34 +46,27 @@
 
 .student-welcome {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: calc(var(--space-unit) * 4);
-  padding: clamp(1rem, 3vw, 2rem);
-  border: 1px solid rgb(var(--border));
-  border-radius: var(--radius-3xl);
-  background: linear-gradient(115deg, rgb(var(--primary-soft)), rgb(var(--surface)) 72%);
-  box-shadow: var(--shadow-card);
+  gap: .875rem;
+  padding-block: .25rem .85rem;
+  border-bottom: 1px solid rgb(var(--border));
 }
 .student-welcome-title {
-  font-size: clamp(1.9rem, 4vw, 3.25rem);
-  line-height: 1.06;
-  letter-spacing: -.055em;
+  font-size: clamp(1.65rem, 3vw, 2.25rem);
+  line-height: 1.12;
+  letter-spacing: -.045em;
   font-weight: 660;
 }
-.student-welcome-meta { color: rgb(var(--text-muted)); }
 .campus-panel { box-shadow: var(--shadow-card); }
 .attendance-summary { background: rgb(var(--primary-soft) / .62); }
 .student-register .class-agenda { border: 0; border-radius: var(--radius-xl); }
 .student-register .agenda-period + .agenda-period { border-top-color: rgb(var(--border) / .75); }
 .student-register {
   display: grid;
-  align-items: start;
   gap: calc(var(--space-unit) * 4);
 }
-@media (min-width: 1024px) {
-  .student-register { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+@media (min-width: 768px) {
+  .student-register { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .register-progress { accent-color: rgb(var(--primary)); }
 .register-progress::-webkit-meter-bar {
