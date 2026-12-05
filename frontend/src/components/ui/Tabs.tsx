@@ -35,7 +35,7 @@ export const Tabs: React.FC<TabsProps> = ({
               key={tab.id}
               type="button"
               onClick={() => onChange(tab.id)}
-              className={`flex items-center gap-2 pb-2.5 px-1 border-b-2 font-medium text-xs sm:text-sm transition-colors cursor-pointer ${
+              className={`ui-press flex items-center gap-2 pb-2.5 px-1 border-b-2 font-medium text-xs sm:text-sm transition-colors cursor-pointer ${
                 isActive
                   ? 'border-primary text-primary font-semibold'
                   : 'border-transparent text-text-muted hover:text-text'
@@ -71,9 +71,9 @@ export const Tabs: React.FC<TabsProps> = ({
             key={tab.id}
             type="button"
             onClick={() => onChange(tab.id)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md transition-colors cursor-pointer ${
+            className={`ui-press flex items-center gap-1.5 px-3 py-1.5 rounded-md transition-colors cursor-pointer ${
               isActive
-                ? 'bg-surface text-text font-semibold shadow-xs'
+                ? 'sams-glass-panel text-text font-semibold shadow-xs'
                 : 'hover:text-text text-text-muted'
             } ${size === 'sm' ? 'text-xs' : 'text-sm'}`}
           >

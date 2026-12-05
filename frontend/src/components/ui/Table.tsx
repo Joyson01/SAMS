@@ -4,7 +4,7 @@ function plainText(node: React.ReactNode): string { if (typeof node === 'string'
 export const Table: React.FC<React.TableHTMLAttributes<HTMLTableElement>> = ({children, className = '', ...props}) => {
  const labels: string[] = [];
  React.Children.forEach(children, child => {if (React.isValidElement<{children?: React.ReactNode}>(child) && child.type === TableHeader) React.Children.forEach(child.props.children, row => {if (React.isValidElement<{children?: React.ReactNode}>(row)) React.Children.forEach(row.props.children, cell => labels.push(plainText(cell)));});});
- return <Labels.Provider value={labels}><div className="w-full overflow-x-auto rounded-xl border border-border"><table className={`ui-table w-full border-collapse text-left text-sm text-text ${className}`} {...props}>{children}</table></div></Labels.Provider>;
+ return <Labels.Provider value={labels}><div className="w-full overflow-x-auto rounded-xl border border-border sams-glass-panel"><table className={`ui-table w-full border-collapse text-left text-sm text-text ${className}`} {...props}>{children}</table></div></Labels.Provider>;
 };
 export const TableHeader: React.FC<React.HTMLAttributes<HTMLTableSectionElement>> = ({children,className = '',...props}) => <thead className={`sticky top-0 z-10 border-b border-border bg-surface-muted text-xs font-medium text-text-muted ${className}`} {...props}>{children}</thead>;
 export const TableBody: React.FC<React.HTMLAttributes<HTMLTableSectionElement>> = ({children,className = '',...props}) => <tbody className={`divide-y divide-border bg-surface ${className}`} {...props}>{children}</tbody>;

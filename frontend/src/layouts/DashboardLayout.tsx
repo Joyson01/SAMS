@@ -39,7 +39,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   const activeShortcut = studentShortcuts.findIndex(({ id }) => id === activeTab);
 
   return (
-    <div className={`flex min-h-screen bg-background text-text font-sans ${student ? 'student-shell' : ''}`}>
+    <div className={`sams-workspace flex min-h-screen bg-background text-text font-sans ${student ? 'student-shell' : ''}`}>
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-xl focus:bg-primary focus:p-3 focus:text-primary-foreground">Skip to content</a>
       {/* Sidebar (Desktop persistent + Mobile overlay drawer) */}
       <Sidebar

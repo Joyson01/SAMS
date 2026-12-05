@@ -12,7 +12,7 @@
 }
 @layer utilities {
  @media (prefers-reduced-motion: no-preference) {
-  .route-enter { animation: route-enter var(--motion-panel) var(--ease-out); }
+   .route-enter { animation: route-enter var(--motion-panel) var(--ease-out); }
  }
 }
 @media (min-width: 768px) { .sidebar-nav button { min-height: var(--control-height); } }
@@ -44,8 +44,10 @@
  background-image: linear-gradient(156deg, rgb(var(--glass-edge) / calc(var(--glass-glint) * .36)), transparent 58%);
  box-shadow: inset 0 1px rgb(var(--glass-edge) / var(--glass-glint)), var(--glass-shadow, var(--shadow-card));
 }
-.sams-glass-panel {
- background-color: rgb(var(--surface));
+.sams-glass-panel { background-color: rgb(var(--surface)); }
+/* Extend the material to existing workspace cards, tables and tool panels. */
+.sams-glass-panel,
+.sams-workspace :where(section, article, aside, form, div, details, header, footer).bg-surface:where(.rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl, .border, .border-t, .border-b) {
  background-image: linear-gradient(138deg, rgb(var(--primary-soft) / .28), transparent 57%);
  box-shadow: inset 0 1px rgb(var(--glass-edge) / var(--glass-glint)), var(--shadow-card);
 }
@@ -57,7 +59,8 @@
  }
 }
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
- .sams-glass, .sams-glass-panel {
+ .sams-glass, .sams-glass-panel,
+ .sams-workspace :where(section, article, aside, form, div, details, header, footer).bg-surface:where(.rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl, .border, .border-t, .border-b) {
    background-image: none;
    -webkit-backdrop-filter: none;
    backdrop-filter: none;
@@ -74,11 +77,13 @@
 @media (prefers-reduced-motion: no-preference) {
  .ui-dialog { animation: dialog-in var(--motion-panel) var(--ease-settle) both; }
  .ui-drawer { animation: drawer-in var(--motion-panel) var(--ease-out) both; }
- .ui-press {
-   transition: transform var(--motion-fast) var(--ease-settle), background-color var(--motion-fast), color var(--motion-fast);
+ .ui-press,
+ .sams-workspace :where(button, summary):not(.shell-nav-item) {
+   transition: scale var(--motion-fast) var(--ease-settle), background-color var(--motion-fast), color var(--motion-fast);
  }
- .ui-press:active:not(:disabled) {
-   transform: scale(.97);
+ .ui-press:active:not(:disabled),
+ .sams-workspace :where(button, summary):active:not(:disabled):not(.shell-nav-item) {
+   scale: .97;
    transition-duration: 90ms;
  }
 }
