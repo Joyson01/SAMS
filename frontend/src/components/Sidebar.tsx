@@ -40,8 +40,8 @@ export function Sidebar({ role = '', userName = '', onLogout, activeTab, setActi
     const visible = rolePages.filter(page => compact || (page.group + ' ' + page.label).toLowerCase().includes(query.trim().toLowerCase()));
     const groups = [...new Set(visible.map(page => page.group))];
     return <>
-      <div className="shell-brand flex h-16 shrink-0 items-center gap-2.5 border-b border-border px-4">
-        <img src={mascotIcon} alt={compact ? 'SAMS' : ''} width="36" height="36" className="h-9 w-9 shrink-0" />
+      <div className="shell-brand flex h-16 shrink-0 items-center gap-2.5 px-4">
+        <img src={mascotIcon} alt={compact ? 'SAMS' : ''} width="36" height="36" className="h-9 w-9 shrink-0 rounded-xl" />
         {!compact && <span className="min-w-0 flex-1 text-lg font-semibold tracking-tight">SAMS</span>}
         {mobile && <IconButton label="Close sidebar" onClick={onCloseMobile}><X size={18}/></IconButton>}
       </div>
@@ -79,7 +79,7 @@ export function Sidebar({ role = '', userName = '', onLogout, activeTab, setActi
   }
 
   return <>
-    <aside className={'shell-sidebar sticky top-0 hidden shrink-0 flex-col border-r border-border lg:flex' + (collapsed ? ' is-compact' : '')}>{content(collapsed, false)}</aside>
+    <aside className={'shell-sidebar sticky top-0 hidden shrink-0 flex-col border-e border-border lg:flex' + (collapsed ? ' is-compact' : '')}>{content(collapsed, false)}</aside>
     {mobileOpen && <div className="fixed inset-0 z-50 lg:hidden">
       <div className="absolute inset-0 bg-scrim/50" onClick={onCloseMobile}/>
       <div ref={mobileRef} role="dialog" aria-modal="true" aria-label="Navigation" tabIndex={-1}

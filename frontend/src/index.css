@@ -32,7 +32,17 @@
  .register-table td::before { font-size: 12px; font-weight: 400; }
  .register-table td[colspan] { grid-column: 1 / -1; }
 }
-.auth-brand { background: rgb(var(--auth-brand)); }
+.auth-screen {
+ background-image: radial-gradient(ellipse at 12% 20%, rgb(var(--primary-soft) / .7), transparent 55%);
+}
+.auth-toolbar { background: rgb(var(--chrome)); }
+.auth-card { box-shadow: var(--shadow-card); }
+.auth-display {
+ font-size: clamp(2.65rem, 4vw, 4rem);
+ line-height: 1.01;
+ letter-spacing: -.055em;
+ font-weight: 660;
+}
 
 .ui-dialog { animation: dialog-in var(--motion-panel) var(--ease-out); }
 .ui-drawer { animation: drawer-in var(--motion-panel) var(--ease-out); }

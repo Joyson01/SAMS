@@ -59,7 +59,7 @@ export const Header: React.FC<HeaderProps> = ({
   useEffect(() => { document.title = pageTitle + ' · SAMS'; }, [pageTitle]);
 
   return (
-    <header className="sticky top-[var(--safe-top)] z-[45] flex min-h-16 items-center justify-between gap-2 border-b border-border bg-surface px-3 text-text sm:gap-4 sm:px-6">
+    <header className="shell-toolbar sticky top-[var(--safe-top)] z-[45] flex min-h-16 items-center justify-between gap-2 border-b border-border px-3 text-text sm:gap-4 sm:px-6">
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         {onToggleMobileMenu && <button type="button" onClick={onToggleMobileMenu}
           className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-text-muted hover:bg-surface-muted lg:hidden"
@@ -68,7 +68,7 @@ export const Header: React.FC<HeaderProps> = ({
           <div className="flex min-w-0 items-center gap-2">
             <span className="hidden shrink-0 text-sm text-text-muted sm:inline">{page?.group}</span>
             <ChevronRight size={14} className="hidden shrink-0 text-text-muted sm:block" aria-hidden="true" />
-            <span className="min-w-0 [overflow-wrap:anywhere] text-sm font-semibold leading-snug sm:text-base">{pageTitle}</span>
+            <span className="min-w-0 [overflow-wrap:anywhere] text-sm font-semibold leading-snug tracking-tight sm:text-base">{pageTitle}</span>
           </div>
           <p className="mt-0.5 text-xs text-text-muted lg:hidden">{weekday}, {dateLabel}</p>
         </div>
@@ -81,7 +81,7 @@ export const Header: React.FC<HeaderProps> = ({
         <ThemeToggle />
         {onOpenProfile ? <details ref={profileMenu} className="relative ml-1">
           <summary ref={profileTrigger} aria-label={userName ? userName + ', profile menu' : 'Profile menu'} title="Profile menu"
-            className="flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center gap-2 rounded-xl border border-border px-1.5 hover:bg-surface-muted sm:px-2 [&::-webkit-details-marker]:hidden">
+            className="flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center gap-2 rounded-full border border-border bg-surface px-1.5 hover:bg-surface-muted sm:px-2 [&::-webkit-details-marker]:hidden">
             <StudentAvatar name={userName || 'Student'} avatarUrl={avatarUrl} />
             <span title={userName || 'Profile'} className="hidden max-w-32 truncate text-sm font-semibold sm:inline">{userName || 'Profile'}</span>
             <ChevronDown size={14} className="hidden text-text-muted sm:block" aria-hidden="true" />

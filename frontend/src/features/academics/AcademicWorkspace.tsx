@@ -98,11 +98,11 @@ function Panel({
   children: ReactNode;
 }) {
   return (
-    <section className="min-w-0 rounded-[var(--radius-card)] border border-border bg-surface p-4 sm:p-5">
-      <header className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border pb-2">
+    <section className="campus-panel min-w-0 rounded-[var(--radius-card)] border border-border bg-surface p-4 sm:p-5">
+      <header className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pb-1">
         <h2 className="text-base font-semibold [overflow-wrap:anywhere] sm:text-lg">{title}</h2>
         {action && (
-          <Button size="sm" variant="ghost" onClick={onOpen}>
+          <Button size="sm" variant="ghost" className="text-primary" onClick={onOpen}>
             {action} <ChevronRight size={14} className="inline" />
           </Button>
         )}
@@ -199,15 +199,15 @@ function StudentSummary({ data, onNavigate }: { data: Summary; onNavigate: Navig
         <div className="flex min-w-0 items-center gap-3">
           <StudentAvatar name={data.name} avatarUrl={data.avatar_url} size="lg" />
           <div className="min-w-0">
-            <p className="text-sm student-welcome-meta">{data.class_name} · Roll {data.roll_number}</p>
-            <h1 className="mt-1 break-words text-2xl font-semibold tracking-tight sm:text-4xl">
+            <h1 className="student-welcome-title [overflow-wrap:anywhere]">
               Hi, {data.name.trim().split(/\s+/)[0]}
             </h1>
+            <p className="student-welcome-meta mt-2 text-sm">{data.class_name} · Roll {data.roll_number}</p>
           </div>
         </div>
         <div className="flex flex-wrap gap-2 lg:justify-end">
-          <Button variant="primary" onClick={() => onNavigate('my-timetable')}>My timetable</Button>
-          <Button variant="secondary" onClick={() => onNavigate('messages')}>WhatsCat</Button>
+          <Button variant="primary" className="!rounded-full" icon={<CalendarDays size={16} aria-hidden="true" />} onClick={() => onNavigate('my-timetable')}>My timetable</Button>
+          <Button variant="secondary" className="!rounded-full" onClick={() => onNavigate('messages')}>WhatsCat</Button>
         </div>
       </header>
       <div className="student-register">
@@ -218,67 +218,67 @@ function StudentSummary({ data, onNavigate }: { data: Summary; onNavigate: Navig
         >
           <TodaySchedule data={data} />
         </Panel>
-        <div className="min-w-0 space-y-4">
-          <Panel
-            title="Attendance"
-            action="View history"
-            onOpen={() => onNavigate('my-attendance')}
-          >
-            {total ? (
-              <div className="mb-2 rounded-md bg-surface-muted px-3 py-3">
-                <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <strong className="text-3xl font-semibold tabular-nums">{((100 * attended) / total).toFixed(1)}%</strong>
-                  <span className="text-sm text-text-muted">{attended} of {total} classes attended</span>
-                </p>
-                <meter aria-label="Overall attendance" className="register-progress mt-2 block h-2 w-full" min={0} max={total} value={attended} />
-              </div>
-            ) : <p className="text-sm text-text-muted">No attendance recorded yet.</p>}
-            {data.subjects.length > 0 && <table className="w-full border-collapse text-left text-sm">
-              <thead className="border-b border-border text-xs text-text-muted">
-                <tr><th scope="col" className="py-2 font-medium">Subject</th><th scope="col" className="py-2 text-right font-medium">Attendance</th></tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {data.subjects.map(row => (
-                  <tr key={row.name}>
-                    <th scope="row" className="break-words py-2.5 pr-3 text-left font-medium">{row.name}</th>
-                    <td className="whitespace-nowrap py-2.5 text-right tabular-nums">
-                      <strong>{row.recorded ? `${((100 * row.attended) / row.recorded).toFixed(1)}%` : '—'}</strong>
-                      <span className="block text-xs text-text-muted">{row.attended} / {row.recorded}</span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>}
-          </Panel>
-          <StudentMarksOverview onOpen={marks} />
-          <Panel
-            title="Recent announcements"
-            action="Class space"
-            onOpen={() => onNavigate('classmates')}
-          >
-            {data.announcements.length ? (
-              <ul className="space-y-2">
-                {data.announcements.map((item) => (
-                  <li key={item.id}>{item.title}</li>
-                ))}
-              </ul>
-            ) : (
-              'No class announcements yet.'
-            )}
-          </Panel>
-          <UpcomingEvents onOpen={() => onNavigate('events')} />
-        </div>
+        <Panel
+          title="Attendance"
+          action="View history"
+          onOpen={() => onNavigate('my-attendance')}
+        >
+          {total ? (
+            <div className="attendance-summary mb-3 rounded-2xl px-4 py-4">
+              <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <strong className="text-4xl font-semibold tracking-tight tabular-nums">{((100 * attended) / total).toFixed(1)}%</strong>
+                <span className="text-sm text-text-muted">{attended} of {total} classes attended</span>
+              </p>
+              <meter aria-label="Overall attendance" className="register-progress mt-2 block h-2 w-full" min={0} max={total} value={attended} />
+            </div>
+          ) : <p className="text-sm text-text-muted">No attendance recorded yet.</p>}
+          {data.subjects.length > 0 && <table className="w-full border-collapse text-left text-sm">
+            <thead className="border-b border-border text-xs text-text-muted">
+              <tr><th scope="col" className="py-2 font-medium">Subject</th><th scope="col" className="py-2 text-right font-medium">Attendance</th></tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {data.subjects.map(row => (
+                <tr key={row.name}>
+                  <th scope="row" className="break-words py-2.5 pr-3 text-left font-medium">{row.name}</th>
+                  <td className="whitespace-nowrap py-2.5 text-right tabular-nums">
+                    <strong>{row.recorded ? `${((100 * row.attended) / row.recorded).toFixed(1)}%` : '—'}</strong>
+                    <span className="block text-xs text-text-muted">{row.attended} / {row.recorded}</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>}
+        </Panel>
       </div>
-      <Panel
-        title="Face registration"
-        action="Manage"
-        onOpen={() => onNavigate('student-profile')}
-      >
-        <p className="flex items-center gap-2">
-          <ShieldCheck size={16} />
-          {data.face_complete ? 'Registered' : data.face_legacy ? 'Legacy enrollment' : 'Registration incomplete'}
-        </p>
-      </Panel>
+      <div className="grid items-start gap-4 sm:grid-cols-2">
+        <StudentMarksOverview onOpen={marks} />
+        <Panel
+          title="Recent announcements"
+          action="Class space"
+          onOpen={() => onNavigate('classmates')}
+        >
+          {data.announcements.length ? (
+            <ul className="space-y-2">
+              {data.announcements.map((item) => (
+                <li key={item.id}>{item.title}</li>
+              ))}
+            </ul>
+          ) : (
+            'No class announcements yet.'
+          )}
+        </Panel>
+        <UpcomingEvents onOpen={() => onNavigate('events')} />
+        <Panel
+          title="Face registration"
+          action="Manage"
+          onOpen={() => onNavigate('student-profile')}
+        >
+          <p className="flex items-center gap-2">
+            <ShieldCheck size={16} />
+            {data.face_complete ? 'Registered' : data.face_legacy ? 'Legacy enrollment' : 'Registration incomplete'}
+          </p>
+        </Panel>
+      </div>
     </div>
   );
 }

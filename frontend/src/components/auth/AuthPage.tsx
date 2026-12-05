@@ -48,24 +48,22 @@ export function AuthPage({ onLogin }: { onLogin: (user: AuthUser) => void }) {
     }
   }
 
-  return <main className="min-h-screen bg-background text-text">
-    <header className="flex items-center justify-between border-b border-border bg-surface px-5 py-3 sm:px-10">
+  return <main className="auth-screen flex min-h-screen flex-col bg-background text-text">
+    <header className="auth-toolbar flex items-center justify-between border-b border-border px-5 py-3 sm:px-10">
       <div className="flex items-center gap-2.5">
-        <img src={mascotMark} alt="" width="40" height="40" className="h-10 w-10 rounded-lg bg-auth-brand"/>
+        <img src={mascotMark} alt="" width="40" height="40" className="h-10 w-10 rounded-xl bg-auth-brand"/>
         <span className="text-lg font-semibold tracking-tight">SAMS</span>
       </div>
       <ThemeToggle/>
     </header>
-    <div className="mx-auto grid w-full max-w-5xl items-stretch px-4 py-8 sm:px-8 sm:py-14 lg:grid-cols-[.85fr_1fr]">
-      <aside className="auth-brand hidden rounded-l-xl px-10 py-12 text-on-solid lg:flex lg:flex-col lg:justify-between">
-        <img src={mascot} loading="lazy" decoding="async" alt="" width="144" height="144" className="h-36 w-36 object-contain"/>
-        <div className="mt-12">
-          <p className="max-w-xs text-3xl font-semibold leading-tight tracking-tight">College attendance portal</p>
-          <p className="mt-3 max-w-xs text-sm leading-6 text-auth-muted">Access your attendance records and classroom tools with your college account.</p>
-        </div>
+    <div className="mx-auto grid w-full max-w-5xl flex-1 items-center gap-8 px-4 py-8 sm:px-8 sm:py-14 lg:grid-cols-[1fr_1fr] lg:gap-20">
+      <aside className="hidden min-w-0 px-4 lg:block">
+        <img src={mascot} loading="lazy" decoding="async" alt="" width="120" height="120" className="mb-8 h-[7.5rem] w-[7.5rem] rounded-3xl object-contain"/>
+        <p className="auth-display">College attendance portal</p>
+        <p className="mt-4 max-w-xs text-sm leading-6 text-text-muted">Access your attendance records and classroom tools with your college account.</p>
       </aside>
-      <section className="mx-auto w-full max-w-lg rounded-xl border border-border bg-surface p-5 sm:p-9 lg:max-w-none lg:rounded-l-none lg:p-12">
-        <h1 className="text-2xl font-semibold tracking-tight">{titles[mode]}</h1>
+      <section className="auth-card mx-auto w-full max-w-lg rounded-3xl border border-border bg-surface p-5 sm:p-9">
+        <h1 className="text-3xl font-semibold tracking-tight">{titles[mode]}</h1>
         <p className="mb-7 mt-2 text-sm leading-6 text-text-muted">{mode === 'login' ? 'Enter your college account details to continue.' : mode === 'setup' ? 'Production setup requires a bootstrap token.' : 'Enter your details to register a student account.'}</p>
         <form onSubmit={submit} className="space-y-4">
           {fields.map(key => {
@@ -93,7 +91,7 @@ export function AuthPage({ onLogin }: { onLogin: (user: AuthUser) => void }) {
             </div>;
           })}
           {error && <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p>}
-          <Button type="submit" loading={busy} className="w-full">{busy ? 'Please wait…' : <span className="inline-flex items-center gap-2">{creating ? 'Create account' : 'Sign in'}<ArrowRight size={16}/></span>}</Button>
+          <Button type="submit" loading={busy} className="w-full !rounded-full">{busy ? 'Please wait…' : <span className="inline-flex items-center gap-2">{creating ? 'Create account' : 'Sign in'}<ArrowRight size={16}/></span>}</Button>
         </form>
         {creating && <a href="/login" className="mt-5 inline-flex min-h-11 items-center text-sm font-medium text-primary underline">Back to sign in</a>}
       </section>

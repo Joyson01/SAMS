@@ -1,17 +1,18 @@
 :root {
   color-scheme: light;
-  --background: 245 247 244;
+  --background: 244 245 249;
   --surface: 255 255 255;
-  --surface-muted: 238 242 237;
-  --surface-strong: 226 233 227;
-  --border: 207 216 208;
-  --control-border: 126 144 133;
-  --text: 26 36 31;
-  --text-muted: 79 95 85;
-  --primary: 25 99 70;
+  --chrome: 249 250 253;
+  --surface-muted: 240 242 247;
+  --surface-strong: 225 229 238;
+  --border: 218 222 231;
+  --control-border: 132 140 156;
+  --text: 25 28 36;
+  --text-muted: 80 88 103;
+  --primary: 30 90 181;
   --primary-foreground: 255 255 255;
-  --primary-soft: 231 242 234;
-  --primary-border: 180 206 188;
+  --primary-soft: 230 239 255;
+  --primary-border: 187 208 246;
   --success: 26 105 67;
   --success-soft: 232 244 235;
   --success-border: 181 213 193;
@@ -25,16 +26,16 @@
   --info-soft: 231 241 246;
   --info-border: 179 205 218;
 
-  --action: 25 99 70;
-  --action-hover: 20 77 54;
+  --action: 30 90 181;
+  --action-hover: 23 73 154;
   --success-fill: 28 112 72;
   --warning-fill: 151 90 20;
   --danger-fill: 164 45 64;
   --info-fill: 47 105 131;
   --on-solid: 255 255 255;
-  --scrim: 14 18 16;
-  --auth-brand: 22 63 48;
-  --auth-muted: 217 234 223;
+  --scrim: 15 20 34;
+  --auth-brand: 33 45 72;
+  --auth-muted: 220 231 245;
   --camera-canvas: 19 23 22;
   --camera-control: 46 58 53;
   --camera-muted: 210 224 215;
@@ -74,14 +75,14 @@
   --radius-xs: .125rem;
   --radius-sm: .25rem;
   --radius-md: .375rem;
-  --radius-lg: .5rem;
-  --radius-card: .625rem;
-  --radius-xl: .75rem;
-  --radius-2xl: 1rem;
-  --radius-3xl: 1.25rem;
+  --radius-lg: .6875rem;
+  --radius-card: 1.125rem;
+  --radius-xl: .875rem;
+  --radius-2xl: 1.125rem;
+  --radius-3xl: 1.5rem;
   --radius-pill: 9999px;
 
-  --font-sans: 'Inter Variable', Inter, system-ui, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Inter Variable', Inter, system-ui, sans-serif;
   --font-mono: ui-monospace, 'Liberation Mono', monospace;
   --type-caption: .6875rem;
   --type-xs: .75rem;
@@ -96,7 +97,7 @@
   --leading-copy: 1.5;
   --leading-heading: 1.2;
 
-  --shadow-card: 0 1px 2px rgb(var(--scrim) / .04);
+  --shadow-card: 0 1px 2px rgb(var(--scrim) / .04), 0 8px 24px -20px rgb(var(--scrim) / .26);
   --shadow-control: 0 1px 2px rgb(var(--scrim) / .08);
   --shadow-popover: 0 6px 20px rgb(var(--scrim) / .12);
   --shadow-dialog: 0 16px 40px rgb(var(--scrim) / .2);
@@ -111,7 +112,7 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-start: env(safe-area-inset-left, 0px);
   --safe-end: env(safe-area-inset-right, 0px);
-  --shell-sidebar: 14.5rem;
+  --shell-sidebar: 15rem;
   --shell-rail: 4.5rem;
   --shell-content: 96rem;
   --shell-student: 76rem;
@@ -122,18 +123,19 @@
 
 .dark {
   color-scheme: dark;
-  --background: 17 18 18;
-  --surface: 27 29 28;
-  --surface-muted: 38 41 39;
-  --surface-strong: 48 53 50;
-  --border: 55 60 57;
-  --control-border: 119 132 124;
-  --text: 242 244 242;
-  --text-muted: 176 186 180;
-  --primary: 116 216 156;
-  --primary-foreground: 13 37 24;
-  --primary-soft: 29 53 40;
-  --primary-border: 62 113 82;
+  --background: 18 19 23;
+  --surface: 27 29 35;
+  --chrome: 26 28 34;
+  --surface-muted: 36 39 47;
+  --surface-strong: 49 53 64;
+  --border: 57 62 74;
+  --control-border: 124 133 150;
+  --text: 242 244 250;
+  --text-muted: 172 182 200;
+  --primary: 143 190 255;
+  --primary-foreground: 13 28 51;
+  --primary-soft: 37 56 88;
+  --primary-border: 71 107 161;
   --success: 139 221 168;
   --success-soft: 32 57 42;
   --success-border: 66 112 84;
