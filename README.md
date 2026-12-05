@@ -463,3 +463,39 @@ These references explain the underlying methods. Their research results are not 
 - [UI direction and validation](docs/UNSLOP_DIRECTION.md) — design decisions and the scope of browser checks.
 
 The main branch contains the current portal, chat, photo review, and reporting workflows. Dated reports document earlier releases and their own verification results.
+
+## WhatsCat integration
+
+Run the following from the repository root with the SAMS virtual environment active. Use an isolated development database via DATABASE_URL and configure SECRET_KEY. Run the frontend build before starting the server so it serves the compiled app.
+
+```sh
+pip install -r requirements.txt
+(cd frontend && npm ci && npm run build)
+python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 5058
+```
+
+Open /?page=messages after logging in. Use one backend worker for in-memory notifications. The client authenticates the socket with its first frame. Each notification triggers a permission-checked history fetch. Polling covers missed events.
+
+```mermaid
+flowchart LR
+  React -->|JWT and REST| FastAPI
+  FastAPI -->|ready, heartbeat, message.new| React
+  FastAPI -->|class scope and membership| Database
+```
+
+The API prefix is /api/v1. Student conversations use /student-portal/classmates/{peer_id}/messages and /attachments. The /attachments/{message_id}/office suffix reads fields and accepts edits. Class threads use /classroom/{class_id}/messages. Live events use /whatscat/live/{private or class}/{target}.
+
+### Incremental checks
+
+Run the setup above for each change. These are working subsets of the planned phases.
+
+| Phase | Files | Manual check |
+| --- | --- | --- |
+| 1 | backend/app/api/v1/chat_events.py, router.py, classmates.py, classroom.py and frontend/src/components/Classmates.tsx | Open two linked student sessions, send with Enter and verify message.new. Disconnect the socket and check REST recovery. |
+| 2 | frontend/src/App.tsx, layouts/navigation.ts and components/Classmates.tsx | Compare classes as an assigned teacher, administrator and student. |
+| 3 | frontend/src/components/Classmates.tsx | Select several files in a private chat. Cancel a transfer or retry failed uploads. |
+| 4 | backend/app/services/chat_office.py and frontend/src/components/ChatAttachment.tsx | Open a UTF-8 note under 10,000 characters and send an edited copy. Check both attachments. |
+| 5 | frontend/src/components/Classmates.tsx and ClassroomBoard.tsx | Open class posts and assignments in a group and check the selected class. |
+| 6 | frontend/src/components/Classmates.tsx and README.md | Press Ctrl+K to focus conversation search on desktop. |
+
+Run the focused backend checks with `python -m pytest tests/integration/test_classmates.py tests/test_classroom.py`.

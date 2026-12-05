@@ -319,6 +319,19 @@ export function Classmates({ role, accountId, selection, onSelectionHandled }: {
   const [directory, setDirectory] = useState<Directory | null>(null);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
+  const searchInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    function shortcut(event: KeyboardEvent) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' &&
+        searchInput.current?.offsetWidth && !document.querySelector('dialog[open], [aria-modal="true"]')) {
+        event.preventDefault();
+        searchInput.current.focus();
+        searchInput.current.select();
+      }
+    }
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  }, []);
   const [filter, setFilter] = useState<ChatFilter>('All');
   const favoritesKey = 'sams-whatscat-favorites:' + accountId;
   const [favorites, setFavorites] = useState<string[]>(() => {
@@ -407,7 +420,7 @@ export function Classmates({ role, accountId, selection, onSelectionHandled }: {
           </div>
           <label className="relative block"><span className="sr-only">Search conversations</span>
             <Search size={16} className="pointer-events-none absolute left-3 top-3.5 text-text-muted" />
-            <input type="search" value={query} onChange={event => setQuery(event.target.value)}
+            <input ref={searchInput} type="search" value={query} onChange={event => setQuery(event.target.value)}
               className="min-h-11 w-full rounded-lg border border-border bg-surface-muted pl-9 pr-2 text-sm" placeholder="Search conversations" />
           </label>
           <div aria-label="Filter conversations" className="flex flex-wrap gap-2">
