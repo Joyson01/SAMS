@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { Camera, ImagePlus, Monitor } from 'lucide-react';
 import { apiClient } from '../services/api';
+import { cameraPhotoTypes, prepareCameraPhoto } from '../utils/prepareCameraPhoto';
 
 type Bucket = 'VERIFIED' | 'NEEDS_REVIEW' | 'UNKNOWN';
 interface Face {
@@ -16,6 +17,7 @@ interface Preview {
 interface Confirmation { marked: number; unchanged: number; records: {student_id: string; status: string}[] }
 function errorMessage(error: unknown): string {
   if (axios.isAxiosError<{detail: unknown}>(error) && typeof error.response?.data.detail === 'string') return error.response.data.detail;
+  if (!axios.isAxiosError(error) && error instanceof Error) return error.message;
   return 'Photo attendance failed. Please try again.';
 }
 
@@ -29,7 +31,7 @@ export function PhotoAttendancePanel({ sessionId, active, visible = true, onConf
   const [files, setFiles] = useState<File[]>([]);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [selected, setSelected] = useState<Record<string, string>>({});
-  const [operation, setOperation] = useState<'analyze' | 'confirm' | null>(null);
+  const [operation, setOperation] = useState<'prepare' | 'analyze' | 'confirm' | null>(null);
   const busy = operation !== null;
   const [confirmed, setConfirmed] = useState(false);
   const [message, setMessage] = useState('');
@@ -67,11 +69,6 @@ export function PhotoAttendancePanel({ sessionId, active, visible = true, onConf
     if (!incoming?.length) return;
     const next = [...files, ...Array.from(incoming)];
     if (next.length > 3) { setMessage('Choose at most three photos. Clear the selection to start again.'); return; }
-    if (next.some(file => file.size > 15 * 1024 * 1024)) { setMessage('Each photo must be at most 15 MB.'); return; }
-    if (next.some(file => !/\.(jpe?g|png|webp)$/i.test(file.name) && !/^image\/(jpeg|png|webp)$/i.test(file.type))) {
-      setMessage('Choose JPEG, PNG, or WebP photos.');
-      return;
-    }
     setFiles(next);
     void analyze(next);
   }
@@ -117,10 +114,17 @@ export function PhotoAttendancePanel({ sessionId, active, visible = true, onConf
   async function analyze(images: File[]) {
     const current = ++version.current;
     stopCamera();
-    setOperation('analyze'); setConfirmed(false); setMessage(''); setPreview(null); setSelected({});
+    setOperation('prepare'); setConfirmed(false); setMessage(''); setPreview(null); setSelected({});
     try {
+      const prepared: File[] = [];
+      for (const image of images) {
+        prepared.push(await prepareCameraPhoto(image));
+        if (current !== version.current) return;
+      }
+      setFiles(prepared);
+      setOperation('analyze');
       const data = new FormData(); data.append('session_id', sessionId);
-      images.forEach(file => data.append('images', file));
+      prepared.forEach(file => data.append('images', file));
       const response = await apiClient.post<Preview>('/media-attendance/image/preview', data, {timeout: 180000});
       if (current !== version.current) return;
       const best = new Map<string, Face>();
@@ -169,7 +173,7 @@ export function PhotoAttendancePanel({ sessionId, active, visible = true, onConf
       </label>
       <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-semibold focus-within:ring-2 has-[:disabled]:cursor-default has-[:disabled]:opacity-50">
         <ImagePlus className="h-4 w-4" /> {files.length ? 'Add photos' : 'Choose photos'}
-        <input aria-label={files.length ? 'Add classroom photos' : 'Choose classroom photos'} disabled={busy || files.length >= 3} type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" onChange={event => { addFiles(event.target.files); event.target.value = ''; }} />
+        <input aria-label={files.length ? 'Add classroom photos' : 'Choose classroom photos'} disabled={busy || files.length >= 3} type="file" accept={cameraPhotoTypes} multiple className="sr-only" onChange={event => { addFiles(event.target.files); event.target.value = ''; }} />
       </label>
       <button type="button" disabled={busy || files.length >= 3 || !!cameraStream} onClick={openLaptopCamera} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-semibold disabled:opacity-50">
         <Monitor className="h-4 w-4" /> Use webcam
@@ -188,6 +192,7 @@ export function PhotoAttendancePanel({ sessionId, active, visible = true, onConf
         <button disabled={busy} onClick={() => { setFiles([]); setPreview(null); setSelected({}); setMessage(''); }} className="shrink-0 underline disabled:opacity-50">Clear photos</button>
       </div>
     )}
+    {operation === 'prepare' && <p role="status" className="text-sm">Preparing photos for upload…</p>}
     {operation === 'analyze' && <p role="status" className="text-sm">Checking photos for matches…</p>}
     {message && <p ref={statusMessage} tabIndex={-1} role="status" className="rounded bg-surface-muted p-3 text-sm">{message}</p>}
     {files.length > 0 && !busy && !preview && (

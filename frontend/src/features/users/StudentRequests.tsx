@@ -7,6 +7,7 @@ import { Button } from '../../components/ui';
 import { apiClient } from '../../services/api';
 import { formatApiErrorMessage } from '../../utils/apiError';
 import { loadRecognitionEffects } from '../../utils/recognitionEffects';
+import { cameraPhotoTypes, prepareCameraPhoto } from '../../utils/prepareCameraPhoto';
 
 const WebcamPanel = lazy(() => import('../../components/camera/WebcamPanel').then(module => ({ default: module.WebcamPanel })));
 
@@ -434,13 +435,8 @@ export function FaceMatchPanel() {
     };
   }
 
-  async function check(photo: Blob) {
+  async function check(photo: File) {
     if (request.current && !request.current.signal.aborted) return;
-    if (photo.size > 10 * 1024 * 1024 || !['image/jpeg', 'image/png'].includes(photo.type)) {
-      setResult(null);
-      setError('Choose a JPEG or PNG photo under 10 MB.');
-      return;
-    }
     setPreview(undefined);
     const controller = new AbortController();
     request.current = controller;
@@ -448,8 +444,10 @@ export function FaceMatchPanel() {
     setResult(null);
     setError('');
     try {
-      const data = await analyze(photo, controller.signal);
-      if (!controller.signal.aborted) setPreview({ url: URL.createObjectURL(photo), match: data });
+      const prepared = await prepareCameraPhoto(photo, true);
+      if (controller.signal.aborted) return;
+      const data = await analyze(prepared, controller.signal);
+      if (!controller.signal.aborted) setPreview({ url: URL.createObjectURL(prepared), match: data });
     } catch (err) {
       if (!controller.signal.aborted) setError(formatApiErrorMessage(err, 'Could not check your face match.'));
     } finally {
@@ -479,8 +477,8 @@ export function FaceMatchPanel() {
     {source === 'upload' ? <label className="flex min-h-24 cursor-pointer flex-wrap items-center gap-3 rounded-xl border border-dashed border-border bg-surface-muted p-3 focus-within:ring-2 focus-within:ring-primary sm:p-4">
       <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Upload size={19} aria-hidden="true" /></span>
       <span><span className="block text-sm font-semibold">{busy ? 'Checking photo…' : preview ? 'Choose another photo' : 'Choose a photo'}</span>
-        <span className="mt-1 block text-xs text-text-muted">JPEG or PNG, up to 10 MB</span></span>
-      <input type="file" accept="image/jpeg,image/png" disabled={busy} className="sr-only"
+        <span className="mt-1 block text-xs text-text-muted">Large phone photos are resized before uploading</span></span>
+      <input type="file" accept={cameraPhotoTypes} disabled={busy} className="sr-only"
         onChange={event => {
           const file = event.target.files?.[0];
           event.target.value = '';

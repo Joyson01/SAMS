@@ -5,9 +5,10 @@ import { formatApiErrorMessage } from '../../utils/apiError';
 
 export type FaceBox = { bbox: number[]; label: string; color: string };
 export type FrameResult = { boxes?: FaceBox[]; message?: string; valid?: boolean; quality?: { blur?: number; brightness?: number } };
-export function WebcamPanel({ onFrame, onSample, onCapture, disabled=false, compact=false, captureLabel="Capture photo", captureBusy=false, onCameraChange, cameraOptions, secondaryAction, frameInterval=250, showGuide=true, previewControls=false }: {onFrame?:(blob:Blob, signal:AbortSignal)=>Promise<FrameResult>;onSample?:(blob:Blob)=>void;onCapture?:(blob:Blob)=>void;disabled?:boolean;compact?:boolean;captureLabel?:string;captureBusy?:boolean;onCameraChange?:()=>void;cameraOptions?:ReactNode;secondaryAction?:ReactNode;frameInterval?:number;showGuide?:boolean;previewControls?:boolean}) {
+export function WebcamPanel({ onFrame, onSample, onCapture, disabled=false, compact=false, captureLabel="Capture photo", captureBusy=false, onCameraChange, cameraOptions, secondaryAction, frameInterval=250, showGuide=true, previewControls=false, preferRear=false }: {onFrame?:(blob:Blob, signal:AbortSignal)=>Promise<FrameResult>;onSample?:(blob:Blob)=>void;onCapture?:(blob:Blob)=>void;disabled?:boolean;compact?:boolean;captureLabel?:string;captureBusy?:boolean;onCameraChange?:()=>void;cameraOptions?:ReactNode;secondaryAction?:ReactNode;frameInterval?:number;showGuide?:boolean;previewControls?:boolean;preferRear?:boolean}) {
  const video=useRef<HTMLVideoElement>(null), overlay=useRef<HTMLCanvasElement>(null), callback=useRef(onFrame), sample=useRef(onSample);
  const [captureReady, setCaptureReady] = useState(false);
+ const [mirrored, setMirrored] = useState(!preferRear);
  const analyzesFrames = Boolean(onFrame || onSample);
  const capture = () => {
   const frame = video.current;
@@ -19,7 +20,7 @@ export function WebcamPanel({ onFrame, onSample, onCapture, disabled=false, comp
   canvas.toBlob(blob => { if (blob) onCapture?.(blob); }, 'image/jpeg', 0.85);
  };
  callback.current=onFrame; sample.current=onSample;
- const [devices,setDevices]=useState<MediaDeviceInfo[]>([]),[device,setDevice]=useState(''),[running,setRunning]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[fps,setFps]=useState(0),[quality,setQuality]=useState<FrameResult['quality']>(),[valid,setValid]=useState(false);
+ const [devices,setDevices]=useState<MediaDeviceInfo[]>([]),[device,setDevice]=useState(preferRear ? 'rear' : 'front'),[running,setRunning]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[fps,setFps]=useState(0),[quality,setQuality]=useState<FrameResult['quality']>(),[valid,setValid]=useState(false);
  useEffect(()=>{
   const stopWhenHidden=()=>{if(document.hidden)setRunning(false);};
   document.addEventListener('visibilitychange',stopWhenHidden);
@@ -31,14 +32,23 @@ export function WebcamPanel({ onFrame, onSample, onCapture, disabled=false, comp
   let stopped=false,stream:MediaStream|undefined,timer:ReturnType<typeof setTimeout>|undefined;
   const controller=new AbortController();
   const canvas=document.createElement('canvas');
+  const context=canvas.getContext('2d');
+  let mirror = device !== 'rear';
   let previous=performance.now();
   const tick=async()=>{
    if(stopped)return;
+   const started = performance.now();
    const v=video.current;
-   if(!document.hidden&&v&&v.readyState>=2&&v.videoWidth){
-    canvas.width=Math.min(960,v.videoWidth);canvas.height=Math.round(v.videoHeight*canvas.width/v.videoWidth);
-    canvas.getContext('2d')!.drawImage(v,0,0,canvas.width,canvas.height);
-    const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/jpeg',0.7));
+   if(!document.hidden&&v&&v.readyState>=2&&v.videoWidth&&v.videoHeight&&context){
+    const scale = Math.min(1, 960 / (preferRear ? Math.max(v.videoWidth, v.videoHeight) : v.videoWidth));
+    const width = Math.round(v.videoWidth * scale);
+    const height = Math.round(v.videoHeight * scale);
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    context.drawImage(v,0,0,width,height);
+    const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/jpeg',preferRear ? 0.68 : 0.7));
     if(blob&&!stopped){
      try{
       sample.current?.(blob);
@@ -47,29 +57,43 @@ export function WebcamPanel({ onFrame, onSample, onCapture, disabled=false, comp
       setMessage(result.message||'');setQuality(result.quality);setValid(result.valid===true);setError('');
       const now=performance.now();setFps(1000/(now-previous));previous=now;
       const o=overlay.current;
-      if(o){o.width=canvas.width;o.height=canvas.height;const ctx=o.getContext('2d')!;ctx.clearRect(0,0,o.width,o.height);ctx.font='16px sans-serif';ctx.lineWidth=3;
-       for(const box of result.boxes||[]){const [x1,y1,x2,y2]=box.bbox;const x=o.width-x2;ctx.strokeStyle=box.color;ctx.fillStyle=box.color;ctx.strokeRect(x,y1,x2-x1,y2-y1);let label=box.label;while(label.length>1&&ctx.measureText(label).width>o.width-16)label=label.slice(0,-2)+'…';const textWidth=ctx.measureText(label).width;const labelX=Math.max(0,Math.min(x,o.width-textWidth-10));const labelY=Math.max(0,Math.min(y1-24,o.height-24));ctx.fillRect(labelX,labelY,textWidth+10,24);ctx.fillStyle=designColor('camera-canvas');ctx.fillText(label,labelX+5,labelY+18);}
+      if(o){if(o.width!==width||o.height!==height){o.width=width;o.height=height;}const ctx=o.getContext('2d')!;ctx.clearRect(0,0,o.width,o.height);ctx.font='16px sans-serif';ctx.lineWidth=3;
+       for(const box of result.boxes||[]){const [x1,y1,x2,y2]=box.bbox;const x=mirror ? o.width-x2 : x1;ctx.strokeStyle=box.color;ctx.fillStyle=box.color;ctx.strokeRect(x,y1,x2-x1,y2-y1);let label=box.label;while(label.length>1&&ctx.measureText(label).width>o.width-16)label=label.slice(0,-2)+'…';const textWidth=ctx.measureText(label).width;const labelX=Math.max(0,Math.min(x,o.width-textWidth-10));const labelY=Math.max(0,Math.min(y1-24,o.height-24));ctx.fillRect(labelX,labelY,textWidth+10,24);ctx.fillStyle=designColor('camera-canvas');ctx.fillText(label,labelX+5,labelY+18);}
       }
      }catch(e){if(!stopped&&!controller.signal.aborted)setError(formatApiErrorMessage(e,'Frame analysis failed.'));}
     }
    }
-   if(!stopped)timer=setTimeout(tick,frameInterval);
+   // Keep one request in flight and count its time toward the sampling interval.
+   if(!stopped)timer=setTimeout(tick, preferRear ? Math.max(0, frameInterval - (performance.now() - started)) : frameInterval);
   };
   (async()=>{
    try{
     if(!window.isSecureContext)throw new Error('Camera requires HTTPS or localhost. An HTTP LAN address cannot use the webcam.');
     if(!navigator.mediaDevices?.getUserMedia)throw new Error('This browser has no camera API. Use a current browser on localhost or HTTPS.');
-    stream=await navigator.mediaDevices.getUserMedia({video:device?{deviceId:{exact:device},width:{ideal:960}}:{facingMode:'user',width:{ideal:960}},audio:false});
+    const preferredFacing = device === 'rear' ? 'environment' : 'user';
+    const lens = device === 'rear' || device === 'front'
+      ? { facingMode: { ideal: preferredFacing } }
+      : { deviceId: { exact: device } };
+    stream=await navigator.mediaDevices.getUserMedia({
+      video: { ...lens, width: { ideal: 960 }, ...(preferRear ? { frameRate: { ideal: 24, max: 30 } } : {}) },
+      audio: false,
+    });
     if(stopped){stream.getTracks().forEach(t=>t.stop());return;}
-    setDevices((await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput'));
+    const track = stream.getVideoTracks()[0];
+    const facing = track?.getSettings().facingMode;
+    mirror = facing ? facing === 'user' : device === 'front' || /front|selfie/i.test(track?.label || '');
+    setMirrored(mirror);
+    const available = await navigator.mediaDevices.enumerateDevices().catch(() => []);
+    if(stopped)return;
+    setDevices(available.filter(d=>d.kind==='videoinput'));
     if(video.current){video.current.srcObject=stream;await video.current.play();}
     if(stopped)return;
     setCaptureReady(true);setError('');if(analyzesFrames)void tick();
    }catch(e){if(stopped)return;const name=(e as DOMException).name;setError(name==='NotAllowedError'?'Camera permission denied. Allow camera access in your browser settings.':name==='NotFoundError'?'No camera found. Connect a webcam and retry.':name==='NotReadableError'?'Camera is in use. Close other camera apps and retry.':(e as Error).message);setRunning(false);}
   })();
   return()=>{stopped=true;controller.abort();if(timer)clearTimeout(timer);stream?.getTracks().forEach(t=>t.stop());if(video.current)video.current.srcObject=null;};
- },[running,device,disabled,analyzesFrames,frameInterval]);
- const deviceControl = <label className="min-w-0 flex-1 text-xs font-medium text-text-muted">Camera device<select className="mt-1 block min-h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm text-text" value={device} onChange={e=>{onCameraChange?.();setDevice(e.target.value);}}><option value="">Built-in / default</option>{devices.map(d=><option key={d.deviceId} value={d.deviceId}>{d.label||'Camera'}</option>)}</select></label>;
+ },[running,device,disabled,analyzesFrames,frameInterval,preferRear]);
+ const deviceControl = <label className="min-w-0 flex-1 text-xs font-medium text-text-muted">Camera device<select className="mt-1 block min-h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm text-text" value={device} onChange={e=>{const canvas=overlay.current;canvas?.getContext('2d')?.clearRect(0,0,canvas.width,canvas.height);setFps(0);onCameraChange?.();setDevice(e.target.value);}}><option value="rear">Rear camera (if available)</option><option value="front">Front camera (if available)</option>{devices.map(d=><option key={d.deviceId} value={d.deviceId}>{d.label||'Camera'}</option>)}</select></label>;
  const cameraToggle = <button type="button" disabled={disabled}
    className={`min-h-11 rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50 ${(cameraOptions || previewControls) && running ? 'border border-border bg-surface text-text' : 'bg-primary text-primary-foreground'}`}
    onClick={()=>{const canvas=overlay.current;canvas?.getContext('2d')?.clearRect(0,0,canvas.width,canvas.height);setError('');setMessage('');setQuality(undefined);setValid(false);onCameraChange?.();setRunning(!running);}}>
@@ -82,8 +106,8 @@ export function WebcamPanel({ onFrame, onSample, onCapture, disabled=false, comp
  {!cameraOptions && !previewControls && <div className="flex flex-wrap items-end gap-3">{cameraToggle}{secondaryAction}{deviceControl}</div>}
  <div className="relative">
  {(!compact || running || cameraOptions || previewControls) && <div className={`relative overflow-hidden rounded-xl ${(cameraOptions || previewControls) && !running ? 'border border-dashed border-border bg-surface-muted' : 'bg-camera-canvas'}`}>
-   <video ref={video} aria-label="Mirrored camera preview" playsInline muted
-     className={`block w-full -scale-x-100 ${running ? 'h-auto' : previewControls ? 'h-48 sm:h-56' : cameraOptions ? 'h-36' : 'aspect-video h-auto'}`}/>
+   <video ref={video} aria-label={mirrored ? 'Mirrored camera preview' : 'Camera preview'} playsInline muted
+     className={`block w-full ${mirrored ? '-scale-x-100' : ''} ${running ? 'h-auto' : previewControls ? 'h-48 sm:h-56' : cameraOptions ? 'h-36' : 'aspect-video h-auto'}`}/>
    <canvas ref={overlay} className="pointer-events-none absolute inset-0 h-full w-full"/>
    {running
      ? showGuide && <div className={`pointer-events-none absolute left-1/2 top-1/2 h-3/4 w-1/3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed ${valid?'border-success':'border-on-solid/50'}`}/>
@@ -94,7 +118,7 @@ export function WebcamPanel({ onFrame, onSample, onCapture, disabled=false, comp
          {previewControls ? 'Allow camera access to see live matches.' : cameraOptions ? 'Start your camera or upload a JPEG photo.' : 'Start your camera when ready. Your browser will ask for permission.'}
        </span>
      </div>}
-   {analyzesFrames&&!compact&&(!previewControls||running)&&<span className="absolute bottom-3 left-3 rounded-md bg-scrim/70 px-2 py-1 font-mono text-xs text-on-solid">{running?fps.toFixed(1):'0'} FPS · mirrored</span>}
+   {analyzesFrames&&!compact&&(!previewControls||running)&&<span className="absolute bottom-3 left-3 rounded-md bg-scrim/70 px-2 py-1 font-mono text-xs text-on-solid">{running?fps.toFixed(1):'0'} analysis FPS{mirrored ? ' · mirrored' : ''}</span>}
  </div>}
  {previewControls && <div className={running ? 'mt-3 flex flex-wrap items-center gap-2' : 'absolute inset-x-0 bottom-4 flex justify-center'}>{cameraToggle}{captureButton}</div>}
  </div>
