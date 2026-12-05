@@ -84,6 +84,12 @@
   .whatscat-transcript { min-height: 0; max-height: none; }
 }
 
+@media (min-width: 1024px) {
+  .whatscat-shell {
+    height: max(28rem, calc(100dvh - 5rem - var(--safe-top) - max(1rem, var(--safe-bottom))));
+  }
+}
+
 @media (max-width: 1023px) {
   .student-shell .whatscat-open {
     height: max(26rem, calc(100dvh - 10.5rem - var(--safe-top) - var(--safe-bottom)));

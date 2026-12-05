@@ -569,8 +569,8 @@ export function Classmates({ role, accountId, selection, onSelectionHandled }: {
   });
   const visibleRows = directoryRows.getVirtualItems();
   useEffect(() => { directoryPanel.current?.scrollTo({ top: 0 }); }, [filter, term]);
-  return <section className="mx-auto w-full max-w-[100rem]">
-    <div className={`whatscat-shell grid min-w-0 overflow-hidden rounded-xl border border-border bg-surface md:grid-cols-[18rem_minmax(0,1fr)] lg:grid-cols-[21rem_minmax(0,1fr)] ${peer || group ? 'whatscat-open' : ''}`}>
+  return <section className="w-full">
+    <div className={`whatscat-shell grid min-w-0 overflow-hidden rounded-xl border border-border bg-surface md:grid-cols-[18rem_minmax(0,1fr)] lg:grid-cols-[clamp(17rem,22%,20rem)_minmax(0,1fr)] ${peer || group ? 'whatscat-open' : ''}`}>
       <aside aria-label="Conversations" className={`min-h-0 min-w-0 flex-col border-border md:flex md:border-r ${peer || group ? 'hidden' : 'flex'}`}>
         <div className="space-y-3 border-b border-border p-4">
           <div className="flex items-center gap-2">

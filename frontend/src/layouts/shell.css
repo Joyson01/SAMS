@@ -134,3 +134,12 @@
 @media (width < 1024px) {
   .student-shell #main-content { padding-bottom: calc(var(--space-unit) * 24 + var(--safe-bottom)); }
 }
+
+
+@media (min-width: 1024px) {
+  #main-content.workspace-chat {
+    max-width: none;
+    padding: 1rem;
+    padding-block-end: max(1rem, var(--safe-bottom));
+  }
+}

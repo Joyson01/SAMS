@@ -35,6 +35,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   // Live attendance uses a broader container to prioritize the camera + roster split
   const student = role === 'STUDENT';
   const isLiveView = activeTab === 'live';
+  const isChat = activeTab === 'messages';
 
   return (
     <div className={`flex min-h-screen bg-background text-text font-sans ${student ? 'student-shell' : ''}`}>
@@ -68,7 +69,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
         <main
           id="main-content"
           tabIndex={-1}
-          className={`flex-1 w-full mx-auto ${
+          className={`flex-1 w-full mx-auto ${isChat ? 'workspace-chat' : ''} ${
             isLiveView
               ? 'p-4 sm:p-6 max-w-[var(--shell-live)]'
               : student ? `${activeTab === 'student-overview' ? 'max-w-[86rem]' : 'max-w-[var(--shell-student)]'} px-4 pt-5 pb-24 sm:px-6 md:pt-8 lg:pb-8`
