@@ -90,12 +90,81 @@
   }
 }
 
-@media (max-width: 1023px) {
+@media (min-width: 768px) and (max-width: 1023px) {
   .student-shell .whatscat-open {
     height: max(26rem, calc(100dvh - 10.5rem - var(--safe-top) - var(--safe-bottom)));
     grid-template-rows: minmax(0, 1fr);
   }
   .student-shell .whatscat-open .whatscat-transcript { min-height: 0; max-height: none; }
+}
+
+@media (max-width: 767px) {
+  .whatscat-workspace {
+    display: flex;
+    min-height: 0;
+  }
+
+  .whatscat-shell {
+    width: 100%;
+    grid-template-rows: minmax(0, 1fr);
+    border: 0;
+    border-radius: 0;
+  }
+
+  .whatscat-shell .whatscat-transcript {
+    min-height: 0;
+    max-height: none;
+    scrollbar-gutter: auto;
+  }
+
+  .whatscat-thread-header {
+    flex: none;
+    gap: 4px;
+    padding: 6px 8px;
+  }
+
+  .whatscat-thread-header .whatscat-thread-action {
+    border-color: transparent;
+    background: transparent;
+  }
+
+  .whatscat-thread-avatar {
+    margin-inline-end: 4px;
+  }
+
+  .whatscat-thread-avatar > :first-child {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .whatscat-thread-title {
+    font-size: .9375rem;
+  }
+
+  .whatscat-thread-context {
+    font-size: .75rem;
+    overflow-wrap: anywhere;
+  }
+
+  .whatscat-class-link {
+    flex: none;
+    padding: 0 8px;
+    background: rgb(var(--surface));
+  }
+
+  .whatscat-class-link button { color: rgb(var(--primary)); }
+
+  .whatscat-messages { padding: 8px 12px; }
+  .chat-bubble { padding: 6px 8px 4px; }
+  .chat-attachment { width: min(18rem, 68vw); }
+  .chat-thumbnail { aspect-ratio: 16 / 10; }
+
+  .whatscat-composer { flex: none; }
+  .whatscat-composer-note { margin-block-start: 4px; }
+
+  @media (max-width: 360px) {
+    .whatscat-thread-avatar { display: none; }
+  }
 }
 
 .chat-file-row {

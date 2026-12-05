@@ -216,6 +216,8 @@ def audit_stress(browser, base, password, session_id, output, screenshots, brows
                     }
                 }""")
                 rows.append(inspect(page, 390, "Student chat with simulated safe areas", output, screenshots))
+                visibility_label = page.get_by_text("Visible to everyone in your class", exact=True)
+                assert visibility_label.evaluate("(el) => el.scrollWidth <= el.clientWidth")
                 header = page.get_by_role("banner")
                 dock_items = page.get_by_role("navigation", name="Student shortcuts").get_by_role("button")
                 assert header.bounding_box()["y"] >= 24
