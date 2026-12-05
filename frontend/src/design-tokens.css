@@ -1,18 +1,18 @@
 :root {
   color-scheme: light;
-  --background: 244 245 249;
+  --background: 250 247 242;
   --surface: 255 255 255;
-  --chrome: 249 250 253;
-  --surface-muted: 240 242 247;
-  --surface-strong: 225 229 238;
-  --border: 218 222 231;
-  --control-border: 132 140 156;
-  --text: 25 28 36;
-  --text-muted: 80 88 103;
-  --primary: 30 90 181;
+  --chrome: 253 250 246;
+  --surface-muted: 246 239 232;
+  --surface-strong: 237 225 214;
+  --border: 229 218 208;
+  --control-border: 149 126 111;
+  --text: 37 27 22;
+  --text-muted: 99 77 64;
+  --primary: 181 66 18;
   --primary-foreground: 255 255 255;
-  --primary-soft: 230 239 255;
-  --primary-border: 187 208 246;
+  --primary-soft: 252 234 220;
+  --primary-border: 235 185 153;
   --success: 26 105 67;
   --success-soft: 232 244 235;
   --success-border: 181 213 193;
@@ -26,16 +26,16 @@
   --info-soft: 231 241 246;
   --info-border: 179 205 218;
 
-  --action: 30 90 181;
-  --action-hover: 23 73 154;
+  --action: 181 66 18;
+  --action-hover: 151 49 13;
   --success-fill: 28 112 72;
   --warning-fill: 151 90 20;
   --danger-fill: 164 45 64;
   --info-fill: 47 105 131;
   --on-solid: 255 255 255;
-  --scrim: 15 20 34;
-  --auth-brand: 33 45 72;
-  --auth-muted: 220 231 245;
+  --scrim: 34 22 15;
+  --auth-brand: 255 239 202;
+  --auth-muted: 252 234 220;
   --camera-canvas: 19 23 22;
   --camera-control: 46 58 53;
   --camera-muted: 210 224 215;
@@ -44,17 +44,17 @@
   --overlay-danger: 255 144 150;
 
   --chat-panel: 255 255 255;
-  --chat-canvas: 240 244 239;
-  --chat-sent: 225 240 227;
-  --chat-line: 205 219 208;
+  --chat-canvas: 250 244 237;
+  --chat-sent: 255 233 216;
+  --chat-line: 230 216 204;
   --paper: 255 255 255;
   --document-color-input: #000000;
   --paper-ink: 31 42 38;
   --paper-muted: 77 94 85;
   --paper-edge: 215 225 219;
   --paper-heading: 235 242 237;
-  --paper-selection: 24 115 77;
-  --paper-focus: 122 170 145;
+  --paper-selection: 181 66 18;
+  --paper-focus: 203 123 81;
   --paper-change: 229 246 234;
   --paper-readonly: 241 245 243;
 
@@ -65,8 +65,8 @@
   --office-field-border: rgb(119 126 121);
   --office-text: rgb(245 245 245);
   --office-muted: rgb(183 187 184);
-  --office-accent: rgb(157 226 184);
-  --office-tint: rgb(36 61 49);
+  --office-accent: rgb(255 172 118);
+  --office-tint: rgb(67 42 28);
   --office-danger: rgb(255 184 179);
   --office-danger-soft: rgb(65 34 33);
 
@@ -124,18 +124,18 @@
 .dark {
   color-scheme: dark;
   --background: 0 0 0;
-  --surface: 20 20 20;
-  --chrome: 14 14 14;
-  --surface-muted: 31 31 31;
-  --surface-strong: 43 43 43;
-  --border: 55 55 55;
-  --control-border: 130 130 130;
-  --text: 245 245 245;
-  --text-muted: 179 179 179;
-  --primary: 143 190 255;
-  --primary-foreground: 13 28 51;
-  --primary-soft: 37 56 88;
-  --primary-border: 71 107 161;
+  --surface: 25 25 25;
+  --chrome: 15 15 15;
+  --surface-muted: 34 31 29;
+  --surface-strong: 48 43 39;
+  --border: 60 53 49;
+  --control-border: 140 121 108;
+  --text: 247 244 239;
+  --text-muted: 190 178 169;
+  --primary: 255 138 61;
+  --primary-foreground: 37 27 22;
+  --primary-soft: 57 33 20;
+  --primary-border: 139 78 44;
   --success: 139 221 168;
   --success-soft: 32 57 42;
   --success-border: 66 112 84;
@@ -150,8 +150,8 @@
   --info-border: 68 105 119;
   --chat-panel: 24 24 24;
   --chat-canvas: var(--background);
-  --chat-sent: 32 69 51;
-  --chat-line: 56 60 58;
+  --chat-sent: 72 41 23;
+  --chat-line: 63 50 43;
 }
 
 [dir="rtl"] {

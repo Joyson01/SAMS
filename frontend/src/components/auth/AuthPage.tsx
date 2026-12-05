@@ -3,8 +3,6 @@ import { ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { login, register, bootstrapAdmin, type AuthUser } from '../../services/authApi';
 import { formatApiErrorMessage } from '../../utils/apiError';
 import { Button, Input, ThemeToggle } from '../ui';
-import mascot from '../../assets/atted-mascot.webp';
-import mascotMark from '../../assets/atted-mascot-mark.webp';
 
 type Mode = 'login' | 'register' | 'setup';
 const initialForm = { username: '', email: '', full_name: '', password: '', bootstrap_token: '' };
@@ -51,14 +49,14 @@ export function AuthPage({ onLogin }: { onLogin: (user: AuthUser) => void }) {
   return <main className="auth-screen flex min-h-screen flex-col bg-background text-text">
     <header className="auth-toolbar flex items-center justify-between border-b border-border px-5 py-3 sm:px-10">
       <div className="flex items-center gap-2.5">
-        <img src={mascotMark} alt="" width="40" height="40" className="h-10 w-10 rounded-xl bg-auth-brand"/>
+        <img src="/assets/student-avatars/cat.webp" alt="" width="40" height="40" className="h-10 w-10 rounded-xl bg-auth-brand"/>
         <span className="text-lg font-semibold tracking-tight">SAMS</span>
       </div>
       <ThemeToggle/>
     </header>
     <div className="mx-auto grid w-full max-w-5xl flex-1 items-center gap-8 px-4 py-8 sm:px-8 sm:py-14 lg:grid-cols-[1fr_1fr] lg:gap-20">
       <aside className="hidden min-w-0 px-4 lg:block">
-        <img src={mascot} loading="lazy" decoding="async" alt="" width="120" height="120" className="mb-8 h-[7.5rem] w-[7.5rem] rounded-3xl object-contain"/>
+        <img src="/assets/student-avatars/cat.webp" loading="lazy" decoding="async" alt="" width="120" height="120" className="mb-8 h-[7.5rem] w-[7.5rem] rounded-3xl object-contain"/>
         <p className="auth-display">College attendance portal</p>
         <p className="mt-4 max-w-xs text-sm leading-6 text-text-muted">Access your attendance records and classroom tools with your college account.</p>
       </aside>

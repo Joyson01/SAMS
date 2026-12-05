@@ -1,4 +1,3 @@
-import mascotIcon from '../assets/atted-icon.png';
 import { useEffect, useState } from 'react';
 import { LogOut, PanelLeftClose, PanelLeftOpen, Search, X } from 'lucide-react';
 import { Avatar, ConfirmDialog, IconButton } from './ui';
@@ -41,7 +40,7 @@ export function Sidebar({ role = '', userName = '', onLogout, activeTab, setActi
     const groups = [...new Set(visible.map(page => page.group))];
     return <>
       <div className="shell-brand flex h-16 shrink-0 items-center gap-2.5 px-4">
-        <img src={mascotIcon} alt={compact ? 'SAMS' : ''} width="36" height="36" className="h-9 w-9 shrink-0 rounded-xl" />
+        <img src="/assets/student-avatars/cat.webp" alt={compact ? 'SAMS' : ''} width="36" height="36" className="h-9 w-9 shrink-0 rounded-xl" />
         {!compact && <span className="min-w-0 flex-1 text-lg font-semibold tracking-tight">SAMS</span>}
         {mobile && <IconButton label="Close sidebar" onClick={onCloseMobile}><X size={18}/></IconButton>}
       </div>
