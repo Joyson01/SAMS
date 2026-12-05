@@ -1,6 +1,6 @@
-# AttedDEL project handoff for Claude
+# SAMS project handoff for Claude
 
-AttedDEL is a college attendance management system. Its GitHub repository is **SAMS**, and current work is published on **`joyson`**. Students use the portal to view personal attendance, request corrections, and enroll or test a face. Staff manage academic records, run and review attendance sessions, and export reports.
+SAMS is a college attendance management system. This handoff describes the local `improve/full-polish` branch. Students use the portal to view personal attendance, request corrections, and enroll or test a face. Staff manage academic records, run and review attendance sessions, and export reports.
 
 ## Start here
 
@@ -37,10 +37,10 @@ Run these commands with the backend development environment active:
 
 ```bash
 python -m pytest -q tests/integration/test_student_portal_requests.py
-python -m pytest -q
-python -m scripts.check_models
-python -m scripts.smoke_test
-cd frontend && npm run build
+python -m pytest -q -m 'not face_photo'
+python -m scripts.check_migration_roundtrip
+npm test --prefix frontend
+npm run build --prefix frontend
 ```
 
 Use a disposable database or fictional records for destructive tests. A passing simulated-camera or mocked-embedding test covers application behavior. Physical capture quality and recognition accuracy require testing with the intended camera and classroom conditions.

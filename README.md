@@ -376,25 +376,40 @@ See the [go-live checklist and staff manual](docs/GO_LIVE.md) for pilot acceptan
 
 ## Verification commands
 
+See the [polish verification report](docs/POLISH_VERIFICATION.md) for browser, migration, and performance results.
+
+Run from the repository root. Use Python 3.11 and Node.js 20 or later to match CI.
+
 ```bash
-# After activating .venv-attedel (or the verification environment)
-python -m pytest -q
-python -m scripts.check_models
-python -m scripts.smoke_test
-cd frontend && npm run build
+python3.11 -m venv .venv-attedel
+source .venv-attedel/bin/activate
+python -m pip install -r requirements.txt
+npm ci --prefix frontend
+
+npm test --prefix frontend
+npm run build --prefix frontend
+python -m scripts.check_migration_roundtrip
 ```
 
-`smoke_test` starts its own disposable SQLite/server environment, uses two different faces from InsightFace t1, checks enrollment/matching/UNKNOWN, temporal attendance, closure, final statuses and CSV, then stops the server. The recorded run reached PRESENT in **1.39 seconds**. This does not establish accuracy or latency on your webcam.
+The frontend tests cover sign-in recovery, the weekly attendance calendar, and opening and downloading WhatsCat attachments. The [release checks](.github/workflows/checks.yml) run scoped backend tests for academic workflows, sessions, authentication, chat, and recognition without face photos, plus SQLite and PostgreSQL migration rehearsals.
 
-Optional browser verification (requires ffmpeg and Playwright test tooling):
+With the local recognition model installed, run the broader suite without face-photo fixtures:
+
+```bash
+python -m pytest -q -m 'not face_photo'
+```
+
+The complete `python -m pytest -q` run also requires the face-photo fixtures and runs the tests marked `face_photo`. See [manual QA](docs/MANUAL_QA.md) for real-device acceptance.
+
+For the browser layout audit, build the frontend first. Playwright creates a disposable server with synthetic accounts, classes, attendance, and attachments. It writes screenshots and a JSON report for all six viewport widths, including the loaded roster and WhatsCat scenarios.
 
 ```bash
 python -m pip install playwright
 python -m playwright install chromium
-python -m scripts.browser_smoke
+python -m scripts.browser_layout_smoke /tmp/sams-layout
 ```
 
-It uses Chromium's fake-camera flags and a real fixture image; it never opens hardware. Results: [HTTP](docs/SMOKE_RESULT.json), [browser](docs/BROWSER_RESULT.json). No lint command is configured. Current full-suite results and warnings are recorded in the final report rather than historical README test counts.
+Use `CHROME_CHANNEL=chrome` to run against an installed Google Chrome. The separate `python -m scripts.smoke_test` command uses the InsightFace sample image and tests real-image recognition and attendance against a disposable database. Historical outputs are available for the [HTTP smoke](docs/SMOKE_RESULT.json) and [fake-camera browser smoke](docs/BROWSER_RESULT.json).
 
 ## Configuration and operations
 
@@ -410,7 +425,15 @@ python -m alembic -c backend/alembic.ini current
 python -m alembic -c backend/alembic.ini check
 ```
 
-The bootstrap creates the current schema and records its Alembic revision in one transaction. It refuses databases with existing tables or views. The empty PostgreSQL bootstrap has been exercised against a disposable server, including revision and schema-drift checks. The upgrade from `20261126_chat_files` to `20261201_academic` was verified on SQLite and PostgreSQL with a seeded record. For an existing versioned installation, back up the database and rehearse `python -m alembic -c backend/alembic.ini upgrade head` on a copy.
+The bootstrap creates the current schema and records its Alembic revision in one transaction. It refuses databases with existing tables or views. The empty PostgreSQL bootstrap has been exercised against a disposable server, including revision and schema-drift checks. The historical Alembic chain assumes earlier modules already exist, so use bootstrap for an empty database. For an existing versioned installation, back up the database and test `python -m alembic -c backend/alembic.ini upgrade head` on a copy. Downgrading past the group migrations removes their tables and stored attachments.
+
+The isolated round-trip check tests `20261201_academic` through the current head on SQLite by default. To run it on PostgreSQL, point `DATABASE_URL` at an empty scratch database using an asyncpg URL:
+
+```bash
+python -m scripts.check_migration_roundtrip --postgres
+```
+
+The check verifies the group attachment tables, the attendance index, and a preserved synthetic subject after rollback and re-upgrade.
 
 In production, login, live frame analysis, photo inference, and video submission have separate per-IP limits shared across the API aliases. A throttled request returns HTTP 429 with a `Retry-After` header. Compose keeps the backend on its internal network and Nginx replaces incoming forwarded-client headers. For other reverse proxies, trust only the proxy that sets the client IP. Clients behind a shared IP share each quota. The limits apply to HTTP and are stored in the backend worker’s memory.
 
