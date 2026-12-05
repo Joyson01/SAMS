@@ -6,6 +6,15 @@ import { ThemeToggle } from './ui/ThemeToggle';
 import { StudentAvatar } from './ui/StudentAvatar';
 import { ConfirmDialog } from './ui';
 
+const campusTimezone = 'Asia/Kolkata';
+const campusDate = new Intl.DateTimeFormat('en-GB', {
+  timeZone: campusTimezone, day: '2-digit', month: '2-digit', year: 'numeric',
+});
+const campusWeekday = new Intl.DateTimeFormat('en-GB', { timeZone: campusTimezone, weekday: 'short' });
+const campusTime = new Intl.DateTimeFormat('en-GB', {
+  timeZone: campusTimezone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+});
+
 interface HeaderProps {
   userName?: string;
   avatarUrl?: string | null;
@@ -49,11 +58,22 @@ export const Header: React.FC<HeaderProps> = ({
     };
   }, []);
 
-  const today = new Date();
-  const dateLabel = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Kolkata', day: '2-digit', month: '2-digit', year: 'numeric',
-  }).format(today);
-  const weekday = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', weekday: 'short' }).format(today);
+  const [today, setToday] = useState(() => new Date());
+  useEffect(() => {
+    let timer: number;
+    function updateClock() {
+      const now = new Date();
+      setToday(now);
+      timer = window.setTimeout(updateClock, 60_000 - now.getTime() % 60_000);
+    }
+    updateClock();
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const dateAndTime = <time dateTime={today.toISOString()} className="tabular-nums">
+    {campusWeekday.format(today)}, {campusDate.format(today)}
+    <span className="whitespace-nowrap"> · {campusTime.format(today)}</span>
+  </time>;
   const page = pages.find(item => item.id === activeTab);
   const pageTitle = page?.label || 'Workspace';
   useEffect(() => { document.title = pageTitle + ' · SAMS'; }, [pageTitle]);
@@ -70,12 +90,12 @@ export const Header: React.FC<HeaderProps> = ({
             <ChevronRight size={14} className="hidden shrink-0 text-text-muted sm:block" aria-hidden="true" />
             <span className="min-w-0 [overflow-wrap:anywhere] text-sm font-semibold leading-snug tracking-tight sm:text-base">{pageTitle}</span>
           </div>
-          <p className="mt-0.5 text-xs text-text-muted lg:hidden">{weekday}, {dateLabel}</p>
+          <p className="mt-0.5 text-xs text-text-muted lg:hidden">{dateAndTime}</p>
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-1 sm:gap-2">
         <div className="mr-2 hidden items-center gap-2 px-3 py-2 text-xs font-medium text-text-muted lg:flex">
-          <CalendarDays size={15} aria-hidden="true" /><span>{weekday}, {dateLabel}</span>
+          <CalendarDays size={15} aria-hidden="true" />{dateAndTime}
         </div>
         {role === 'STUDENT' && <StudentNotifications openChat={openChat} />}
         <ThemeToggle />
