@@ -39,6 +39,11 @@ api_router.include_router(teacher_assignments.router)
 api_router.include_router(health.router)
 api_router.include_router(auth.router)
 api_router.include_router(student_portal.router)
+from backend.app.api.v1 import chat_events
+from backend.app.api.v1 import chat_groups
+api_router.include_router(chat_groups.router)
+
+api_router.include_router(chat_events.router)
 api_router.include_router(classmates.router)
 api_router.include_router(classroom.router)
 api_router.include_router(semester_results.router)

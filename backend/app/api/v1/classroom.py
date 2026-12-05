@@ -148,6 +148,9 @@ async def send_group_message(class_id: str, payload: GroupMessageInput, user: Us
     db.add(post)
     await db.flush()
     record_student_activity(db, user, "SEND_GROUP_MESSAGE", "ClassroomPost", post.id, metadata={"class_id": class_id})
+    from backend.app.api.v1.chat_events import channel, publish
+    await db.commit()
+    publish(channel("class", class_id), "message.new")
     return group_message_data(post, user.full_name, user)
 
 

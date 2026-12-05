@@ -1,0 +1,22 @@
+.sheet-editor { margin:0; width:100vw; height:100dvh; max-width:none; max-height:none; color:var(--office-text); background:var(--office-canvas); color-scheme:dark; padding:0; border:0 }
+.sheet-layout { display:flex; flex-direction:column; height:100%; font:14px system-ui }
+.sheet-formula,.sheet-layout footer { display:flex; align-items:center; flex:none; gap:8px; padding:6px 12px; background:var(--office-surface) }
+.sheet-formula { border-bottom:1px solid var(--office-border) }
+.sheet-layout footer button { min-height:42px; flex:none; padding:0 12px }
+.sheet-editor .sheet-formula input { width:84px; padding:6px; border:1px solid #686868; background:var(--office-control); color:var(--office-text); border-radius:4px }
+.sheet-editor .sheet-formula > input { flex:1; min-width:0 }
+.sheet-grid { color-scheme:light; background:white; flex:1; overflow:auto; position:relative; overscroll-behavior:contain }
+.sheet-canvas { position:relative; width:2162744px; height:33554400px }
+.sheet-columns,.sheet-rows { position:sticky; z-index:2; top:0; height:32px }
+.sheet-rows { left:0; top:auto; width:56px; margin-top:-32px }
+.sheet-canvas b,.sheet-editor .sheet-canvas input { position:absolute; display:block; width:132px; height:32px; min-height:0; border:0; border-right:1px solid #d8dfdb; border-bottom:1px solid #d8dfdb; padding:0 7px; background:white; color:#20332d; border-radius:0; font:14px/32px system-ui; box-shadow:none }
+.sheet-canvas b { text-align:center; background:#edf2ef; font-weight:500 }
+.sheet-rows b { width:56px }
+.sheet-editor .sheet-canvas input:read-only { color:#546578; background:#f3f6fa }
+.sheet-editor .sheet-canvas input.selected { outline:2px solid #158453; outline-offset:-2px }
+.sheet-editor .sheet-canvas input.changed { background:#e6f7ef }
+.sheet-layout footer { overflow:auto; gap:4px; padding-block:0 }
+.sheet-layout footer button[aria-pressed=true] { background:var(--office-control); color:var(--office-accent); border-bottom:3px solid var(--office-accent) }
+.sheet-status { flex:none; padding:5px 12px; background:var(--office-surface); color:var(--office-muted); font-size:12px }
+/* Match each input to the virtual grid's row height, including on touch screens. */
+.sheet-editor .sheet-layout .sheet-canvas input[data-cell] { min-height: 0; }

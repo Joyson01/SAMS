@@ -9,7 +9,7 @@ export function initializeTheme() {
   } catch {
     /* Storage may be disabled. */
   }
-  const dark = saved === 'dark';
+  const dark = saved !== 'light';
   document.documentElement.classList.toggle('dark', dark);
   return dark;
 }

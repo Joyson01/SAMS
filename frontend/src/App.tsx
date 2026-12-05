@@ -64,6 +64,7 @@ const Workspace: React.FC = () => {
   const [chatSelection, setChatSelection] = useState<{ peerId: string }>();
   const [enrollingStudentId, setEnrollingStudentId] = useState<string | undefined>(new URLSearchParams(location.search).get("student_id") || undefined);
   const [userName, setUserName] = useState('');
+  const [userId, setUserId] = useState('');
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [role, setRole] = useState('STUDENT');
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
@@ -73,6 +74,7 @@ const Workspace: React.FC = () => {
   const [sessionAttempt, setSessionAttempt] = useState(0);
   function signInUser(user: AuthUser) {
     setRole(user.role);
+    setUserId(user.id);
     setUserName(user.full_name);
     setAvatarUrl(user.avatar_url ?? null);
     setIsAuthenticated(true);
@@ -180,7 +182,7 @@ const Workspace: React.FC = () => {
           {currentTab === 'student-profile' && role === 'STUDENT' && <MyAttendancePage profileView />}
           {currentTab === 'my-timetable' && role === 'STUDENT' && <StudentTimetable />}
           {currentTab === 'classmates' && role === 'STUDENT' && <ClassSpace />}
-          {currentTab === 'messages' && role === 'STUDENT' && <Classmates selection={chatSelection} onSelectionHandled={() => setChatSelection(undefined)} />}
+          {currentTab === 'messages' && ['STUDENT', 'FACULTY', 'ADMIN'].includes(role) && <Classmates role={role} key={userId} accountId={userId} selection={chatSelection} onSelectionHandled={() => setChatSelection(undefined)} />}
           {academicTab && currentTab === 'classroom' && <ClassroomBoard />}
           {academicTab && currentTab === 'semester-results' && <SemesterResults studentView={role === 'STUDENT'} />}
           {currentTab === 'department' && role === 'HOD' && <DepartmentPage />}

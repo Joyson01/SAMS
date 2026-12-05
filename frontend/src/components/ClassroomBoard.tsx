@@ -67,8 +67,8 @@ const postTypes = {
   material: { label: 'Note', icon: FileText },
 };
 
-export default function ClassroomBoard({ embedded = false, view = 'stream', onNoteShared }: {
-  embedded?: boolean; view?: 'stream' | 'assignments' | 'notes'; onNoteShared?: () => void;
+export default function ClassroomBoard({ embedded = false, view = 'stream', classId, onNoteShared }: {
+  classId?: string; embedded?: boolean; view?: 'stream' | 'assignments' | 'notes'; onNoteShared?: () => void;
 }) {
   const [assignmentStatus, setAssignmentStatus] = useState<'all' | 'todo' | 'submitted'>('all');
   const [noteOpen, setNoteOpen] = useState(false);
@@ -81,10 +81,16 @@ export default function ClassroomBoard({ embedded = false, view = 'stream', onNo
   useEffect(() => {
     const controller = new AbortController();
     apiClient.get<Board>('/classroom', { signal: controller.signal })
-      .then(({ data }) => setBoard(data))
+      .then(({ data }) => {
+        if (!controller.signal.aborted) setBoard(classId ? {
+          ...data,
+          classes: data.classes.filter(item => item.id === classId),
+          posts: data.posts.filter(post => post.class_id === classId),
+        } : data);
+      })
       .catch(err => { if (!controller.signal.aborted) setError(formatApiErrorMessage(err)); });
     return () => controller.abort();
-  }, [reload]);
+  }, [reload, classId]);
 
   async function publish(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

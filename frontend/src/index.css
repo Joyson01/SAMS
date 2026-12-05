@@ -31,18 +31,28 @@
  --indigo-900: 49 46 129;
  --indigo-950: 30 27 75;
 }
-.dark { color-scheme: dark; --control-border: 116 132 125; --background: 23 25 29; --surface: 31 34 39; --surface-muted: 40 44 50; --border: 57 62 70; --text: 240 241 243; --text-muted: 174 181 192; --primary: 157 226 184; --primary-foreground: 14 55 36; --success: 110 231 183; --warning: 252 211 77; --danger: 253 164 175; --info: 147 197 253;
- --slate-50: 23 25 29;
- --slate-100: 40 44 50;
- --slate-200: 57 62 70;
- --slate-300: 71 85 105;
- --slate-400: 148 163 184;
- --slate-500: 172 187 207;
- --slate-600: 203 213 225;
- --slate-700: 226 232 240;
- --slate-800: 235 241 249;
- --slate-900: 241 245 249;
- --slate-950: 248 250 252;
+.dark {
+ color-scheme: dark;
+ --background: 20 20 20;
+ --surface: 24 24 24;
+ --surface-muted: 36 36 36;
+ --border: 54 54 54;
+ --control-border: 119 119 119;
+ --text: 245 245 245;
+ --text-muted: 180 180 180;
+ --primary: 157 226 184; --primary-foreground: 14 55 36;
+ --success: 110 231 183; --warning: 252 211 77; --danger: 253 164 175; --info: 147 197 253;
+ --slate-50: 20 20 20;
+ --slate-100: 36 36 36;
+ --slate-200: 54 54 54;
+ --slate-300: 82 82 82;
+ --slate-400: 155 155 155;
+ --slate-500: 180 180 180;
+ --slate-600: 204 204 204;
+ --slate-700: 226 226 226;
+ --slate-800: 237 237 237;
+ --slate-900: 245 245 245;
+ --slate-950: 250 250 250;
  --indigo-50: 35 38 73; --indigo-100: 45 47 90; --indigo-200: 67 65 120; --indigo-700: 165 180 252; --indigo-800: 199 210 254; --indigo-900: 224 231 255;
 }
 @layer base {

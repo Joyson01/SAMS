@@ -219,7 +219,7 @@ function StudentSummary({ data, onNavigate }: { data: Summary; onNavigate: Navig
         </div>
         <div className="flex flex-wrap gap-2 lg:justify-end">
           <Button variant="secondary" onClick={() => onNavigate('my-timetable')}>My timetable</Button>
-          <Button variant="secondary" onClick={() => onNavigate('messages')}>CatChat</Button>
+          <Button variant="secondary" onClick={() => onNavigate('messages')}>WhatsCat</Button>
         </div>
       </header>
       <div className="grid items-start gap-4 lg:grid-cols-2">
