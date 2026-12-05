@@ -14,7 +14,7 @@ from backend.app.database.base import Base
 import backend.app.models  # noqa: F401
 
 
-BASELINE_REVISION = "20261201_academic"
+BASELINE_REVISION = "20261205_group_files"
 ALEMBIC_CONFIG = Path(__file__).resolve().parents[1] / "backend" / "alembic.ini"
 
 

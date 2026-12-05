@@ -1,12 +1,10 @@
 """Directory and private messages for students in the same active division."""
 from datetime import timezone
 import re
-from urllib.parse import quote
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, File, Response, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, File, UploadFile
 from pydantic import BaseModel, Field, StringConstraints
-from starlette.concurrency import run_in_threadpool
 from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,7 +14,8 @@ from backend.app.models.classroom import ClassmateAttachment, ClassmateMessage
 from backend.app.models.entities import Student, User, UserStudentLink
 
 from backend.app.services.audit_service import record_student_activity
-from backend.app.services.chat_office import MAX_FIELDS, OfficeEditError, office_fields
+from backend.app.services.chat_office import MAX_FIELDS
+from backend.app.services.chat_attachments import MAX_ATTACHMENT_BYTES, read_attachment, process_office, attachment_response
 
 router = APIRouter(prefix="/student-portal", tags=["Student Portal"])
 
@@ -121,20 +120,11 @@ async def inbox(db: AsyncSession = Depends(get_db), user: User = Depends(student
              "sender": f"{first} {last}"} for row, first, last, filename in rows]
 
 
-MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024
-
-
 @router.post("/classmates/{peer_id}/attachments", status_code=201)
 async def send_attachment(peer_id: str, file: UploadFile = File(...), db: AsyncSession = Depends(get_db),
                           user: User = Depends(student_only)):
     own, peer = await chat_members(db, user, peer_id)
-    content = await file.read(MAX_ATTACHMENT_BYTES + 1)
-    if len(content) > MAX_ATTACHMENT_BYTES:
-        raise HTTPException(413, "Choose a file of 10 MB or less.")
-    if not content:
-        raise HTTPException(422, "Choose a file that is not empty.")
-    filename = (file.filename or "").replace("\\", "/").rsplit("/", 1)[-1]
-    filename = "".join(character for character in filename if character.isprintable()).strip()[:255] or "attachment"
+    filename, content = await read_attachment(file)
     message = ClassmateMessage(sender_id=own, recipient_id=peer.id, body="")
     db.add(message)
     await db.flush()
@@ -168,10 +158,8 @@ async def download_attachment(peer_id: str, message_id: str, db: AsyncSession = 
     record_student_activity(db, user, "DOWNLOAD_FILE", "ClassmateMessage", message_id,
                             metadata={**private_chat_metadata(peer), "file_name": attachment.filename,
                                       "file_size_bytes": len(attachment.content)})
-    return Response(attachment.content, media_type="application/octet-stream", headers={
-        "Content-Disposition": "attachment; filename*=UTF-8''" + quote(attachment.filename, safe=""),
-        "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
-    })
+    return attachment_response(attachment)
+
 
 OfficeKey = Annotated[str, StringConstraints(pattern=r"^(?:[0-9]{1,3}|[0-9]{1,3}![A-Z]{1,3}[1-9][0-9]{0,6})$")]
 
@@ -189,15 +177,6 @@ class OfficeStyle(BaseModel, extra="forbid"):
 class OfficeEdits(BaseModel):
     fields: dict[OfficeKey, Annotated[str, StringConstraints(max_length=10000)]] = Field(max_length=MAX_FIELDS)
     formats: dict[OfficeKey, OfficeStyle] = Field(default_factory=dict, max_length=MAX_FIELDS)
-
-
-async def process_office(attachment, edits=None, formats=None):
-    try:
-        return await run_in_threadpool(office_fields, attachment.filename, attachment.content, edits, formats)
-    except OfficeEditError as error:
-        raise HTTPException(422, str(error)) from error
-    except Exception as error:
-        raise HTTPException(422, "This Office file could not be processed. Re-save it in Office and upload the new file.") from error
 
 
 @router.get("/classmates/{peer_id}/attachments/{message_id}/office")

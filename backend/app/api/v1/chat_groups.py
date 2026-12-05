@@ -2,7 +2,7 @@ from datetime import timezone
 from secrets import token_urlsafe
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
@@ -10,12 +10,14 @@ from backend.app.api.v1.classroom import visible_classes, GroupMessageInput
 from backend.app.api.v1.chat_events import channel, publish
 from backend.app.core.security import require_roles
 from backend.app.database.session import get_db
-from backend.app.models.chat_group import Group, Participant, GroupMessage
+from backend.app.models.chat_group import Group, Participant, GroupMessage, GroupAttachment
 from backend.app.models.entities import ClassSection, User, Student, UserStudentLink
 from backend.app.services.audit_service import record_student_activity
+from backend.app.services.chat_attachments import attachment_response, process_office, read_attachment
 
 router = APIRouter(prefix="/whatscat/groups", tags=["WhatsCat"])
 allowed = require_roles("STUDENT", "ADMIN", "FACULTY")
+group_creators = require_roles("ADMIN", "FACULTY")
 
 
 class Create(BaseModel):
@@ -112,10 +114,8 @@ async def save(db, group, user, text):
 
 
 @router.post("", status_code=201)
-async def create(payload: Create, db=Depends(get_db), user=Depends(allowed)):
+async def create(payload: Create, db=Depends(get_db), user=Depends(group_creators)):
     await check_class(db, user, payload.class_id)
-    if payload.kind == "announcement" and user.role == "STUDENT":
-        raise HTTPException(403, "Only staff can create announcement groups.")
     ids = set(payload.members) - {user.id}
     if not ids.issubset(set(await db.scalars(roster(payload.class_id)))):
         raise HTTPException(403, "Choose students in this class.")
@@ -221,11 +221,12 @@ async def manage(gid: str, change: Change, db=Depends(get_db), user=Depends(allo
     await save(db, group, user, text)
 
 
-def serialize(message, author, user):
+def serialize(message, author, user, filename=None):
     return dict(
         id=message.id,
         author=author or "WhatsCat",
         body=message.body,
+        filename=filename,
         mine=message.author_id == user.id,
         created_at=message.created_at.replace(tzinfo=timezone.utc),
     )
@@ -235,13 +236,14 @@ def serialize(message, author, user):
 async def history(gid: str, db=Depends(get_db), user=Depends(allowed)):
     await access(db, user, gid)
     rows = await db.execute(
-        select(GroupMessage, User.full_name)
+        select(GroupMessage, User.full_name, GroupAttachment.filename)
         .outerjoin(User, User.id == GroupMessage.author_id)
+        .outerjoin(GroupAttachment, GroupAttachment.message_id == GroupMessage.id)
         .where(GroupMessage.group_id == gid)
         .order_by(GroupMessage.created_at.desc(), GroupMessage.id.desc())
         .limit(100)
     )
-    return [serialize(m, n, user) for m, n in reversed(rows.all())]
+    return [serialize(m, n, user, filename) for m, n, filename in reversed(rows.all())]
 
 
 @router.post("/{gid}/messages", status_code=201)
@@ -256,3 +258,46 @@ async def send(
     await db.commit()
     publish(channel("group", gid), "message.new")
     return serialize(message, user.full_name, user)
+
+
+@router.post("/{gid}/attachments", status_code=201)
+async def upload_group_attachment(gid: str, file: UploadFile = File(...),
+                                  db=Depends(get_db), user=Depends(allowed)):
+    group, member = await access(db, user, gid, True)
+    if group.restricted and not member.admin:
+        raise HTTPException(403, "Only group admins can post.")
+    filename, content = await read_attachment(file)
+    message = GroupMessage(group_id=gid, author_id=user.id, body="")
+    db.add(message)
+    await db.flush()
+    db.add(GroupAttachment(message_id=message.id, filename=filename, content=content))
+    record_student_activity(db, user, "SHARE_FILE", "GroupMessage", message.id,
+                            metadata={"file_name": filename, "file_size_bytes": len(content)})
+    await db.commit()
+
+    publish(channel("group", gid), "message.new")
+    return serialize(message, user.full_name, user, filename)
+
+
+async def find_group_attachment(db, user, gid, message_id):
+    await access(db, user, gid)
+    attachment = await db.scalar(select(GroupAttachment)
+        .join(GroupMessage, GroupMessage.id == GroupAttachment.message_id)
+        .where(GroupAttachment.message_id == message_id, GroupMessage.group_id == gid))
+    if attachment is None:
+        raise HTTPException(404, "Attachment not found.")
+    return attachment
+
+
+@router.get("/{gid}/attachments/{message_id}")
+async def download_group_attachment(gid: str, message_id: str,
+                                    db=Depends(get_db), user=Depends(allowed)):
+    attachment = await find_group_attachment(db, user, gid, message_id)
+    return attachment_response(attachment)
+
+
+@router.get("/{gid}/attachments/{message_id}/office")
+async def preview_group_attachment(gid: str, message_id: str,
+                                   db=Depends(get_db), user=Depends(allowed)):
+    attachment = await find_group_attachment(db, user, gid, message_id)
+    return await process_office(attachment)

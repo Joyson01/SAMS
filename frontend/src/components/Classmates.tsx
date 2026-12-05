@@ -270,13 +270,13 @@ function Chat({ room, manage, title, conversation, peer, close, favorite, toggle
     {room?.restricted && !room.admin ? <p className="p-3 text-center text-sm text-text-muted">Only admins can send messages. Administrators can review messages.</p> : <form onSubmit={send} className="whatscat-composer border-t border-border bg-surface p-2 sm:px-4 sm:py-3">
       {actionError && <p role="alert" className="mb-2 text-sm text-danger">{actionError}</p>}
       <div className="flex items-end gap-2">
-        {!group && <><input ref={attachmentInput} hidden multiple type="file" onChange={event => {
+        <input ref={attachmentInput} hidden multiple type="file" onChange={event => {
           const files = Array.from(event.currentTarget.files ?? []);
           event.currentTarget.value = '';
           if (files.length) void attach(files);
         }} />
         <Button type="button" variant="secondary" className="min-h-11 !w-11 shrink-0 !px-0" aria-label="Attach notes or a file up to 10 MB"
-          title="Attach notes or a file up to 10 MB" disabled={sending} onClick={() => attachmentInput.current?.click()}><Paperclip size={18} /></Button></>}
+          title="Attach notes or a file up to 10 MB" disabled={sending} onClick={() => attachmentInput.current?.click()}><Paperclip size={18} /></Button>
         <label className="min-w-0 flex-1"><span className="sr-only">Message</span>
           <textarea rows={1} className="block min-h-11 w-full resize-none rounded-xl border border-border bg-surface-muted px-3 py-2.5 text-base sm:text-sm"
             onKeyDown={event => {
@@ -323,6 +323,7 @@ function Initials({ label }: { label: string }) {
 export function Classmates({ role, accountId, selection, onSelectionHandled }: {
   role: string; accountId: string; selection?: { peerId: string }; onSelectionHandled?: () => void;
 }) {
+  const canCreateGroup = role === 'ADMIN' || role === 'FACULTY';
   const [groups, setGroups] = useState<{ id: string; name: string }[]>();
   const [groupError, setGroupError] = useState('');
   const [groupAttempt, retryGroups] = useState(0);
@@ -461,7 +462,7 @@ export function Classmates({ role, accountId, selection, onSelectionHandled }: {
             <div><h1 className="text-lg font-semibold tracking-tight">WhatsCat</h1>
               {directory && <p className="text-xs text-text-muted">{directory.class_name} · Division {directory.section}</p>}</div>
           </div>
-          {groups?.length ? <Button variant="secondary" onClick={() => setDialog('new')}>New group</Button> : null}
+          {canCreateGroup && groups?.length ? <Button variant="secondary" onClick={() => setDialog('new')}>New group</Button> : null}
           <label className="relative block"><span className="sr-only">Search conversations</span>
             <Search size={16} className="pointer-events-none absolute left-3 top-3.5 text-text-muted" />
             <input ref={searchInput} type="search" value={query} onChange={event => setQuery(event.target.value)}
@@ -501,7 +502,7 @@ export function Classmates({ role, accountId, selection, onSelectionHandled }: {
               ? 'Loading conversations…' : term ? 'No matching conversations' : filter === 'Favorites' ? 'Open a conversation and select the star to save it here.' : 'No conversations available'}</p>}
         </div>
       </aside>
-      {dialog && (dialog === 'new' || group?.kind) && <GroupDialog classes={groups ?? []} role={role} account={accountId}
+      {dialog && (dialog === 'new' ? canCreateGroup : group?.kind) && <GroupDialog classes={groups ?? []} role={role} account={accountId}
         room={dialog === 'manage' ? group : undefined} close={() => setDialog(undefined)}
         changed={created => { setDialog(undefined); if (created) { setPeer(undefined); setGroup(created); } reload(n => n + 1); }} />}
       {group ? <Chat room={group} manage={() => setDialog('manage')} key={group.id} title={group.name + ' group chat'} conversation={(group.kind ? groupPath + '/' : '/classroom/') + group.id} favorite={favorites.includes('group:' + group.id)} toggleFavorite={() => toggleFavorite('group:' + group.id)} close={() => setGroup(undefined)} />

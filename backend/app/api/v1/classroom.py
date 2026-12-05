@@ -2,7 +2,7 @@
 from datetime import date, timezone
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -11,10 +11,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.core.security import require_roles
 from backend.app.core.teacher_access import assigned_classes
 from backend.app.database.session import get_db
-from backend.app.models.classroom import AssignmentSubmission, ClassroomPost
+from backend.app.models.classroom import AssignmentSubmission, ClassroomPost, ClassGroupAttachment
 from backend.app.models.entities import ClassSection, Student, User, UserStudentLink
 
 from backend.app.services.audit_service import record_student_activity
+from backend.app.services.chat_attachments import attachment_response, process_office, read_attachment
 
 router = APIRouter(prefix="/classroom", tags=["Classroom"])
 staff = require_roles("ADMIN", "HOD", "FACULTY")
@@ -120,9 +121,9 @@ class GroupMessageInput(BaseModel):
     body: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
 
 
-def group_message_data(post: ClassroomPost, author: str | None, user: User):
+def group_message_data(post: ClassroomPost, author: str | None, user: User, filename: str | None = None):
     created_at = post.created_at
-    return {"id": post.id, "body": post.body, "author": author or "Former member",
+    return {"id": post.id, "body": post.body, "filename": filename, "author": author or "Former member",
             "mine": post.author_id == user.id,
             "created_at": created_at if created_at.tzinfo else created_at.replace(tzinfo=timezone.utc)}
 
@@ -132,11 +133,12 @@ async def group_messages(class_id: str, user: User = Depends(members), db: Async
     if not await db.scalar(visible_classes(user).where(ClassSection.id == class_id)):
         raise HTTPException(403, "This group chat is only available to class members.")
     rows = (await db.execute(
-        select(ClassroomPost, User.full_name).outerjoin(User, User.id == ClassroomPost.author_id)
+        select(ClassroomPost, User.full_name, ClassGroupAttachment.filename).outerjoin(User, User.id == ClassroomPost.author_id)
+        .outerjoin(ClassGroupAttachment, ClassGroupAttachment.message_id == ClassroomPost.id)
         .where(ClassroomPost.class_id == class_id, ClassroomPost.kind == "group_message")
         .order_by(ClassroomPost.created_at.desc(), ClassroomPost.id.desc()).limit(100)
     )).all()
-    return [group_message_data(post, author, user) for post, author in reversed(rows)]
+    return [group_message_data(post, author, user, filename) for post, author, filename in reversed(rows)]
 
 
 @router.post("/{class_id}/messages", status_code=201)
@@ -204,3 +206,46 @@ async def review_submissions(post_id: str, user: User = Depends(staff), db: Asyn
                             .order_by(Student.roll_number, Student.id))
     return [{**submission_view(submission), "student_id": student.id, "roll_number": student.roll_number,
              "student_name": f"{student.first_name} {student.last_name}"} for submission, student in rows]
+
+
+@router.post("/{class_id}/attachments", status_code=201)
+async def upload_group_attachment(class_id: str, file: UploadFile = File(...),
+                                  db=Depends(get_db), user=Depends(members)):
+    if not await db.scalar(visible_classes(user).where(ClassSection.id == class_id)):
+        raise HTTPException(403, "This group chat is only available to class members.")
+    filename, content = await read_attachment(file)
+    message = ClassroomPost(class_id=class_id, author_id=user.id, kind="group_message", title="", body="")
+    db.add(message)
+    await db.flush()
+    db.add(ClassGroupAttachment(message_id=message.id, filename=filename, content=content))
+    record_student_activity(db, user, "SHARE_FILE", "ClassroomPost", message.id,
+                            metadata={"file_name": filename, "file_size_bytes": len(content)})
+    await db.commit()
+    from backend.app.api.v1.chat_events import channel, publish
+    publish(channel("class", class_id), "message.new")
+    return group_message_data(message, user.full_name, user, filename)
+
+
+async def find_group_attachment(db, user, class_id, message_id):
+    if not await db.scalar(visible_classes(user).where(ClassSection.id == class_id)):
+        raise HTTPException(403, "This group chat is only available to class members.")
+    attachment = await db.scalar(select(ClassGroupAttachment)
+        .join(ClassroomPost, ClassroomPost.id == ClassGroupAttachment.message_id)
+        .where(ClassGroupAttachment.message_id == message_id, ClassroomPost.class_id == class_id, ClassroomPost.kind == "group_message"))
+    if attachment is None:
+        raise HTTPException(404, "Attachment not found.")
+    return attachment
+
+
+@router.get("/{class_id}/attachments/{message_id}")
+async def download_group_attachment(class_id: str, message_id: str,
+                                    db=Depends(get_db), user=Depends(members)):
+    attachment = await find_group_attachment(db, user, class_id, message_id)
+    return attachment_response(attachment)
+
+
+@router.get("/{class_id}/attachments/{message_id}/office")
+async def preview_group_attachment(class_id: str, message_id: str,
+                                   db=Depends(get_db), user=Depends(members)):
+    attachment = await find_group_attachment(db, user, class_id, message_id)
+    return await process_office(attachment)

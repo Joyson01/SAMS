@@ -46,3 +46,12 @@ class ClassmateAttachment(Base):
     message_id: Mapped[str] = mapped_column(GUID, ForeignKey("classmate_messages.id", ondelete="CASCADE"), primary_key=True)
     filename: Mapped[str] = mapped_column(String(255))
     content: Mapped[bytes] = mapped_column(LargeBinary)
+
+
+class ClassGroupAttachment(Base):
+    __tablename__ = "class_group_attachments"
+    message_id: Mapped[str] = mapped_column(
+        GUID, ForeignKey("classroom_posts.id", ondelete="CASCADE"), primary_key=True
+    )
+    filename: Mapped[str] = mapped_column(String(255))
+    content: Mapped[bytes] = mapped_column(LargeBinary)
