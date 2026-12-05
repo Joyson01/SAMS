@@ -1,9 +1,9 @@
-from sqlalchemy import case
+from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
-from sqlalchemy import and_, desc, func, or_, select
+from sqlalchemy import and_, case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import joinedload
 
 from backend.app.models.entities import (
     AttendanceRecord,
@@ -24,7 +24,6 @@ from backend.app.schemas.dashboard import (
     DashboardSummaryResponse,
     DashboardTrendItem,
 )
-from backend.app.services.report_service import ReportService
 
 
 def normalize_dt(ts: Any) -> datetime:
@@ -61,6 +60,31 @@ def format_time_ago(ts: Any) -> str:
 
 class DashboardService:
     """Service providing consolidated, aggregated real-time dashboard data."""
+
+    @staticmethod
+    async def _daily_attendance(db: AsyncSession, start: date, end: date):
+        day = AttendanceSession.scheduled_date
+        daily = defaultdict(lambda: {"present": 0, "late": 0, "absent": 0, "total": 0})
+        for session_day in await db.scalars(
+            select(day).where(day.between(start, end), AttendanceSession.status.in_(("ACTIVE", "PAUSED", "COMPLETED"))).distinct()
+        ):
+            daily[session_day]
+
+        category = {
+            "PRESENT": "present", "MANUAL_PRESENT": "present",
+            "LATE": "late", "ABSENT": "absent", "MANUAL_ABSENT": "absent",
+        }
+        for record_day, status, count in await db.execute(
+            select(day, AttendanceRecord.status, func.count())
+            .join(AttendanceRecord, AttendanceRecord.session_id == AttendanceSession.id)
+            .where(day.between(start, end))
+            .group_by(day, AttendanceRecord.status)
+        ):
+            counts = daily[record_day]
+            counts["total"] += count
+            if bucket := category.get(status.upper()):
+                counts[bucket] += count
+        return daily
 
     @classmethod
     async def get_dashboard_summary(cls, db: AsyncSession) -> DashboardSummaryResponse:
@@ -181,17 +205,16 @@ class DashboardService:
         # A day without marks needs the 30-day fallback. Its daily rows also
         # cover the chart, so one report serves both dashboard sections.
         trend_start = today - timedelta(days=13)
-        analytics = await ReportService.get_institution_analytics(
-            db, start_date=trend_start if total_records_today else None, end_date=today
-        )
+        trend_counts = await cls._daily_attendance(db, trend_start if total_records_today else today - timedelta(days=30), today)
 
         if total_records_today > 0:
             attendance_rate_pct = round(
                 ((present_today + late_today + excused_today) / total_records_today) * 100.0, 1
             )
         else:
-            # Fallback to institutional 30-day rate
-            attendance_rate_pct = analytics.overall_attendance_rate_pct
+            attended = sum(row["present"] + row["late"] for row in trend_counts.values())
+            total = sum(row["total"] for row in trend_counts.values())
+            attendance_rate_pct = round(attended / total * 100.0, 1) if total else 0.0
 
         summary = DashboardSummaryMetrics(
             total_students=total_students,
@@ -314,19 +337,18 @@ class DashboardService:
         # 5. ATTENDANCE TREND (PAST 14 DAYS)
         # ==========================================
         attendance_trend: List[DashboardTrendItem] = []
-        for tr in analytics.daily_trends:
-            d_obj = tr.record_date
-            if d_obj < trend_start:
+        for day, counts in sorted(trend_counts.items()):
+            if day < trend_start:
                 continue
-            day_name = d_obj.strftime("%a")  # e.g. Mon, Tue
+            attended = counts["present"] + counts["late"]
             attendance_trend.append(
                 DashboardTrendItem(
-                    record_date=d_obj,
-                    day_label=day_name,
-                    present_count=tr.present_count,
-                    absent_count=tr.absent_count,
-                    late_count=tr.late_count,
-                    attendance_pct=tr.attendance_pct,
+                    record_date=day,
+                    day_label=day.strftime("%a"),
+                    present_count=counts["present"],
+                    absent_count=counts["absent"],
+                    late_count=counts["late"],
+                    attendance_pct=round(attended / counts["total"] * 100.0, 1) if counts["total"] else 0.0,
                 )
             )
 
@@ -382,7 +404,7 @@ class DashboardService:
         # 7a. Recent Attendance Records
         recent_rec_q = (
             select(AttendanceRecord)
-            .options(selectinload(AttendanceRecord.student), selectinload(AttendanceRecord.session))
+            .options(joinedload(AttendanceRecord.student), joinedload(AttendanceRecord.session))
             .order_by(AttendanceRecord.last_seen.desc())
             .limit(6)
         )

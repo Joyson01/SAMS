@@ -21,6 +21,9 @@ async def test_bootstrap_creates_and_versions_complete_sqlite_schema(tmp_path):
                 assert {"subjects", "batches", "timetable_entries", "auth_sessions"} <= set(
                     schema.get_table_names()
                 )
+                assert "ix_attendance_record_last_seen" in {
+                    index["name"] for index in schema.get_indexes("attendance_records")
+                }
                 constraints = schema.get_unique_constraints("attendance_records")
                 assert ["session_id", "student_id"] in [c["column_names"] for c in constraints]
 

@@ -438,3 +438,38 @@ async def test_concurrent_confirm_has_one_record(tmp_path):
             == 2
         )
     await engine.dispose()
+
+
+async def test_session_list_matches_legacy_and_saved_batch_scope(test_db_session):
+    from backend.app.models.entities import Batch, ClassSection, TimetableEntry
+    from backend.app.services.attendance_service import AttendanceService
+
+    session, student = await seed(test_db_session)
+    section = ClassSection(name="A", department="CS")
+    test_db_session.add(section)
+    await test_db_session.flush()
+    batch = Batch(class_id=section.id, name="B1")
+    slot = TimetableEntry(class_id=section.id, batch="B1", label="Lab",
+                          day_of_week="Monday", start_time="09:00", end_time="10:00")
+    outsider = Student(student_code="P2", roll_number="P2", first_name="Other",
+                        last_name="Student", email="other@test.edu", department="CS", class_name="A")
+    test_db_session.add_all([batch, slot, outsider])
+    await test_db_session.flush()
+    session.class_id = section.id
+    session.timetable_entry_id = slot.id
+    student.batch_id = batch.id
+    test_db_session.add_all([
+        AttendanceRecord(session_id=session.id, student_id=student.id, status="PRESENT"),
+        AttendanceRecord(session_id=session.id, student_id=outsider.id, status="PRESENT"),
+    ])
+    await test_db_session.commit()
+
+    for initialized in (False, True):
+        if initialized:
+            session.photo_scope_initialized = True
+            session.photo_batch_id = batch.id
+            session.timetable_entry_id = None
+            await test_db_session.commit()
+        rows, _ = await AttendanceService.list_sessions(test_db_session)
+        detail = await AttendanceService.get_session_by_id(test_db_session, session.id)
+        assert rows[0].present_count == detail.present_count == 1

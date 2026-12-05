@@ -16,7 +16,7 @@ from backend.app.core.exceptions import (
 )
 from backend.app.core.logging import logger
 from backend.app.core.teacher_access import assigned_classes
-from backend.app.models.entities import AttendanceRecord, AttendanceSession, AuditLog, ClassSection, Student, Subject
+from backend.app.models.entities import AttendanceRecord, AttendanceSession, AuditLog, Batch, ClassSection, Student, Subject, TimetableEntry
 from backend.app.schemas.attendance import (
     AttendanceMarkPayload,
     AttendanceOverridePayload,
@@ -230,7 +230,9 @@ class AttendanceService:
             count_query = count_query.where(and_(*filters))
         total_count = (await db.execute(count_query)).scalar_one()
 
-        query = query.order_by(AttendanceSession.scheduled_date.desc(), AttendanceSession.start_time.desc())
+        query = query.order_by(
+            AttendanceSession.scheduled_date.desc(), AttendanceSession.start_time.desc(), AttendanceSession.id.desc()
+        )
         query = query.offset((page - 1) * page_size).limit(page_size)
 
         result = await db.execute(query)
@@ -241,28 +243,58 @@ class AttendanceService:
 
         session_ids = [s.id for s in sessions]
 
-        from backend.app.services.photo_attendance_service import (
-            eligible_photo_students,
-        )
+        from backend.app.services.photo_attendance_service import resolve_photo_batch
+
+        # Keep the loaded rows alive in the identity map while validating each
+        # scope. Older sessions can derive their scope from the timetable slot.
+        slot_ids = {
+            item.timetable_entry_id for item in sessions
+            if item.timetable_entry_id and not item.photo_scope_initialized
+        }
+        slots = []
+        if slot_ids:
+            slots = (await db.scalars(select(TimetableEntry).where(TimetableEntry.id.in_(slot_ids)))).all()
+        slot_class_ids = {
+            slot.class_id for slot in slots if not slot.batch_id and slot.batch and slot.batch.upper() != "ALL"
+        }
+        named_batches = []
+        if slot_class_ids:
+            named_batches = (await db.scalars(select(Batch).where(Batch.class_id.in_(slot_class_ids)))).all()
+        batch_ids = {item.photo_batch_id for item in sessions if item.photo_batch_id}
+        batch_ids.update(slot.batch_id for slot in slots if slot.batch_id)
+        batches = []
+        if batch_ids:
+            batches = (await db.scalars(select(Batch).where(Batch.id.in_(batch_ids)))).all()
+        class_ids = {item.class_id for item in sessions if item.class_id}
+        class_ids.update(slot.class_id for slot in slots)
+        class_ids.update(batch.class_id for batch in batches)
+        sections = {}
+        if class_ids:
+            sections = {
+                section.id: section for section in await db.scalars(
+                    select(ClassSection).where(ClassSection.id.in_(class_ids))
+                )
+            }
+        named_batch_ids = {(batch.class_id, batch.name): batch.id for batch in named_batches}
 
         scope_filters = []
         for session_item in sessions:
-            eligible_ids = [
-                st.id for st in await eligible_photo_students(db, session_item)
-            ]
-            scope_filters.append(
-                and_(
-                    AttendanceRecord.session_id == session_item.id,
-                    AttendanceRecord.student_id.in_(eligible_ids),
-                )
+            batch_id = await resolve_photo_batch(db, session_item, named_batch_ids, sections)
+            scope = and_(
+                AttendanceRecord.session_id == session_item.id,
+                Student.class_name == session_item.class_name,
             )
+            if batch_id:
+                scope = and_(scope, Student.batch_id == batch_id)
+            scope_filters.append(scope)
         stats_q = (
             select(
                 AttendanceRecord.session_id,
                 AttendanceRecord.status,
                 func.count(AttendanceRecord.id).label("cnt"),
             )
-            .where(or_(*scope_filters))
+            .join(Student, Student.id == AttendanceRecord.student_id)
+            .where(Student.status == "ACTIVE", or_(*scope_filters))
             .group_by(AttendanceRecord.session_id, AttendanceRecord.status)
         )
         stats_res = await db.execute(stats_q)

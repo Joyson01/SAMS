@@ -106,6 +106,10 @@ class Student(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
 
+    __table_args__ = (
+        Index("ix_student_class_status_batch", "class_name", "status", "batch_id"),
+    )
+
     # Relationships
     face_profiles = relationship("FaceProfile", back_populates="student", cascade="all, delete-orphan")
     attendance_records = relationship("AttendanceRecord", back_populates="student", cascade="all, delete-orphan")
@@ -287,6 +291,7 @@ class AttendanceSession(Base):
 
     __table_args__ = (
         Index('ix_session_class_date_status', 'class_name', 'scheduled_date', 'status'),
+        Index("ix_attendance_session_schedule_order", "scheduled_date", "start_time", "id"),
     )
 
     # Relationships
@@ -317,6 +322,7 @@ class AttendanceRecord(Base):
 
     __table_args__ = (
         UniqueConstraint("session_id", "student_id", name="uq_session_student_attendance"),
+        Index("ix_attendance_record_last_seen", "last_seen"),
     )
 
     # Relationships

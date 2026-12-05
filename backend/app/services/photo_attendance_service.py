@@ -16,7 +16,7 @@ from sqlalchemy import select
 from ai_engine.recognition.photo_matcher import assign_faces, classify_scores
 from backend.app.core.config import settings
 from backend.app.core.security import _create_token, decode_access_token
-from backend.app.models.entities import AttendanceSession, FaceProfile, Student
+from backend.app.models.entities import AttendanceSession, Batch, ClassSection, FaceProfile, Student, TimetableEntry
 
 _detector = None
 _engine_lock = Lock()
@@ -31,12 +31,15 @@ async def active_session(db, session_id):
     return session
 
 
-async def eligible_photo_students(db, session):
-    from backend.app.models.entities import Batch, ClassSection, TimetableEntry
+async def resolve_photo_batch(db, session, named_batches=None, sections=None):
+    async def section_for(class_id):
+        if sections is not None:
+            return sections.get(class_id)
+        return await db.get(ClassSection, class_id)
 
     class_name = session.class_name
     if session.class_id:
-        cls = await db.get(ClassSection, session.class_id)
+        cls = await section_for(session.class_id)
         if cls is None or cls.name != class_name:
             raise HTTPException(400, "Session class configuration is inconsistent")
     batch_id = session.photo_batch_id
@@ -44,26 +47,33 @@ async def eligible_photo_students(db, session):
         slot = await db.get(TimetableEntry, session.timetable_entry_id)
         if slot is None:
             raise HTTPException(400, "Session timetable entry is unavailable")
-        slot_class = await db.get(ClassSection, slot.class_id)
+        slot_class = await section_for(slot.class_id)
         if slot_class is None or slot_class.name != class_name:
             raise HTTPException(400, "Timetable belongs to another class")
         batch_id = slot.batch_id
         if not batch_id and slot.batch and slot.batch.upper() != "ALL":
-            batch_id = await db.scalar(
-                select(Batch.id).where(
-                    Batch.class_id == slot.class_id, Batch.name == slot.batch
+            if named_batches is None:
+                batch_id = await db.scalar(
+                    select(Batch.id).where(Batch.class_id == slot.class_id, Batch.name == slot.batch)
                 )
-            )
+            else:
+                batch_id = named_batches.get((slot.class_id, slot.batch))
             if not batch_id:
                 raise HTTPException(400, "Assign the timetable lab batch first")
-    query = select(Student).where(
-        Student.class_name == class_name, Student.status == "ACTIVE"
-    )
     if batch_id:
         batch = await db.get(Batch, batch_id)
-        cls = await db.get(ClassSection, batch.class_id) if batch else None
+        cls = await section_for(batch.class_id) if batch else None
         if cls is None or cls.name != class_name:
             raise HTTPException(400, "Session lab batch is unavailable or inconsistent")
+    return batch_id
+
+
+async def eligible_photo_students(db, session):
+    batch_id = await resolve_photo_batch(db, session)
+    query = select(Student).where(
+        Student.class_name == session.class_name, Student.status == "ACTIVE"
+    )
+    if batch_id:
         query = query.where(Student.batch_id == batch_id)
     return list((await db.scalars(query.order_by(Student.roll_number))).all())
 
