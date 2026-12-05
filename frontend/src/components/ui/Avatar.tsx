@@ -32,6 +32,8 @@ export const Avatar: React.FC<AvatarProps> = ({
     return (
       <img
         src={src}
+        loading="lazy"
+        decoding="async"
         onError={() => setImageFailed(true)}
         alt={name}
         className={`rounded-full object-cover border border-slate-200 shrink-0 ${sizeClasses} ${className}`}

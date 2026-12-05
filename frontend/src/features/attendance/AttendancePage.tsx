@@ -1,6 +1,7 @@
 import { localDate } from '../../utils/formatDate';
 import { useDialogFeedback } from '../../components/common/useDialogFeedback';
-import { PhotoAttendancePanel } from '../../components/PhotoAttendancePanel';
+import { useVirtualizer } from '@tanstack/react-virtual';
+import { useDebouncedValue } from '../../utils/useDebouncedValue';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   Calendar,
@@ -60,6 +61,9 @@ const formatDisplayTime = (timeStr?: string): string => {
   const displayHour = hour % 12 === 0 ? 12 : hour % 12;
   return `${String(displayHour).padStart(2, '0')}:${minute} ${ampm}`;
 };
+
+const PhotoAttendancePanel = React.lazy(() => import('../../components/PhotoAttendancePanel')
+  .then(module => ({ default: module.PhotoAttendancePanel })));
 
 export const AttendancePage: React.FC = () => {
   const { confirmAction, notify, feedback } = useDialogFeedback();
@@ -164,32 +168,30 @@ export const AttendancePage: React.FC = () => {
     }
   }, [filterClass, filterSubject, filterStatus, filterDateRange]);
 
-  const loadReferenceData = async () => {
-    try {
-      const [subjList, clsList] = await Promise.all([
-        fetchSubjects(undefined, undefined, 'ACTIVE'),
-        fetchClasses(undefined, undefined, 'ACTIVE'),
-      ]);
-      setAvailableSubjects(subjList);
-      setAvailableClasses(clsList);
-
-      if (clsList.length > 0 && !selectedClassId) {
-        setSelectedClassId(clsList[0].id);
-        setCreateForm((prev) => ({
-          ...prev,
-          class_name: clsList[0].name,
-          class_id: clsList[0].id,
-        }));
-      }
-    } catch (err) {
-      console.error('Failed to load reference data:', err);
-    }
-  };
+  useEffect(() => { void loadSessions(); }, [loadSessions]);
 
   useEffect(() => {
-    loadSessions();
-    loadReferenceData();
-  }, [loadSessions]);
+    let current = true;
+    Promise.all([
+      fetchSubjects(undefined, undefined, 'ACTIVE'),
+      fetchClasses(undefined, undefined, 'ACTIVE'),
+    ]).then(([subjects, classes]) => {
+      if (!current) return;
+      setAvailableSubjects(subjects);
+      setAvailableClasses(classes);
+
+      const first = classes[0];
+      if (first) {
+        setSelectedClassId(previous => previous || first.id);
+        setCreateForm(previous => previous.class_id ? previous : {
+          ...previous, class_name: first.name, class_id: first.id,
+        });
+      }
+    }).catch(error => {
+      if (current) console.error('Failed to load reference data:', error);
+    });
+    return () => { current = false; };
+  }, []);
 
   // Load Timetable Slots for Create Session Modal
   useEffect(() => {
@@ -361,16 +363,34 @@ export const AttendancePage: React.FC = () => {
     }
   };
 
+  const settledRecordSearch = useDebouncedValue(recordSearch);
+  const rosterScroll = useRef<HTMLDivElement>(null);
   const sessionRoster = roster?.session_id === selectedSessionId ? roster : null;
   const filteredRecords = useMemo(() => {
-    const search = recordSearch.trim().toLowerCase();
+    const search = settledRecordSearch.trim().toLowerCase();
     return (sessionRoster?.roster ?? []).filter(student => {
       const matchesSearch = [student.student_name, student.roll_number, student.student_code]
         .some(value => value?.toLowerCase().includes(search));
       const status = student.attendance_status.replace('MANUAL_', '');
       return matchesSearch && (!recordFilterStatus || status === recordFilterStatus);
     });
-  }, [sessionRoster, recordSearch, recordFilterStatus]);
+  }, [sessionRoster, settledRecordSearch, recordFilterStatus]);
+
+  const windowRoster = filteredRecords.length > 24;
+  const rosterRows = useVirtualizer({
+    count: filteredRecords.length,
+    getScrollElement: () => rosterScroll.current,
+    getItemKey: index => filteredRecords[index].student_id,
+    estimateSize: () => 56,
+    overscan: 6,
+    enabled: windowRoster,
+  });
+  const mountedRows = rosterRows.getVirtualItems();
+  const rowsBefore = mountedRows[0]?.start ?? 0;
+  const rowsAfter = rosterRows.getTotalSize() - (mountedRows.at(-1)?.end ?? 0);
+  useEffect(() => { rosterScroll.current?.scrollTo({ top: 0 }); },
+    [selectedSessionId, settledRecordSearch, recordFilterStatus]);
+
 
   const absentCount = sessionRoster?.roster.filter(student =>
     ['ABSENT', 'MANUAL_ABSENT'].includes(student.attendance_status)
@@ -668,6 +688,7 @@ export const AttendancePage: React.FC = () => {
                   <Button aria-pressed={sessionMode === 'manual'} variant={sessionMode === 'manual' ? 'primary' : 'secondary'} onClick={() => setSessionMode('manual')}>Manual roster</Button>
                 </div>
                 <div hidden={sessionMode !== 'photo'}>
+                  <React.Suspense fallback={<p role="status">Loading photo attendance…</p>}>
                   <PhotoAttendancePanel
                     key={selectedSession.id}
                     sessionId={selectedSession.id}
@@ -680,6 +701,7 @@ export const AttendancePage: React.FC = () => {
                       requestAnimationFrame(() => rosterHeading.current?.focus());
                     }}
                   />
+                  </React.Suspense>
                 </div>
               </>
             )}
@@ -755,8 +777,9 @@ export const AttendancePage: React.FC = () => {
                     No students match this filter.
                   </div>
                 ) : (
-                  <div className="border border-border rounded-lg overflow-hidden max-h-[380px] overflow-y-auto">
-                    <table className="w-full text-left text-xs">
+                  <div ref={rosterScroll} tabIndex={0} aria-label="Class roster records"
+                    className="border border-border rounded-lg overflow-hidden max-h-[380px] overflow-y-auto [overflow-anchor:none]">
+                    <table className="w-full text-left text-xs" aria-rowcount={filteredRecords.length + 1}>
                       <thead className="bg-surface-muted border-b border-border text-text-muted text-xs font-semibold sticky top-0">
                         <tr>
                           <th className="px-3 py-2">Student</th>
@@ -765,8 +788,11 @@ export const AttendancePage: React.FC = () => {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-border">
-                        {filteredRecords.map((r) => (
-                          <tr key={r.student_id} className="hover:bg-surface-muted">
+                        {windowRoster && rowsBefore > 0 && <tr aria-hidden="true"><td colSpan={3} style={{ height: rowsBefore }} /></tr>}
+                        {(windowRoster ? mountedRows.map(row => row.index) : filteredRecords.map((_, index) => index)).map(index => {
+                          const r = filteredRecords[index];
+                          return <tr key={r.student_id} data-index={index} aria-rowindex={index + 2}
+                            ref={windowRoster ? rosterRows.measureElement : undefined} className="hover:bg-surface-muted">
                             <td className="px-3 py-2">
                               <div className="font-semibold text-text">{r.student_name}</div>
                               <div className="text-xs text-text-muted font-mono">
@@ -796,8 +822,9 @@ export const AttendancePage: React.FC = () => {
                                 </button>
                               )}
                             </td>
-                          </tr>
-                        ))}
+                          </tr>;
+                        })}
+                        {windowRoster && rowsAfter > 0 && <tr aria-hidden="true"><td colSpan={3} style={{ height: rowsAfter }} /></tr>}
                       </tbody>
                     </table>
                   </div>

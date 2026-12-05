@@ -199,12 +199,13 @@ function PdfPreview({ file }: { file: Blob }) {
   </div>;
 }
 
-export default function ChatAttachment({ filename, path, details, onDownload, onEdit }: {
+export default function ChatAttachment({ filename, path, details, onDownload, onEdit, onPreviewChange }: {
   filename: string;
   path: string;
   details: string;
   onDownload: () => void;
   onEdit?: (fields: OfficeField[]) => void;
+  onPreviewChange?: (opened: boolean) => void;
 }) {
   const extension = filename.split('.').pop()?.toLowerCase() ?? '';
   const imageType = imageTypes.get(extension);
@@ -260,21 +261,27 @@ export default function ChatAttachment({ filename, path, details, onDownload, on
     return () => controller.abort();
   }, [officeType, opened, path, pdf]);
 
+  function open() {
+    setOpened(true);
+    onPreviewChange?.(true);
+  }
+
   function close() {
     setOpened(false);
+    onPreviewChange?.(false);
     setPreview(undefined);
     setError('');
   }
 
   return <div ref={card} className="chat-attachment">
-    {imageType && <button type="button" className="chat-thumbnail" onClick={() => setOpened(true)} aria-label={`Preview ${filename}`}>
+    {imageType && <button type="button" className="chat-thumbnail" onClick={open} aria-label={`Preview ${filename}`}>
       {imageUrl && !imageFailed
         ? <img src={imageUrl} alt="" onError={() => setImageFailed(true)} />
         : <ImageIcon size={24} aria-hidden="true" />}
     </button>}
     <div className="chat-file-row">
       {(officeType || pdf) ? <button type="button" className="chat-file-open"
-        aria-label={`Preview ${filename}`} onClick={() => setOpened(true)}>
+        aria-label={`Preview ${filename}`} onClick={open}>
         <span aria-hidden="true" className={`chat-file-icon ${pdf ? 'chat-file-icon-pdf' : ''}`}><FileText size={19} /></span>
         <span className="min-w-0">
           <span className="block break-words font-medium">{filename}</span>
