@@ -18,6 +18,8 @@ class StructuredJsonFormatter(logging.Formatter):
             "module": record.module,
             "line": record.lineno,
         }
+        if request := getattr(record, "sams_request", None):
+            log_obj["request"] = request
         if record.exc_info:
             log_obj["exception"] = self.formatException(record.exc_info)
         return json.dumps(log_obj)

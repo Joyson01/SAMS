@@ -12,7 +12,7 @@ _ROOT = Path(__file__).resolve().parent.parent.parent
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
-from fastapi import Depends, FastAPI, HTTPException, Request, status
+from fastapi import Depends, FastAPI, HTTPException, Request, Response, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
@@ -133,14 +133,24 @@ async def request_logging_middleware(request: Request, call_next):
 
         # Skip noisy high-frequency frame polling logs
         if not request.url.path.endswith("/frame") and not request.url.path.endswith("/preview"):
+            route = getattr(request.scope.get("route"), "path", "unmatched")
             logger.info(
-                f"[{req_id}] {request.method} {request.url.path} -> {response.status_code} ({elapsed_ms}ms)"
+                "[%s] %s %s -> %s (%sms)", req_id, request.method, route, response.status_code, elapsed_ms,
+                extra={"sams_request": {
+                    "id": req_id, "method": request.method, "route": route,
+                    "status": response.status_code, "duration_ms": elapsed_ms,
+                }},
             )
         return response
-    except Exception as exc:
+    except Exception:
         elapsed_ms = round((time.perf_counter() - start_time) * 1000, 2)
-        logger.error(
-            f"[{req_id}] Unhandled error on {request.method} {request.url.path} ({elapsed_ms}ms): {exc}\n{traceback.format_exc()}"
+        route = getattr(request.scope.get("route"), "path", "unmatched")
+        logger.exception(
+            "[%s] Unhandled error on %s %s (%sms)", req_id, request.method, route, elapsed_ms,
+            extra={"sams_request": {
+                "id": req_id, "method": request.method, "route": route,
+                "status": status.HTTP_500_INTERNAL_SERVER_ERROR, "duration_ms": elapsed_ms,
+            }},
         )
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -333,10 +343,10 @@ async def redirect_openapi():
 
 
 @app.get("/health", tags=["Root"])
-async def root_health():
+async def root_health(response: Response):
     """Top-level health check endpoint redirecting to v1 health logic."""
     from backend.app.api.v1.health import get_health_status
-    return await get_health_status()
+    return await get_health_status(response)
 
 
 # Production Single Page Application (SPA) Client-Side Route Fallback

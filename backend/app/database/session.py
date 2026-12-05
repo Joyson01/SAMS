@@ -107,7 +107,7 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
             await session.close()
 
 
-async def check_database_connection() -> Tuple[bool, str, float]:
+async def check_database_connection(*, allow_fallback: bool = True) -> Tuple[bool, str, float]:
     """Tests database connectivity by executing a quick query.
 
     Returns:
@@ -126,7 +126,10 @@ async def check_database_connection() -> Tuple[bool, str, float]:
         logger.warning(f"Primary database connection check failed: {exc}")
 
         # If PostgreSQL fails and fallback is enabled, attempt SQLite
-        if settings.ENVIRONMENT != "production" and settings.DATABASE_FALLBACK_SQLITE and _active_db_type == "postgresql":
+        if (
+            allow_fallback and settings.ENVIRONMENT != "production"
+            and settings.DATABASE_FALLBACK_SQLITE and _active_db_type == "postgresql"
+        ):
             try:
                 logger.info("Attempting fallback to local SQLite.")
                 fallback_engine = create_async_engine(

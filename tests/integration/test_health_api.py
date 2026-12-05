@@ -46,14 +46,18 @@ async def test_api_v1_ping_endpoint(client):
 async def test_health_returns_public_database_failure_message(client, monkeypatch):
     from backend.app.api.v1 import health
 
-    async def unavailable():
+    async def unavailable(*, allow_fallback):
+        assert not allow_fallback
         return False, "internal-driver-diagnostic", 2.0
 
     monkeypatch.setattr(health, "check_database_connection", unavailable)
-    response = await client.get("/api/v1/health")
-    database = response.json()["database"]
-    assert database["status"] == "disconnected"
-    assert database["error"] == "Database connection unavailable."
+    for path in ("/health", "/api/v1/health"):
+        response = await client.get(path)
+        assert response.status_code == 503
+        assert response.headers["Cache-Control"] == "no-store"
+        database = response.json()["database"]
+        assert database["status"] == "disconnected"
+        assert database["error"] == "Database connection unavailable."
 
 @pytest.mark.asyncio
 async def test_production_html_response_headers(client, monkeypatch):

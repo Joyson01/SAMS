@@ -1,9 +1,10 @@
+import asyncio
 import platform
+import time
 import sys
 from datetime import datetime, timezone
-from typing import Any, Dict
-from fastapi import APIRouter, Depends, status
-from fastapi.responses import JSONResponse
+from typing import Dict
+from fastapi import APIRouter, Response, status
 
 from backend.app.core.config import settings
 from backend.app.database.session import check_database_connection
@@ -15,11 +16,22 @@ router = APIRouter(tags=["Health & System"])
 @router.get(
     "/health",
     response_model=ServiceHealthResponse,
+    responses={503: {"model": ServiceHealthResponse, "description": "Database unavailable"}},
     summary="System and Database Health Check",
     description="Returns current system status, environment configuration, and database connection latency.",
 )
-async def get_health_status() -> ServiceHealthResponse:
-    db_connected, db_info, latency_ms = await check_database_connection()
+async def get_health_status(response: Response) -> ServiceHealthResponse:
+    response.headers["Cache-Control"] = "no-store"
+    started = time.perf_counter()
+    try:
+        db_connected, db_info, latency_ms = await asyncio.wait_for(
+            check_database_connection(allow_fallback=False), timeout=2.0,
+        )
+    except asyncio.TimeoutError:
+        db_connected, db_info = False, "unknown"
+        latency_ms = round((time.perf_counter() - started) * 1000.0, 2)
+    if not db_connected:
+        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
 
     db_health = DatabaseHealth(
         status="connected" if db_connected else "disconnected",
