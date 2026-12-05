@@ -123,15 +123,15 @@
 
 .dark {
   color-scheme: dark;
-  --background: 18 19 23;
-  --surface: 27 29 35;
-  --chrome: 26 28 34;
-  --surface-muted: 36 39 47;
-  --surface-strong: 49 53 64;
-  --border: 57 62 74;
-  --control-border: 124 133 150;
-  --text: 242 244 250;
-  --text-muted: 172 182 200;
+  --background: 0 0 0;
+  --surface: 20 20 20;
+  --chrome: 14 14 14;
+  --surface-muted: 31 31 31;
+  --surface-strong: 43 43 43;
+  --border: 55 55 55;
+  --control-border: 130 130 130;
+  --text: 245 245 245;
+  --text-muted: 179 179 179;
   --primary: 143 190 255;
   --primary-foreground: 13 28 51;
   --primary-soft: 37 56 88;
@@ -149,7 +149,7 @@
   --info-soft: 33 50 59;
   --info-border: 68 105 119;
   --chat-panel: 24 24 24;
-  --chat-canvas: 20 20 20;
+  --chat-canvas: var(--background);
   --chat-sent: 32 69 51;
   --chat-line: 56 60 58;
 }

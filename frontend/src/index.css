@@ -35,6 +35,7 @@
 .auth-screen {
  background-image: radial-gradient(ellipse at 12% 20%, rgb(var(--primary-soft) / .7), transparent 55%);
 }
+.dark .auth-screen { background-image: none; }
 .auth-toolbar { background: rgb(var(--chrome)); }
 .auth-card { box-shadow: var(--shadow-card); }
 .auth-display {
