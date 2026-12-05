@@ -112,7 +112,7 @@ const imageTypes = new Map([
   ['jpg', 'image/jpeg'], ['jpeg', 'image/jpeg'], ['png', 'image/png'],
   ['webp', 'image/webp'], ['gif', 'image/gif'], ['avif', 'image/avif'],
 ]);
-const officeTypes = new Map([['docx', 'Word'], ['xlsx', 'Excel'], ['pptx', 'PowerPoint']]);
+const officeTypes = new Map([['txt', 'Text'], ['md', 'Markdown'], ['docx', 'Word'], ['xlsx', 'Excel'], ['pptx', 'PowerPoint']]);
 
 function PdfPreview({ file }: { file: Blob }) {
   const [document, setDocument] = useState<PDFDocumentProxy>();
@@ -295,7 +295,7 @@ export default function ChatAttachment({ filename, path, details, onDownload, on
         {Array.isArray(preview) && (word ? <>
           <p className="file-viewer-note">Text preview · Download to see the full page layout</p>
           <WordPreview fields={preview} />
-        </> : extension === 'xlsx' && preview.some(field => field.excel) ? <>
+        </> : extension === 'txt' || extension === 'md' ? <pre className="file-word-page whitespace-pre-wrap break-words">{preview[0]?.value}</pre> : extension === 'xlsx'  && preview.some(field => field.excel) ? <>
           <p className="file-viewer-note">Up to 500 cells · Formulas and other unsupported cell types are read-only</p>
           <ExcelPreview fields={preview} />
         </> : <div className="file-word-page">

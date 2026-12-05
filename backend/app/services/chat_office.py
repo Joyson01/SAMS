@@ -122,6 +122,18 @@ def edit_excel_cell(cell, value):
 
 def office_fields(filename, content, edits=None):
     extension = PurePath(filename).suffix.lower()
+    if extension in {".txt", ".md"}:
+        try:
+            text = content.decode("utf-8-sig")
+        except UnicodeDecodeError as error:
+            raise OfficeEditError("Save this note as UTF-8 before editing.") from error
+        if len(text) > 10000 or "\x00" in text:
+            raise OfficeEditError("Preview supports UTF-8 notes up to 10,000 characters.")
+        if edits is None:
+            return [{"label": "Note", "value": text}]
+        if set(edits) != {0} or not edits[0].strip():
+            raise OfficeEditError("Enter some text before sharing a note.")
+        return edits[0].encode("utf-8")
     if extension not in OFFICE_TYPES:
         raise OfficeEditError("Choose a Word, Excel, or PowerPoint file.")
     source = BytesIO(content)
