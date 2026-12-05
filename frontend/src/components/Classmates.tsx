@@ -109,24 +109,47 @@ function Chat({ title, conversation, peer, close, favorite, toggleFavorite }: { 
     }
   }
 
-  async function attach(file: File) {
-    if (file.size === 0 || file.size > 10 * 1024 * 1024) {
-      setActionError('Choose a nonempty file up to 10 MB.');
-      return;
-    }
-    setSending(true);
+  const [upload, setUpload] = useState('');
+  const uploadController = useRef<AbortController>();
+  const [retryFiles, setRetryFiles] = useState<File[]>([]);
+  useEffect(() => () => uploadController.current?.abort(), []);
+
+  async function attach(files: File[]) {
+    const controller = new AbortController();
+    uploadController.current = controller;
+    setRetryFiles([]);
     setActionError('');
-    const form = new FormData();
-    form.append('file', file);
-    try {
-      await apiClient.post(conversation + '/attachments', form);
-      followLatest.current = true;
-      refresh(value => value + 1);
-    } catch (reason) {
-      setActionError(formatApiErrorMessage(reason, 'Could not send the file.'));
-    } finally {
-      setSending(false);
+    setSending(true);
+    const failed: File[] = [];
+    for (const [index, file] of files.entries()) {
+      if (controller.signal.aborted) break;
+      const label = (index + 1) + '/' + files.length + ' · ' + file.name;
+      setUpload(label);
+      if (!file.size || file.size > 10 * 1024 * 1024) {
+        setActionError('Skipped empty files or files larger than 10 MB.');
+        continue;
+      }
+      const form = new FormData();
+      form.append('file', file);
+      try {
+        await apiClient.post(conversation + '/attachments', form, {
+          signal: controller.signal,
+          onUploadProgress: event => {
+            if (event.total) setUpload(label + ' · ' + Math.round(event.loaded * 100 / event.total) + '%');
+          },
+        });
+        followLatest.current = true;
+        refresh(value => value + 1);
+      } catch (reason) {
+        if (!controller.signal.aborted) {
+          failed.push(file);
+          setActionError(formatApiErrorMessage(reason, 'Could not upload the file.'));
+        }
+      }
     }
+    setRetryFiles(failed);
+    setUpload('');
+    setSending(false);
   }
 
   async function download(message: Message) {
@@ -231,10 +254,10 @@ function Chat({ title, conversation, peer, close, favorite, toggleFavorite }: { 
     <form onSubmit={send} className="whatscat-composer border-t border-border bg-surface p-2 sm:px-4 sm:py-3">
       {actionError && <p role="alert" className="mb-2 text-sm text-danger">{actionError}</p>}
       <div className="flex items-end gap-2">
-        {!group && <><input ref={attachmentInput} hidden type="file" onChange={event => {
-          const file = event.currentTarget.files?.[0];
+        {!group && <><input ref={attachmentInput} hidden multiple type="file" onChange={event => {
+          const files = Array.from(event.currentTarget.files ?? []);
           event.currentTarget.value = '';
-          if (file) void attach(file);
+          if (files.length) void attach(files);
         }} />
         <Button type="button" variant="secondary" className="min-h-11 !w-11 shrink-0 !px-0" aria-label="Attach notes or a file up to 10 MB"
           title="Attach notes or a file up to 10 MB" disabled={sending} onClick={() => attachmentInput.current?.click()}><Paperclip size={18} /></Button></>}
@@ -250,7 +273,10 @@ function Chat({ title, conversation, peer, close, favorite, toggleFavorite }: { 
         </label>
         <Button type="submit" className="min-h-11 !w-11 shrink-0 !rounded-full !px-0" aria-label="Send message" disabled={sending || !draft.trim()}><Send size={18} /></Button>
       </div>
-      {sending && <p role="status" className="mt-2 text-sm text-text-muted">Sending…</p>}
+      {upload && <div className="flex items-center gap-2 text-sm"><span role="status" className="min-w-0 flex-1 truncate">{upload}</span>
+        <Button type="button" variant="ghost" onClick={() => uploadController.current?.abort()}>Cancel</Button></div>}
+      {!!retryFiles.length && <Button type="button" variant="secondary" disabled={sending} onClick={() => void attach(retryFiles)}>Retry failed uploads</Button>}
+      {sending && !upload && <p role="status" className="mt-2 text-sm text-text-muted">Sending…</p>}
       <p className="mt-2 text-xs text-text-muted">Administrators can review messages.</p>
     </form>
     {editor && <Modal isOpen title={/\.docx$/i.test(editor.message.filename ?? '') ? "Edit Word file" : /\.xlsx$/i.test(editor.message.filename ?? '') ? "Edit Excel workbook" : "Edit an Office copy"} subtitle={editor.message.filename}
