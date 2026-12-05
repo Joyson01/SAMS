@@ -1,8 +1,38 @@
+from alembic.config import Config
+from alembic.script import ScriptDirectory
 import pytest
 from sqlalchemy import inspect, text
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from scripts.bootstrap_database import BASELINE_REVISION, BootstrapError, bootstrap_database
+from scripts.check_migration_roundtrip import ROOT, alembic
+
+
+@pytest.mark.asyncio
+async def test_alembic_replays_from_empty_sqlite_without_stamping(tmp_path):
+    database_url = f"sqlite+aiosqlite:///{tmp_path / 'replay.db'}"
+    scripts = ScriptDirectory.from_config(Config(str(ROOT / "backend/alembic.ini")))
+    head = scripts.get_current_head()
+    assert scripts.get_revision("20261205_group_files").down_revision == "20261205_chat_groups"
+
+    alembic(database_url, "upgrade", "f59139c4500e")
+    engine = create_async_engine(database_url)
+    try:
+        async with engine.begin() as connection:
+            await connection.execute(text(
+                "INSERT INTO cameras (id, name, location) VALUES ('qa-camera', 'Synthetic camera', 'QA lab')"
+            ))
+
+        alembic(database_url, "upgrade", "head")
+        alembic(database_url, "downgrade", "-1")
+        alembic(database_url, "upgrade", "head")
+        alembic(database_url, "check")
+
+        async with engine.connect() as connection:
+            assert await connection.scalar(text("SELECT version_num FROM alembic_version")) == head
+            assert await connection.scalar(text("SELECT status FROM cameras WHERE id = 'qa-camera'")) == "OFFLINE"
+    finally:
+        await engine.dispose()
 
 
 @pytest.mark.asyncio
