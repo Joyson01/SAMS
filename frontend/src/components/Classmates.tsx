@@ -1,6 +1,6 @@
 import { StudentAvatar } from './ui/StudentAvatar';
 import { FormEvent, Fragment, useEffect, useRef, useState } from 'react';
-import { apiClient } from '../services/api';
+import { apiClient, getAccessToken } from '../services/api';
 import { formatApiErrorMessage } from '../utils/apiError';
 import { ArrowLeft, BookOpen, ClipboardList, FileText, MessageCircle, Paperclip, Search, Send, Star, Users, X } from 'lucide-react';
 import ClassroomBoard from './ClassroomBoard';
@@ -37,6 +37,37 @@ function Chat({ title, conversation, peer, close, favorite, toggleFavorite }: { 
   const [officeError, setOfficeError] = useState('');
   const [revision, refresh] = useState(0);
   const path = conversation + '/messages';
+
+  useEffect(() => {
+    let stopped = false;
+    let retry = 1000;
+    let timer: number;
+    let socket: WebSocket | undefined;
+    function connect() {
+      const token = getAccessToken();
+      if (!token || stopped) return;
+      const base = new URL(apiClient.defaults.baseURL || '/api/v1', location.origin);
+      base.protocol = base.protocol === 'https:' ? 'wss:' : 'ws:';
+      base.pathname += '/whatscat/live/' + (group ? 'class' : 'private') + '/' + conversation.split('/').pop();
+      const connection = new WebSocket(base);
+      socket = connection;
+      connection.onopen = () => connection.send(token);
+      connection.onmessage = event => {
+        if (stopped) return;
+        const { type } = JSON.parse(event.data);
+        if (type === 'ready') retry = 1000;
+        if (type === 'message.new' || type === 'ready') refresh(value => value + 1);
+      };
+      connection.onclose = () => {
+        if (!stopped) {
+          timer = window.setTimeout(connect, retry);
+          retry = Math.min(30000, retry * 2);
+        }
+      };
+    }
+    connect();
+    return () => { stopped = true; window.clearTimeout(timer); socket?.close(); };
+  }, [conversation, group]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -209,6 +240,12 @@ function Chat({ title, conversation, peer, close, favorite, toggleFavorite }: { 
           title="Attach notes or a file up to 10 MB" disabled={sending} onClick={() => attachmentInput.current?.click()}><Paperclip size={18} /></Button></>}
         <label className="min-w-0 flex-1"><span className="sr-only">Message</span>
           <textarea rows={1} className="block min-h-11 w-full resize-none rounded-xl border border-border bg-surface-muted px-3 py-2.5 text-base sm:text-sm"
+            onKeyDown={event => {
+              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                event.currentTarget.form?.requestSubmit();
+              }
+            }}
             placeholder="Write a message" maxLength={2000} value={draft} disabled={sending} onChange={event => setDraft(event.target.value)} />
         </label>
         <Button type="submit" className="min-h-11 !w-11 shrink-0 !rounded-full !px-0" aria-label="Send message" disabled={sending || !draft.trim()}><Send size={18} /></Button>

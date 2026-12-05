@@ -101,6 +101,9 @@ async def send_message(peer_id: str, payload: MessageInput, db: AsyncSession = D
     await db.flush()
     record_student_activity(db, user, "SEND_MESSAGE", "ClassmateMessage", message.id,
                             metadata=private_chat_metadata(peer))
+    from backend.app.api.v1.chat_events import channel, publish
+    await db.commit()
+    publish(channel("private", own, peer.id), "message.new")
     return message_data(message, own)
 
 
@@ -139,6 +142,9 @@ async def send_attachment(peer_id: str, file: UploadFile = File(...), db: AsyncS
     await db.flush()
     record_student_activity(db, user, "SHARE_FILE", "ClassmateMessage", message.id,
                             metadata={**private_chat_metadata(peer), "file_name": filename, "file_size_bytes": len(content)})
+    from backend.app.api.v1.chat_events import channel, publish
+    await db.commit()
+    publish(channel("private", own, peer.id), "message.new")
     return message_data(message, own, filename)
 
 
@@ -209,4 +215,7 @@ async def share_office_edit(peer_id: str, message_id: str, payload: OfficeEdits,
     db.add(ClassmateAttachment(message_id=message.id, filename=name, content=content))
     record_student_activity(db, user, "SHARE_FILE", "ClassmateMessage", message.id,
                             metadata={**private_chat_metadata(peer), "file_name": name, "file_size_bytes": len(content)})
+    from backend.app.api.v1.chat_events import channel, publish
+    await db.commit()
+    publish(channel("private", own, peer.id), "message.new")
     return message_data(message, own, name)
