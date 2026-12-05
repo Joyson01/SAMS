@@ -63,7 +63,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
         label = 'Unknown';
       } else {
         variant = 'gray';
-        label = 'Not Marked';
+        label = 'Not marked';
       }
       break;
 
@@ -76,7 +76,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
         label = 'Connecting';
       } else if (norm === 'NO_FRAME' || norm === 'WARNING') {
         variant = 'amber';
-        label = 'No Frame';
+        label = 'No frame';
       } else {
         variant = 'red';
         label = 'Offline';

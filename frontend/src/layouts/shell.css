@@ -1,85 +1,80 @@
 .shell-sidebar {
-  width: 244px;
+  width: var(--shell-sidebar);
   height: 100vh;
   height: 100dvh;
-  background: rgb(var(--surface-muted));
+  background: rgb(var(--surface));
 }
-.shell-sidebar.is-compact { width: 72px; }
-.shell-nav-group + .shell-nav-group { margin-top: 1rem; }
+.shell-sidebar.is-compact { width: var(--shell-rail); }
+.shell-nav-group + .shell-nav-group { margin-top: calc(var(--space-unit) * 4); }
 .shell-nav-item {
   display: flex;
   align-items: center;
-  gap: .7rem;
+  gap: calc(var(--space-unit) * 2.5);
   width: 100%;
-  min-height: 44px;
-  padding: .45rem .8rem;
-  border-radius: .45rem;
+  min-height: var(--control-height);
+  padding: calc(var(--space-unit) * 2) calc(var(--space-unit) * 3);
+  border-radius: var(--radius-lg);
   color: rgb(var(--text-muted));
   text-align: start;
-  font-size: .875rem;
+  font-size: var(--type-sm);
   font-weight: 500;
 }
 .shell-nav-item svg { flex-shrink: 0; }
-.shell-nav-item:hover { color: rgb(var(--text)); background: rgb(var(--surface)); }
+.shell-nav-item:hover { color: rgb(var(--text)); background: rgb(var(--surface-muted)); }
 .shell-nav-item[aria-current="page"] {
   color: rgb(var(--primary));
-  background: rgb(var(--primary) / .1);
+  background: rgb(var(--primary-soft));
   box-shadow: inset 3px 0 rgb(var(--primary));
   font-weight: 650;
 }
 .shell-nav-item.is-compact { justify-content: center; }
 @media (prefers-reduced-motion: no-preference) {
-  .shell-sidebar { transition: width 160ms ease-out; }
-  .shell-nav-item { transition: background-color 140ms, color 140ms; }
+  .shell-sidebar { transition: width var(--motion-fast) var(--ease-out); }
+  .shell-nav-item { transition: background-color var(--motion-fast), color var(--motion-fast); }
   .shell-nav-item:active svg { transform: scale(1.06, .94); }
-  .shell-drawer { animation: shell-drawer-in 160ms ease-out; }
+  .shell-drawer { animation: shell-drawer-in var(--motion-fast) var(--ease-out); }
   @keyframes shell-drawer-in { from { transform: translateX(-100%); } to { transform: translateX(0); } }
 }
 
-.student-shell {
-  --student-accent: 98 62 128;
-  --student-tint: 247 239 253;
-  --student-ink: 46 26 61;
-}
-.dark .student-shell {
-  --student-accent: 222 181 255;
-  --student-tint: 47 32 60;
-  --student-ink: 252 235 255;
-}
-.student-shell .shell-nav-item[aria-current="page"] {
-  color: rgb(var(--student-accent));
-  background: rgb(var(--student-tint));
-  box-shadow: inset 3px 0 rgb(var(--student-accent));
-}
-.student-welcome, .catchat-header {
-  color: rgb(var(--student-ink));
-  background: rgb(var(--student-tint));
-  border: 1px solid rgb(var(--student-accent) / .2);
-}
+/* The class details and name read as a register heading. */
 .student-welcome {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: 1.1rem;
-  padding: clamp(1rem, 3vw, 1.85rem);
-  border-radius: 1rem;
+  gap: calc(var(--space-unit) * 4);
+  padding: calc(var(--space-unit) * 2) 0 calc(var(--space-unit) * 5);
+  border-bottom: 1px solid rgb(var(--border));
 }
-.student-welcome-meta, .catchat-header p {
-  color: rgb(var(--student-accent));
+.student-welcome-meta { color: rgb(var(--text-muted)); }
+.student-register {
+  display: grid;
+  align-items: start;
+  gap: calc(var(--space-unit) * 4);
 }
+@media (min-width: 1024px) {
+  .student-register { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+}
+.register-progress { accent-color: rgb(var(--primary)); }
+.register-progress::-webkit-meter-bar {
+  background: rgb(var(--surface-strong));
+  border: 0;
+}
+.register-progress::-webkit-meter-optimum-value { background: rgb(var(--primary)); }
+.register-progress::-moz-meter-bar { background: rgb(var(--primary)); }
+
 @media (width < 1024px) {
   .student-dock {
     position: fixed;
-    z-index: 30;
+    z-index: var(--z-header);
     inset: auto 0 0;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: .25rem;
     padding: .35rem .5rem max(.35rem, env(safe-area-inset-bottom));
-    background: rgb(var(--surface) / .96);
+    background: rgb(var(--surface));
     border-top: 1px solid rgb(var(--border));
-    box-shadow: 0 -4px 18px rgb(20 10 32 / .08);
+    box-shadow: var(--shadow-dock);
   }
   .student-dock button {
     display: grid;
@@ -88,24 +83,19 @@
     gap: .2rem;
     min-height: 48px;
     padding: .25rem;
-    border-radius: .6rem;
-    font-size: .72rem;
+    border-radius: var(--radius-lg);
+    font-size: var(--type-xs);
     color: rgb(var(--text-muted));
   }
   .student-dock button[aria-current="page"] {
-    color: rgb(var(--student-accent));
-    background: rgb(var(--student-tint));
+    color: rgb(var(--primary));
+    background: rgb(var(--primary-soft));
     font-weight: 650;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .catchat-cat { animation: catchat-hello 420ms cubic-bezier(.2,.8,.3,1) both; }
-  .student-dock button { transition: color 140ms ease, background-color 140ms ease; }
-  @keyframes catchat-hello {
-    from { transform: translateY(4px) rotate(-7deg); }
-    60% { transform: translateY(-2px) rotate(3deg); }
-    to { transform: translateY(0) rotate(0); }
-  }
+  .student-dock button { transition: color var(--motion-fast) ease, background-color var(--motion-fast) ease; }
+
 }
 
 /* Give keyboard users a consistent visible target in both workspace layouts. */

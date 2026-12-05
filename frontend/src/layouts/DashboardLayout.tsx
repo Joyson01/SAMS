@@ -3,6 +3,7 @@ import { Sidebar } from '../components/Sidebar';
 import './shell.css';
 import { pages } from './navigation';
 import { Header } from '../components/Header';
+import { PageSkeleton } from '../components/ui/Skeleton';
 
 
 interface DashboardLayoutProps {
@@ -69,12 +70,12 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
           tabIndex={-1}
           className={`flex-1 w-full mx-auto ${
             isLiveView
-              ? 'p-4 sm:p-6 max-w-[1720px]'
-              : student ? 'max-w-6xl px-4 pt-5 pb-24 sm:px-6 md:pt-8 lg:pb-8'
-              : 'p-4 sm:p-6 md:p-8 max-w-[1536px]'
+              ? 'p-4 sm:p-6 max-w-[var(--shell-live)]'
+              : student ? 'max-w-[var(--shell-student)] px-4 pt-5 pb-24 sm:px-6 md:pt-8 lg:pb-8'
+              : 'p-4 sm:p-6 md:p-8 max-w-[var(--shell-content)]'
           }`}
         >
-          <React.Suspense fallback={<p role="status" className="p-4 text-sm text-text-muted">Loading page…</p>}><div key={activeTab} className="route-enter">{children}</div></React.Suspense>
+          <React.Suspense fallback={<PageSkeleton label="Loading page" />}><div key={activeTab} className="route-enter">{children}</div></React.Suspense>
         </main>
         {student && <nav aria-label="Student shortcuts" className="student-dock lg:hidden">
           {studentShortcuts.map(({id, label, icon: Icon}) => <button

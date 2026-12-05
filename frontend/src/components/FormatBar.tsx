@@ -97,7 +97,7 @@ export function FormatBar({target,base,formats,set,disabled}:{target:string;base
           {[8,9,10,11,12,14,16,18,20,24,28,32,36,48,60,72].map(size => <option key={size}>{size}</option>)}
         </select>
       </label>
-      <label>Color <input type="color" aria-label="Text color" disabled={disabled} value={current.color || '#000000'}
+      <label>Color <input type="color" aria-label="Text color" disabled={disabled} value={current.color || getComputedStyle(document.documentElement).getPropertyValue('--document-color-input').trim()}
         onChange={event => change({color: event.target.value})} /></label>
       {commands.slice(5).map(command => renderCommand(command))}
       <input ref={input} type="search" aria-label="Search commands" placeholder="Search commands" value={query}

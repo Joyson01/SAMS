@@ -81,7 +81,7 @@ export function Sidebar({ role = '', userName = '', onLogout, activeTab, setActi
   return <>
     <aside className={'shell-sidebar sticky top-0 hidden shrink-0 flex-col border-r border-border lg:flex' + (collapsed ? ' is-compact' : '')}>{content(collapsed, false)}</aside>
     {mobileOpen && <div className="fixed inset-0 z-50 lg:hidden">
-      <div className="absolute inset-0 bg-black/50" onClick={onCloseMobile}/>
+      <div className="absolute inset-0 bg-scrim/50" onClick={onCloseMobile}/>
       <div ref={mobileRef} role="dialog" aria-modal="true" aria-label="Navigation" tabIndex={-1}
         className="shell-drawer relative flex h-full w-[min(310px,90vw)] flex-col bg-surface shadow-xl">{content(false, true)}</div>
     </div>}

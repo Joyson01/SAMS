@@ -354,7 +354,7 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
             onClick={() => setActiveTab('subjects')}
             className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition ${
               activeTab === 'subjects'
-                ? 'bg-surface text-indigo-700 shadow-sm'
+                ? 'bg-surface text-primary shadow-sm'
                 : 'text-text-muted hover:text-text'
             }`}
           >
@@ -365,7 +365,7 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
             onClick={() => setActiveTab('classes')}
             className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition ${
               activeTab === 'classes'
-                ? 'bg-surface text-indigo-700 shadow-sm'
+                ? 'bg-surface text-primary shadow-sm'
                 : 'text-text-muted hover:text-text'
             }`}
           >
@@ -376,7 +376,7 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
             onClick={() => setActiveTab('timetable')}
             className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition ${
               activeTab === 'timetable'
-                ? 'bg-surface text-indigo-700 shadow-sm'
+                ? 'bg-surface text-primary shadow-sm'
                 : 'text-text-muted hover:text-text'
             }`}
           >
@@ -396,7 +396,7 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
           {activeTab === 'subjects' && (
             <button
               onClick={openAddSubjectModal}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface text-indigo-700 hover:bg-indigo-50 font-bold text-xs shadow-sm transition"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface text-primary hover:bg-primary-soft font-bold text-xs shadow-sm transition"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add Course</span>
@@ -405,7 +405,7 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
           {activeTab === 'classes' && (
             <button
               onClick={openAddClassModal}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface text-indigo-700 hover:bg-indigo-50 font-bold text-xs shadow-sm transition"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface text-primary hover:bg-primary-soft font-bold text-xs shadow-sm transition"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add Class Section</span>
@@ -427,7 +427,7 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
                   aria-label="Search courses by code or name" placeholder="Search by code or name"
                   value={subjectSearch}
                   onChange={(e) => setSubjectSearch(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 bg-surface-muted border border-border rounded-xl text-xs focus:outline-none focus:border-indigo-500"
+                  className="w-full pl-9 pr-3 py-2 bg-surface-muted border border-border rounded-xl text-xs focus:outline-none focus:border-primary"
                 />
               </div>
             </div>
@@ -436,7 +436,7 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
               <select
                 aria-label="Course vertical" value={verticalFilter}
                 onChange={(e) => setVerticalFilter(e.target.value)}
-                className="px-3 py-2 bg-surface-muted border border-border rounded-xl text-xs font-semibold text-text focus:outline-none focus:border-indigo-500"
+                className="px-3 py-2 bg-surface-muted border border-border rounded-xl text-xs font-semibold text-text focus:outline-none focus:border-primary"
               >
                 <option value="">All Verticals</option>
                 <option value="PCC">PCC (Core)</option>
@@ -449,7 +449,7 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
               <select
                 aria-label="Course status" value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-3 py-2 bg-surface-muted border border-border rounded-xl text-xs font-semibold text-text focus:outline-none focus:border-indigo-500"
+                className="px-3 py-2 bg-surface-muted border border-border rounded-xl text-xs font-semibold text-text focus:outline-none focus:border-primary"
               >
                 <option value="">All Statuses</option>
                 <option value="ACTIVE">ACTIVE</option>
@@ -470,19 +470,19 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
           <div className="bg-surface rounded-2xl border border-border shadow-sm overflow-hidden">
             {loadingSubjects ? (
               <div className="p-12 text-center text-text-muted text-xs flex items-center justify-center gap-2">
-                <RefreshCw className="w-4 h-4 animate-spin text-indigo-600" />
+                <RefreshCw className="w-4 h-4 animate-spin text-primary" />
                 <span>Loading courses...</span>
               </div>
             ) : loadError ? null : filteredSubjects.length === 0 ? (
               <div className="p-12 text-center text-text-muted text-xs space-y-2">
-                <BookOpen className="w-8 h-8 text-slate-300 mx-auto" />
+                <BookOpen className="w-8 h-8 text-text-muted mx-auto" />
                 <p className="font-semibold text-text">No Courses Found</p>
-                <p className="text-[11px] text-text-muted">No academic subjects match the current filters.</p>
+                <p className="text-caption text-text-muted">No academic subjects match the current filters.</p>
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-surface-muted border-b border-border text-text-muted font-bold uppercase text-[10px] tracking-wider">
+                  <thead className="bg-surface-muted border-b border-border text-text-muted font-bold uppercase text-caption tracking-wider">
                     <tr>
                       <th className="py-3.5 px-4">Course Code</th>
                       <th className="py-3.5 px-4">Course Name</th>
@@ -498,47 +498,47 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
                   <tbody className="divide-y divide-border">
                     {filteredSubjects.slice(page*10,page*10+10).map((s) => (
                       <tr key={s.id} className="hover:bg-surface-muted/75 transition">
-                        <td className="py-3.5 px-4 font-mono font-bold text-indigo-700">
+                        <td className="py-3.5 px-4 font-mono font-bold text-primary">
                           {s.code}
                         </td>
                         <td className="py-3.5 px-4 font-semibold text-text">
                           <div>{s.name}</div>
                           {s.short_name && (
-                            <span className="text-[10px] text-text-muted font-normal">({s.short_name})</span>
+                            <span className="text-caption text-text-muted font-normal">({s.short_name})</span>
                           )}
                         </td>
                         <td className="py-3.5 px-4">
                           <span
-                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-caption font-bold ${
                               s.vertical === 'PCC'
-                                ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                                ? 'bg-primary-soft text-primary border border-primary-border'
                                 : s.vertical === 'PEC'
-                                ? 'bg-purple-50 text-purple-700 border border-purple-200'
+                                ? 'bg-primary-soft text-primary border border-primary-border'
                                 : s.vertical === 'MDM'
-                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                ? 'bg-success-soft text-success border border-success-border'
                                 : s.vertical === 'OE'
-                                ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                                : 'bg-rose-50 text-rose-700 border border-rose-200'
+                                ? 'bg-warning-soft text-warning border border-warning-border'
+                                : 'bg-danger-soft text-danger border border-danger-border'
                             }`}
                           >
                             {s.vertical || '—'}
                           </span>
                         </td>
-                        <td className="py-3.5 px-4 text-text-muted font-mono text-[11px]">
+                        <td className="py-3.5 px-4 text-text-muted font-mono text-caption">
                           {s.theory_hours || 0}T · {s.tutorial_hours || 0}Tu · {s.practical_hours || 0}P
                         </td>
-                        <td className="py-3.5 px-4 text-text-muted font-mono text-[11px]">
+                        <td className="py-3.5 px-4 text-text-muted font-mono text-caption">
                           {s.theory_credits || 0} · {s.tutorial_credits || 0} · {s.practical_credits || 0}
                         </td>
                         <td className="py-3.5 px-4">
                           <span className="inline-flex items-center gap-1 font-bold text-text bg-surface-muted px-2.5 py-1 rounded-lg">
-                            <Award className="w-3 h-3 text-amber-500" />
+                            <Award className="w-3 h-3 text-warning" />
                             <span>{s.credits} Credits</span>
                           </span>
                         </td>
                         <td className="py-3.5 px-4">
                           {s.assigned_classes && s.assigned_classes.length > 0 ? (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded bg-surface-muted text-text font-bold text-[10px]">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded bg-surface-muted text-text font-bold text-caption">
                               {s.assigned_classes.join(', ')}
                             </span>
                           ) : (
@@ -547,15 +547,15 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
                         </td>
                         <td className="py-3.5 px-4">
                           <span
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-caption font-bold ${
                               s.status === 'ACTIVE'
-                                ? 'bg-emerald-50 text-emerald-700'
+                                ? 'bg-success-soft text-success'
                                 : 'bg-surface-muted text-text-muted'
                             }`}
                           >
                             <span
                               className={`w-1.5 h-1.5 rounded-full ${
-                                s.status === 'ACTIVE' ? 'bg-emerald-500' : 'bg-slate-400'
+                                s.status === 'ACTIVE' ? 'bg-success-fill' : 'bg-control-border'
                               }`}
                             />
                             <span>{s.status}</span>
@@ -564,21 +564,21 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
                         <td className="py-3.5 px-4 text-right space-x-1">
                           <button
                             onClick={() => setViewingSubject(s)}
-                            className="p-1.5 rounded-lg text-text-muted hover:text-indigo-600 hover:bg-indigo-50 transition"
+                            className="p-1.5 rounded-lg text-text-muted hover:text-primary hover:bg-primary-soft transition"
                             title="View Course Structure Details"
                           >
                             <Eye className="w-3.5 h-3.5" />
                           </button>
                           <button
                             onClick={() => openEditSubjectModal(s)}
-                            className="p-1.5 rounded-lg text-text-muted hover:text-amber-600 hover:bg-amber-50 transition"
+                            className="p-1.5 rounded-lg text-text-muted hover:text-warning hover:bg-warning-soft transition"
                             title="Edit Course"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
                           <button
                             onClick={() => handleDeleteSubject(s)}
-                            className="p-1.5 rounded-lg text-text-muted hover:text-rose-600 hover:bg-rose-50 transition"
+                            className="p-1.5 rounded-lg text-text-muted hover:text-danger hover:bg-danger-soft transition"
                             title="Delete Course"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -600,28 +600,28 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {loadingClasses ? (
               <div className="col-span-full p-12 text-center text-text-muted text-xs flex items-center justify-center gap-2">
-                <RefreshCw className="w-4 h-4 animate-spin text-indigo-600" />
+                <RefreshCw className="w-4 h-4 animate-spin text-primary" />
                 <span>Loading classes...</span>
               </div>
             ) : loadError ? null : filteredClasses.length === 0 ? (
               <div className="col-span-full bg-surface p-12 text-center text-text-muted text-xs rounded-2xl border border-border space-y-2">
-                <GraduationCap className="w-8 h-8 text-slate-300 mx-auto" />
+                <GraduationCap className="w-8 h-8 text-text-muted mx-auto" />
                 <p className="font-semibold text-text">No Classes Found</p>
-                <p className="text-[11px] text-text-muted">{query ? 'Try another class name or department.' : 'Create a class section to get started.'}</p>
+                <p className="text-caption text-text-muted">{query ? 'Try another class name or department.' : 'Create a class section to get started.'}</p>
               </div>
             ) : (
               filteredClasses.slice(page*10,page*10+10).map((clsObj) => (
                 <div
                   key={clsObj.id}
-                  className="bg-surface rounded-2xl border border-border p-5 shadow-sm space-y-4 hover:border-indigo-300 transition flex flex-col justify-between"
+                  className="bg-surface rounded-2xl border border-border p-5 shadow-sm space-y-4 hover:border-primary-border transition flex flex-col justify-between"
                 >
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <span className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-bold text-xs">
+                      <span className="px-2.5 py-1 rounded-lg bg-primary-soft text-primary font-bold text-xs">
                         {clsObj.name}
                       </span>
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-caption font-bold bg-success-soft text-success">
+                        <span className="w-1.5 h-1.5 rounded-full bg-success-fill" />
                         <span>{clsObj.status}</span>
                       </span>
                     </div>
@@ -635,13 +635,13 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
 
                     <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border text-xs">
                       <div className="bg-surface-muted p-2.5 rounded-xl text-center">
-                        <div className="text-[10px] text-text-muted uppercase font-bold">Curriculum</div>
+                        <div className="text-caption text-text-muted uppercase font-bold">Curriculum</div>
                         <div className="font-bold text-text text-sm mt-0.5">
                           {clsObj.total_curriculum_credits ?? '—'} Credits
                         </div>
                       </div>
                       <div className="bg-surface-muted p-2.5 rounded-xl text-center">
-                        <div className="text-[10px] text-text-muted uppercase font-bold">Subjects</div>
+                        <div className="text-caption text-text-muted uppercase font-bold">Subjects</div>
                         <div className="font-bold text-text text-sm mt-0.5">
                           {clsObj.subject_count ?? '—'} Courses
                         </div>
@@ -656,7 +656,7 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
                     <div className="flex items-center gap-1">
                       <button
                         onClick={() => setViewingClass(clsObj)}
-                        className="px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-bold text-xs transition"
+                        className="px-2.5 py-1.5 rounded-lg bg-primary-soft text-primary hover:bg-primary-soft font-bold text-xs transition"
                       >
                         View Details
                       </button>
@@ -668,7 +668,7 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
                       }}><Edit2 className="w-3.5 h-3.5" /></button>
                       <button
                         onClick={() => handleDeleteClass(clsObj)}
-                        className="p-1.5 rounded-lg text-text-muted hover:text-rose-600 hover:bg-rose-50 transition"
+                        className="p-1.5 rounded-lg text-text-muted hover:text-danger hover:bg-danger-soft transition"
                         title="Delete Class"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -711,32 +711,32 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
               {/* Department & Track */}
               <div className="grid gap-3 sm:grid-cols-2 bg-surface-muted p-3.5 rounded-xl border border-border">
                 <div>
-                  <div className="text-[10px] text-text-muted uppercase font-bold">Department</div>
+                  <div className="text-caption text-text-muted uppercase font-bold">Department</div>
                   <div className="font-bold text-text text-xs mt-0.5">{viewingSubject.department}</div>
                 </div>
                 <div>
-                  <div className="text-[10px] text-text-muted uppercase font-bold">Vertical Track</div>
+                  <div className="text-caption text-text-muted uppercase font-bold">Vertical Track</div>
                   <div className="font-bold text-text text-xs mt-0.5">{viewingSubject.vertical || 'Unspecified'}</div>
                 </div>
               </div>
 
               {/* Contact Hours Breakdown */}
               <div className="space-y-1.5">
-                <div className="text-[11px] font-bold text-text flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-indigo-600" />
+                <div className="text-caption font-bold text-text flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-primary" />
                   <span>Contact Hours</span>
                 </div>
                 <div className="grid grid-cols-3 gap-2 text-center">
-                  <div className="bg-indigo-50/60 p-2 rounded-xl border border-indigo-100">
-                    <div className="text-[10px] text-indigo-600 font-bold">Theory</div>
+                  <div className="bg-primary-soft/60 p-2 rounded-xl border border-primary-border">
+                    <div className="text-caption text-primary font-bold">Theory</div>
                     <div className="text-sm font-bold text-text mt-0.5">{viewingSubject.theory_hours || 0} Hours</div>
                   </div>
-                  <div className="bg-indigo-50/60 p-2 rounded-xl border border-indigo-100">
-                    <div className="text-[10px] text-indigo-600 font-bold">Tutorial</div>
+                  <div className="bg-primary-soft/60 p-2 rounded-xl border border-primary-border">
+                    <div className="text-caption text-primary font-bold">Tutorial</div>
                     <div className="text-sm font-bold text-text mt-0.5">{viewingSubject.tutorial_hours || 0} Hours</div>
                   </div>
-                  <div className="bg-indigo-50/60 p-2 rounded-xl border border-indigo-100">
-                    <div className="text-[10px] text-indigo-600 font-bold">Practical</div>
+                  <div className="bg-primary-soft/60 p-2 rounded-xl border border-primary-border">
+                    <div className="text-caption text-primary font-bold">Practical</div>
                     <div className="text-sm font-bold text-text mt-0.5">{viewingSubject.practical_hours || 0} Hours</div>
                   </div>
                 </div>
@@ -744,28 +744,28 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
 
               {/* Credits Breakdown */}
               <div className="space-y-1.5">
-                <div className="text-[11px] font-bold text-text flex items-center gap-1.5">
-                  <Award className="w-3.5 h-3.5 text-amber-500" />
+                <div className="text-caption font-bold text-text flex items-center gap-1.5">
+                  <Award className="w-3.5 h-3.5 text-warning" />
                   <span>Credits Allotted</span>
                 </div>
                 <div className="grid grid-cols-3 gap-2 text-center">
-                  <div className="bg-amber-50/60 p-2 rounded-xl border border-amber-100">
-                    <div className="text-[10px] text-amber-700 font-bold">Theory</div>
+                  <div className="bg-warning-soft/60 p-2 rounded-xl border border-warning-border">
+                    <div className="text-caption text-warning font-bold">Theory</div>
                     <div className="text-sm font-bold text-text mt-0.5">{viewingSubject.theory_credits || 0}</div>
                   </div>
-                  <div className="bg-amber-50/60 p-2 rounded-xl border border-amber-100">
-                    <div className="text-[10px] text-amber-700 font-bold">Tutorial</div>
+                  <div className="bg-warning-soft/60 p-2 rounded-xl border border-warning-border">
+                    <div className="text-caption text-warning font-bold">Tutorial</div>
                     <div className="text-sm font-bold text-text mt-0.5">{viewingSubject.tutorial_credits || 0}</div>
                   </div>
-                  <div className="bg-amber-50/60 p-2 rounded-xl border border-amber-100">
-                    <div className="text-[10px] text-amber-700 font-bold">Practical</div>
+                  <div className="bg-warning-soft/60 p-2 rounded-xl border border-warning-border">
+                    <div className="text-caption text-warning font-bold">Practical</div>
                     <div className="text-sm font-bold text-text mt-0.5">{viewingSubject.practical_credits || 0}</div>
                   </div>
                 </div>
               </div>
 
               {/* Total Summary */}
-              <div className="flex items-center justify-between p-3.5 bg-indigo-600 text-white rounded-xl font-bold shadow-sm">
+              <div className="flex items-center justify-between p-3.5 bg-action text-on-solid rounded-xl font-bold shadow-sm">
                 <span>Total Course Credits</span>
                 <span className="text-base">{viewingSubject.credits} Credits</span>
               </div>
@@ -789,15 +789,15 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
               {/* Quick Metrics */}
               <div className="grid grid-cols-3 gap-3 text-center">
                 <div className="bg-surface-muted p-3 rounded-xl border border-border">
-                  <div className="text-[10px] text-text-muted uppercase font-bold">Total Credits</div>
-                  <div className="text-base font-bold text-indigo-600 mt-0.5">{viewingClass.total_curriculum_credits ?? '—'} Credits</div>
+                  <div className="text-caption text-text-muted uppercase font-bold">Total Credits</div>
+                  <div className="text-base font-bold text-primary mt-0.5">{viewingClass.total_curriculum_credits ?? '—'} Credits</div>
                 </div>
                 <div className="bg-surface-muted p-3 rounded-xl border border-border">
-                  <div className="text-[10px] text-text-muted uppercase font-bold">Curriculum Units</div>
+                  <div className="text-caption text-text-muted uppercase font-bold">Curriculum Units</div>
                   <div className="text-base font-bold text-text mt-0.5">{viewingClass.subject_count ?? '—'} Subjects</div>
                 </div>
                 <div className="bg-surface-muted p-3 rounded-xl border border-border">
-                  <div className="text-[10px] text-text-muted uppercase font-bold">Enrolled Students</div>
+                  <div className="text-caption text-text-muted uppercase font-bold">Enrolled Students</div>
                   <div className="text-base font-bold text-text mt-0.5">{viewingClass.student_count}</div>
                 </div>
               </div>
@@ -815,13 +815,13 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
                       className="p-2.5 rounded-xl border border-border bg-surface-muted/60 flex items-center justify-between text-xs"
                     >
                       <div className="flex items-center gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                        <CheckCircle2 className="w-4 h-4 text-success" />
                         <div>
-                          <span className="font-mono font-bold text-indigo-700 mr-2">{s.code}</span>
+                          <span className="font-mono font-bold text-primary mr-2">{s.code}</span>
                           <span className="font-medium text-text">{s.name}</span>
                         </div>
                       </div>
-                      <span className="font-bold text-text bg-surface px-2 py-0.5 rounded border text-[11px]">
+                      <span className="font-bold text-text bg-surface px-2 py-0.5 rounded border text-caption">
                         {s.credits} Credits
                       </span>
                     </div>
@@ -837,7 +837,7 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
                   setViewingClass(null);
                   setActiveTab('timetable');
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-bold text-xs transition"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary-soft text-primary hover:bg-primary-soft font-bold text-xs transition"
               >
                 <Calendar className="w-3.5 h-3.5" />
                 <span>View Timetable</span>
@@ -856,7 +856,7 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
       {isSubjectModalOpen && (
         <Modal isOpen maxWidth="xl" title={editingSubject ? 'Edit academic course' : 'Register new course'} onClose={() => { if (!saving) setIsSubjectModalOpen(false); }}>
             {errorMessage && (
-              <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
+              <div role="alert" className="p-3 rounded-xl bg-danger-soft border border-danger-border text-danger text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{errorMessage}</span>
               </div>
@@ -873,7 +873,7 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
                     readOnly={Boolean(editingSubject)}
                     value={subjectForm.code}
                     onChange={(e) => setSubjectForm({ ...subjectForm, code: e.target.value })}
-                    className="w-full px-3 py-2 bg-surface-muted border border-border rounded-xl focus:outline-none focus:border-indigo-500 font-mono uppercase font-bold"
+                    className="w-full px-3 py-2 bg-surface-muted border border-border rounded-xl focus:outline-none focus:border-primary font-mono uppercase font-bold"
                   />
                 </div>
                 <div>
@@ -881,7 +881,7 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
                   <select id="course-vertical-track"
                     value={subjectForm.vertical}
                     onChange={(e) => setSubjectForm({ ...subjectForm, vertical: e.target.value })}
-                    className="w-full px-3 py-2 bg-surface-muted border border-border rounded-xl focus:outline-none focus:border-indigo-500 font-semibold"
+                    className="w-full px-3 py-2 bg-surface-muted border border-border rounded-xl focus:outline-none focus:border-primary font-semibold"
                   >
                     <option value="">Unspecified</option>
                     <option value="PCC">PCC (Program Core Course)</option>
@@ -901,7 +901,7 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
                   placeholder="e.g. Theoretical Computer Science"
                   value={subjectForm.name}
                   onChange={(e) => setSubjectForm({ ...subjectForm, name: e.target.value })}
-                  className="w-full px-3 py-2 bg-surface-muted border border-border rounded-xl focus:outline-none focus:border-indigo-500"
+                  className="w-full px-3 py-2 bg-surface-muted border border-border rounded-xl focus:outline-none focus:border-primary"
                 />
               </div>
 
@@ -913,7 +913,7 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
                     placeholder="e.g. TCS"
                     value={subjectForm.short_name || ''}
                     onChange={(e) => setSubjectForm({ ...subjectForm, short_name: e.target.value })}
-                    className="w-full px-3 py-2 bg-surface-muted border border-border rounded-xl focus:outline-none focus:border-indigo-500"
+                    className="w-full px-3 py-2 bg-surface-muted border border-border rounded-xl focus:outline-none focus:border-primary"
                   />
                 </div>
                 <div>
@@ -923,7 +923,7 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
                     required
                     value={subjectForm.department}
                     onChange={(e) => setSubjectForm({ ...subjectForm, department: e.target.value })}
-                    className="w-full px-3 py-2 bg-surface-muted border border-border rounded-xl focus:outline-none focus:border-indigo-500"
+                    className="w-full px-3 py-2 bg-surface-muted border border-border rounded-xl focus:outline-none focus:border-primary"
                   />
                 </div>
               </div>
@@ -1022,7 +1022,7 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
                 </button>
                 <button
                   type="submit" disabled={saving}
-                  className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold transition shadow-sm"
+                  className="px-5 py-2 rounded-xl bg-action hover:bg-action-hover text-on-solid font-bold transition shadow-sm"
                 >
                   {editingSubject ? 'Save Changes' : 'Create Course'}
                 </button>
@@ -1035,7 +1035,7 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
       {isClassModalOpen && (
         <Modal isOpen maxWidth="xl" title={editingClass ? 'Edit class section' : 'Create class section'} onClose={() => { if (!saving) setIsClassModalOpen(false); }}>
             {errorMessage && (
-              <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
+              <div role="alert" className="p-3 rounded-xl bg-danger-soft border border-danger-border text-danger text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{errorMessage}</span>
               </div>
@@ -1050,7 +1050,7 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
                   placeholder="e.g. TE-B"
                   value={classForm.name}
                   onChange={(e) => setClassForm({ ...classForm, name: e.target.value })}
-                  className="w-full px-3 py-2 bg-surface-muted border border-border rounded-xl focus:outline-none focus:border-indigo-500 font-bold uppercase"
+                  className="w-full px-3 py-2 bg-surface-muted border border-border rounded-xl focus:outline-none focus:border-primary font-bold uppercase"
                 />
               </div>
 
@@ -1061,7 +1061,7 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
                   required
                   value={classForm.department}
                   onChange={(e) => setClassForm({ ...classForm, department: e.target.value })}
-                  className="w-full px-3 py-2 bg-surface-muted border border-border rounded-xl focus:outline-none focus:border-indigo-500"
+                  className="w-full px-3 py-2 bg-surface-muted border border-border rounded-xl focus:outline-none focus:border-primary"
                 />
               </div>
 
@@ -1072,7 +1072,7 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
                     type="text"
                     value={classForm.effective_from || ''}
                     onChange={(e) => setClassForm({ ...classForm, effective_from: e.target.value })}
-                    className="w-full px-3 py-2 bg-surface-muted border border-border rounded-xl focus:outline-none focus:border-indigo-500"
+                    className="w-full px-3 py-2 bg-surface-muted border border-border rounded-xl focus:outline-none focus:border-primary"
                   />
                 </div>
                 <div>
@@ -1081,7 +1081,7 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
                     type="text"
                     value={classForm.section}
                     onChange={(e) => setClassForm({ ...classForm, section: e.target.value })}
-                    className="w-full px-3 py-2 bg-surface-muted border border-border rounded-xl focus:outline-none focus:border-indigo-500"
+                    className="w-full px-3 py-2 bg-surface-muted border border-border rounded-xl focus:outline-none focus:border-primary"
                   />
                 </div>
               </div>
@@ -1096,7 +1096,7 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
                 </button>
                 <button
                   type="submit" disabled={saving}
-                  className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold transition shadow-sm"
+                  className="px-5 py-2 rounded-xl bg-action hover:bg-action-hover text-on-solid font-bold transition shadow-sm"
                 >
                   {editingClass ? 'Save Changes' : 'Create Class'}
                 </button>

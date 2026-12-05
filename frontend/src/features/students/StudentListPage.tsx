@@ -802,7 +802,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
       {/* ========================================================================= */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-[28px] font-medium text-text">Students</h1>
+          <h1 className="text-2xl sm:text-3xl font-medium text-text">Students</h1>
           <p className="text-sm text-text-muted mt-2">
             Student records and individual attendance history
           </p>
@@ -833,7 +833,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
             onChange={event => setSearchInput(event.target.value)}
             aria-label="Search students"
             placeholder="Search students by name, roll number, or email..."
-            className="w-full bg-surface border border-border rounded-lg pl-8 pr-3 py-1.5 text-xs text-text placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-indigo-500 shadow-xs"
+            className="w-full bg-surface border border-border rounded-lg pl-8 pr-3 py-1.5 text-xs text-text placeholder-text-muted focus:outline-none focus:ring-1 focus:ring-primary shadow-xs"
           />
         </div>
 
@@ -844,14 +844,14 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
             onClick={() => setIsFilterOpen(!isFilterOpen)}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition shadow-xs ${
               activeFilterCount > 0
-                ? 'bg-indigo-50 border-indigo-200 text-indigo-700'
+                ? 'bg-primary-soft border-primary-border text-primary'
                 : 'bg-surface border-border text-text hover:bg-surface-muted'
             }`}
           >
             <Filter className="w-3.5 h-3.5" />
             <span>Filter</span>
             {activeFilterCount > 0 && (
-              <span className="w-4 h-4 rounded-full bg-indigo-600 text-white text-[10px] flex items-center justify-center font-bold">
+              <span className="w-4 h-4 rounded-full bg-action text-on-solid text-caption flex items-center justify-center font-bold">
                 {activeFilterCount}
               </span>
             )}
@@ -865,7 +865,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                 {activeFilterCount > 0 && (
                   <button
                     onClick={handleClearFilters}
-                    className="text-[11px] text-indigo-600 hover:text-indigo-800 font-medium"
+                    className="text-caption text-primary hover:text-primary font-medium"
                   >
                     Reset
                   </button>
@@ -874,7 +874,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
 
               {/* Class Filter */}
               <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-text-muted">Class</label>
+                <label className="text-caption font-semibold text-text-muted">Class</label>
                 <select
                   aria-label="Filter by Class" value={filterClass}
                   onChange={(e) => {
@@ -892,7 +892,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
 
               {/* Section Filter */}
               <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-text-muted">Section</label>
+                <label className="text-caption font-semibold text-text-muted">Section</label>
                 <select
                   aria-label="Filter by Section" value={filterSection}
                   onChange={(e) => {
@@ -910,7 +910,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
 
               {/* Face Enrollment Filter */}
               <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-text-muted">Face Enrollment</label>
+                <label className="text-caption font-semibold text-text-muted">Face Enrollment</label>
                 <select
                   aria-label="Filter by Enrollment" value={filterEnrollment}
                   onChange={(e) => {
@@ -929,7 +929,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
 
               {/* Attendance Filter */}
               <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-text-muted">Attendance</label>
+                <label className="text-caption font-semibold text-text-muted">Attendance</label>
                 <select
                   aria-label="Filter by Attendance" value={filterAttendance}
                   onChange={(e) => {
@@ -963,7 +963,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
           aria-label="Refresh students"
           title="Refresh"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-indigo-600' : ''}`} />
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-primary' : ''}`} />
         </button>
       </div>
 
@@ -972,7 +972,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
       {/* BULK ACTIONS TOOLBAR (When students are selected) */}
       {/* ========================================================================= */}
       {selectedStudentIds.length > 0 && (
-        <div className="bg-indigo-50 border border-indigo-200 rounded-xl px-4 py-2.5 flex items-center justify-between text-xs text-indigo-900 shadow-xs animate-in fade-in-50">
+        <div className="bg-primary-soft border border-primary-border rounded-xl px-4 py-2.5 flex items-center justify-between text-xs text-primary shadow-xs animate-in fade-in-50">
           <div className="flex items-center gap-2">
             <span className="font-bold">{selectedStudentIds.length}</span>
             <span>students selected</span>
@@ -981,21 +981,21 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
           <div className="flex items-center gap-2">
             <button
               onClick={handleExportSelectedCsv}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface border border-indigo-200 text-indigo-700 hover:bg-indigo-100 font-semibold transition"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface border border-primary-border text-primary hover:bg-primary-soft font-semibold transition"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Export CSV</span>
             </button>
             {canManage && <button
               onClick={handleDeleteSelected}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600 text-white hover:bg-rose-700 font-semibold transition shadow-xs"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-danger-fill text-on-solid hover:bg-danger-fill font-semibold transition shadow-xs"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>Delete Selected</span>
             </button>}
             <button
               onClick={() => setSelectedStudentIds([])}
-              className="p-1 text-indigo-500 hover:text-indigo-700 ml-1"
+              className="p-1 text-primary hover:text-primary ml-1"
               title="Clear selection"
             >
               <X className="w-4 h-4" />
@@ -1010,12 +1010,12 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
       <div className="bg-surface border border-border rounded-xl overflow-hidden shadow-xs">
         {loading ? (
           <div className="py-16 text-center text-text-muted text-xs">
-            <RefreshCw className="w-5 h-5 animate-spin mx-auto text-indigo-600 mb-2" />
+            <RefreshCw className="w-5 h-5 animate-spin mx-auto text-primary mb-2" />
             Loading students...
           </div>
         ) : displayedStudents.length === 0 ? (
           <div className="py-16 text-center space-y-3">
-            <Users className="w-8 h-8 text-slate-300 mx-auto" />
+            <Users className="w-8 h-8 text-text-muted mx-auto" />
             <h3 className="text-sm font-semibold text-text">No students found</h3>
             <p className="text-xs text-text-muted max-w-sm mx-auto">
               {search || activeFilterCount > 0
@@ -1032,7 +1032,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
             </article>)}</div>
             <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-xs border-collapse">
-              <thead className="bg-surface-muted/80 border-b border-border text-text-muted font-semibold text-[11px]">
+              <thead className="bg-surface-muted/80 border-b border-border text-text-muted font-semibold text-caption">
                 <tr>
                   <th className="p-3 w-8 text-center">
                     <input
@@ -1040,7 +1040,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                       aria-label="Select all students"
                       checked={isAllSelected}
                       onChange={handleToggleSelectAll}
-                      className="rounded border-border text-indigo-600 focus:ring-indigo-500"
+                      className="rounded border-border text-primary focus:ring-primary"
                     />
                   </th>
                   <th className="px-4 py-3">Student</th>
@@ -1062,7 +1062,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                       key={student.id}
                       onClick={() => openProfileDrawer(student)}
                       className={`hover:bg-surface-muted/70 transition cursor-pointer ${
-                        isSelected ? 'bg-indigo-50/40' : ''
+                        isSelected ? 'bg-primary-soft/40' : ''
                       }`}
                     >
                       {/* Checkbox */}
@@ -1078,7 +1078,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                           aria-label={`Select ${student.first_name} ${student.last_name}`}
                           checked={isSelected}
                           onChange={() => handleToggleSelectStudent(student.id)}
-                          className="rounded border-border text-indigo-600 focus:ring-indigo-500"
+                          className="rounded border-border text-primary focus:ring-primary"
                         />
                       </td>
 
@@ -1093,7 +1093,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                             <div className="font-semibold text-text truncate">
                               {student.first_name} {student.last_name}
                             </div>
-                            <div className="text-[11px] text-text-muted truncate">{student.email}</div>
+                            <div className="text-caption text-text-muted truncate">{student.email}</div>
                           </div>
                         </div>
                       </td>
@@ -1102,7 +1102,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                       <td className="px-4 py-2.5 text-text">
                         <div className="font-medium font-mono text-xs">{student.roll_number || student.student_code}</div>
                         {student.roll_number && student.student_code && student.roll_number !== student.student_code && (
-                          <div className="text-[10px] text-text-muted font-mono">{student.student_code}</div>
+                          <div className="text-caption text-text-muted font-mono">{student.student_code}</div>
                         )}
                       </td>
 
@@ -1111,7 +1111,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                         <span className="inline-flex items-center gap-1.5">
                           <span>{student.class_name}</span>
                           {student.section && (
-                            <span className="px-1.5 py-0.5 rounded bg-surface-muted text-text-muted text-[10px] font-mono font-semibold">
+                            <span className="px-1.5 py-0.5 rounded bg-surface-muted text-text-muted text-caption font-mono font-semibold">
                               Sec {student.section}
                             </span>
                           )}
@@ -1135,17 +1135,17 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                             <span className="text-text-muted font-mono">—</span>
                           ) : (
                             <div className="space-y-1 max-w-[130px]">
-                              <div className="flex items-center justify-between text-[11px]">
+                              <div className="flex items-center justify-between text-caption">
                                 <span className={`font-bold font-mono ${
                                   hist.attendance_rate_pct >= 85
-                                    ? 'text-emerald-600'
+                                    ? 'text-success'
                                     : hist.attendance_rate_pct >= 75
-                                    ? 'text-amber-600'
-                                    : 'text-rose-600'
+                                    ? 'text-warning'
+                                    : 'text-danger'
                                 }`}>
                                   {hist.attendance_rate_pct}%
                                 </span>
-                                <span className="text-[10px] text-text-muted">
+                                <span className="text-caption text-text-muted">
                                   {hist.present_sessions}/{hist.total_sessions}
                                 </span>
                               </div>
@@ -1157,7 +1157,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                             </div>
                           )
                         ) : (
-                          <span className="text-slate-300 text-[10px]">...</span>
+                          <span className="text-text-muted text-caption">...</span>
                         )}
                       </td>
 
@@ -1171,7 +1171,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                             <button
                               type="button"
                               onClick={() => openFaceEnrollmentModal(student)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-border bg-surface hover:bg-surface-muted text-text text-[11px] font-semibold transition shadow-2xs"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-border bg-surface hover:bg-surface-muted text-text text-caption font-semibold transition shadow-2xs"
                               title="Re-enroll biometrics"
                             >
                               <RotateCcw className="w-3 h-3 text-text-muted" />
@@ -1181,7 +1181,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                             <button
                               type="button"
                               onClick={() => openFaceEnrollmentModal(student)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold transition shadow-2xs"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-action hover:bg-action-hover text-on-solid text-caption font-semibold transition shadow-2xs"
                               title="Enroll face biometrics"
                             >
                               <Camera className="w-3 h-3" />
@@ -1192,7 +1192,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                           <button
                             type="button"
                             onClick={() => openProfileDrawer(student)}
-                            className="px-2 py-1 rounded text-[11px] font-medium text-text-muted hover:text-text hover:bg-surface-muted transition"
+                            className="px-2 py-1 rounded text-caption font-medium text-text-muted hover:text-text hover:bg-surface-muted transition"
                           >
                             View
                           </button>
@@ -1220,7 +1220,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                                   onClick={() => openFaceEnrollmentModal(student)}
                                   className="w-full text-left px-3 py-1.5 hover:bg-surface-muted flex items-center gap-2 text-text font-medium"
                                 >
-                                  <Camera className="w-3.5 h-3.5 text-indigo-600" />
+                                  <Camera className="w-3.5 h-3.5 text-primary" />
                                   <span>Guided Enrollment</span>
                                 </button>
                                 <button
@@ -1254,9 +1254,9 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                                 {canManage && <button
                                   type="button"
                                   onClick={() => openDeleteModal(student)}
-                                  className="w-full text-left px-3 py-1.5 hover:bg-rose-50 flex items-center gap-2 text-rose-600 font-medium"
+                                  className="w-full text-left px-3 py-1.5 hover:bg-danger-soft flex items-center gap-2 text-danger font-medium"
                                 >
-                                  <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+                                  <Trash2 className="w-3.5 h-3.5 text-danger" />
                                   <span>Delete Student</span>
                                 </button>}
                               </div>
@@ -1316,7 +1316,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
         <div className="fixed inset-0 z-50 overflow-hidden">
           <div
             onClick={closeProfileDrawer}
-            className="absolute inset-0 bg-slate-900/30 backdrop-blur-xs transition-opacity"
+            className="absolute inset-0 bg-scrim/40 transition-opacity"
           />
 
           <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
@@ -1349,16 +1349,16 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                       <h3 className="text-sm font-bold text-text truncate">
                         {selectedProfileStudent.first_name} {selectedProfileStudent.last_name}
                       </h3>
-                      <div className="text-text-muted font-mono text-[11px]">
+                      <div className="text-text-muted font-mono text-caption">
                         {selectedProfileStudent.roll_number || selectedProfileStudent.student_code}
                       </div>
-                      <div className="text-text-muted text-[11px] truncate">
+                      <div className="text-text-muted text-caption truncate">
                         {selectedProfileStudent.email}
                       </div>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border/60 text-[11px]">
+                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border/60 text-caption">
                     <div>
                       <span className="text-text-muted">Class: </span>
                       <span className="font-semibold text-text">{selectedProfileStudent.class_name}</span>
@@ -1375,7 +1375,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                   <div className="flex items-center justify-between">
                     <div>
                       <div className="font-semibold text-text text-xs">Face Biometrics</div>
-                      <div className="text-[11px] text-text-muted">Automated Camera Verification</div>
+                      <div className="text-caption text-text-muted">Automated Camera Verification</div>
                     </div>
                     <StatusBadge
                       status={selectedProfileStudent.enrollment_status || 'NOT_ENROLLED'}
@@ -1385,14 +1385,14 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                   </div>
 
                   <div className="pt-2 border-t border-border flex items-center justify-between gap-2">
-                    <span className="text-[11px] text-text-muted">
+                    <span className="text-caption text-text-muted">
                       {selectedProfileStudent.enrollment_status === 'ENROLLED'
                         ? 'Biometrics active across all sessions'
                         : 'Face sample required for automated attendance'}
                     </span>
                     <button
                       onClick={() => openFaceEnrollmentModal(selectedProfileStudent)}
-                      className="px-2.5 py-1 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-xs transition"
+                      className="px-2.5 py-1 rounded bg-primary-soft hover:bg-primary-soft text-primary font-semibold text-xs transition"
                     >
                       {selectedProfileStudent.enrollment_status === 'ENROLLED' ? 'Re-enroll' : 'Enroll Now'}
                     </button>
@@ -1413,16 +1413,16 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                       <Progress value={profileAttendance.attendance_rate_pct} size="md" variant="auto" />
 
                       <div className="grid grid-cols-3 gap-2 pt-2 text-center">
-                        <div className="p-2 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-100">
-                          <div className="text-[10px] uppercase font-semibold">Present</div>
+                        <div className="p-2 rounded-lg bg-success-soft text-success border border-success-border">
+                          <div className="text-caption uppercase font-semibold">Present</div>
                           <div className="font-bold text-xs mt-0.5">{profileAttendance.present_sessions}</div>
                         </div>
-                        <div className="p-2 rounded-lg bg-amber-50 text-amber-800 border border-amber-100">
-                          <div className="text-[10px] uppercase font-semibold">Late</div>
+                        <div className="p-2 rounded-lg bg-warning-soft text-warning border border-warning-border">
+                          <div className="text-caption uppercase font-semibold">Late</div>
                           <div className="font-bold text-xs mt-0.5">{profileAttendance.late_sessions}</div>
                         </div>
-                        <div className="p-2 rounded-lg bg-rose-50 text-rose-800 border border-rose-100">
-                          <div className="text-[10px] uppercase font-semibold">Absent</div>
+                        <div className="p-2 rounded-lg bg-danger-soft text-danger border border-danger-border">
+                          <div className="text-caption uppercase font-semibold">Absent</div>
                           <div className="font-bold text-xs mt-0.5">{profileAttendance.absent_sessions}</div>
                         </div>
                       </div>
@@ -1441,7 +1441,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                       <button
                         type="button"
                         onClick={() => setShowFullHistory((value) => !value)}
-                        className="text-[11px] text-indigo-600 hover:text-indigo-700 font-medium hover:underline inline-flex items-center"
+                        className="text-caption text-primary hover:text-primary font-medium hover:underline inline-flex items-center"
                       >
                         {showFullHistory ? 'Show fewer' : 'Show full history'}
                       </button>
@@ -1459,7 +1459,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                   ) : (
                     <div className="border border-border rounded-lg overflow-hidden">
                       <table className="w-full text-left text-xs">
-                        <thead className="bg-surface-muted border-b border-border text-text-muted text-[10px] font-semibold">
+                        <thead className="bg-surface-muted border-b border-border text-text-muted text-caption font-semibold">
                           <tr>
                             <th className="px-3 py-2">Date</th>
                             <th className="px-3 py-2">Subject / Class</th>
@@ -1470,7 +1470,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                           {(showFullHistory ? profileAttendance.records : profileAttendance.records.slice(0, 8)).map((rec) => {
                             return (
                               <tr key={rec.id} className="hover:bg-surface-muted">
-                                <td className="px-3 py-2 text-text-muted font-mono text-[11px]">
+                                <td className="px-3 py-2 text-text-muted font-mono text-caption">
                                   {formatDateShort(rec.first_seen || rec.created_at)}
                                 </td>
                                 <td className="px-3 py-2 text-text font-medium truncate max-w-[130px]">
@@ -1494,7 +1494,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                 <button
                   type="button"
                   onClick={() => openFaceEnrollmentModal(selectedProfileStudent)}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-action hover:bg-action-hover text-on-solid text-xs font-semibold shadow-xs transition"
                 >
                   <Camera className="w-3.5 h-3.5" />
                   <span>
@@ -1520,7 +1520,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
       {/* 6. GUIDED 7-STEP MULTI-ANGLE FACE ENROLLMENT MODAL */}
       {/* ========================================================================= */}
       {isEnrollModalOpen && enrollStudent && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 select-none">
+        <div className="fixed inset-0 z-50 bg-scrim/50 flex items-center justify-center p-4 select-none">
           <div className="bg-surface border border-border rounded-2xl max-w-xl w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[92vh] flex flex-col">
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-border pb-3">
@@ -1542,8 +1542,8 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
 
             {/* Error Banner */}
             {enrollErrorMessage && (
-              <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+              <div className="p-3 rounded-lg bg-danger-soft border border-danger-border text-danger text-xs flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-danger shrink-0" />
                 <span>{enrollErrorMessage}</span>
               </div>
             )}
@@ -1554,7 +1554,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                 {/* Step Progress Dots & Indicator */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-indigo-600">
+                    <span className="font-bold text-primary">
                       Step {currentAngleIndex + 1} of {ENROLLMENT_ANGLES.length}
                     </span>
                     <span className="text-text-muted font-semibold">
@@ -1575,9 +1575,9 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                           onClick={() => setCurrentAngleIndex(idx)}
                           className={`h-1.5 rounded-full transition-all ${
                             isCaptured
-                              ? 'bg-emerald-500'
+                              ? 'bg-success-fill'
                               : isCurrent
-                              ? 'bg-indigo-600 ring-2 ring-indigo-300 ring-offset-1'
+                              ? 'bg-action ring-2 ring-primary ring-offset-1'
                               : 'bg-surface-muted'
                           }`}
                           title={`${angle.name} ${isCaptured ? '(Captured)' : ''}`}
@@ -1592,13 +1592,13 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                   <div className="text-xs sm:text-sm font-bold text-text">
                     {ENROLLMENT_ANGLES[currentAngleIndex].instruction}
                   </div>
-                  <div className="text-[11px] text-text-muted">
+                  <div className="text-caption text-text-muted">
                     {ENROLLMENT_ANGLES[currentAngleIndex].hint}
                   </div>
                 </div>
 
                 {/* Video Feed with Oval Guide Reticle */}
-                <div className="relative aspect-video bg-black rounded-xl overflow-hidden flex items-center justify-center border border-border shadow-inner">
+                <div className="relative aspect-video bg-scrim rounded-xl overflow-hidden flex items-center justify-center border border-border shadow-inner">
                   <video
                     ref={videoRef}
                     autoPlay
@@ -1611,32 +1611,32 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                   {/* Oval Face Guide Reticle */}
                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                     <div
-                      className={`w-40 h-52 sm:w-48 sm:h-64 rounded-[50%] border-2 transition-all duration-300 ${
+                      className={`w-40 h-52 sm:w-48 sm:h-64 rounded-full border-2 transition-all duration-300 ${
                         justCaptured
-                          ? 'border-emerald-400 bg-emerald-500/20 scale-105 shadow-emerald-500/50 shadow-2xl'
+                          ? 'border-success bg-success-fill/20 scale-105 shadow-success/50 shadow-2xl'
                           : faceDetected && facePosition === 'Centered' && faceQuality === 'Good'
-                          ? 'border-emerald-400 shadow-emerald-500/30 shadow-lg'
-                          : 'border-white/50 border-dashed'
+                          ? 'border-success shadow-success/30 shadow-lg'
+                          : 'border-on-solid/50 border-dashed'
                       }`}
                     />
                   </div>
 
                   {/* Capture Flash Overlay */}
                   {justCaptured && (
-                    <div className="absolute inset-0 bg-emerald-500/20 backdrop-blur-2xs flex items-center justify-center transition-opacity animate-in fade-in-50">
-                      <div className="w-14 h-14 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-xl animate-bounce">
+                    <div className="absolute inset-0 bg-success-fill/20 backdrop-blur-2xs flex items-center justify-center transition-opacity animate-in fade-in-50">
+                      <div className="w-14 h-14 rounded-full bg-success-fill text-on-solid flex items-center justify-center shadow-xl animate-bounce">
                         <Check className="w-8 h-8" />
                       </div>
                     </div>
                   )}
 
                   {cameraError && (
-                    <div className="absolute inset-0 bg-slate-950 flex flex-col items-center justify-center p-4 text-center text-rose-400 text-xs space-y-2">
-                      <AlertTriangle className="w-6 h-6 text-rose-500" />
+                    <div className="absolute inset-0 bg-camera-canvas flex flex-col items-center justify-center p-4 text-center text-danger text-xs space-y-2">
+                      <AlertTriangle className="w-6 h-6 text-danger" />
                       <p>{cameraError}</p>
                       <button
                         onClick={startWebcam}
-                        className="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs hover:bg-slate-700"
+                        className="px-3 py-1.5 rounded-lg bg-camera-control text-on-solid text-xs hover:bg-camera-control"
                       >
                         Try Again
                       </button>
@@ -1650,7 +1650,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                   <div className="p-2 rounded-lg border border-border bg-surface-muted flex items-center justify-center gap-1.5">
                     <span
                       className={`w-2 h-2 rounded-full ${
-                        faceDetected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-400'
+                        faceDetected ? 'bg-success-fill animate-pulse' : 'bg-warning-fill'
                       }`}
                     />
                     <span className="text-text-muted font-medium">
@@ -1662,7 +1662,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                   <div className="p-2 rounded-lg border border-border bg-surface-muted flex items-center justify-center gap-1.5">
                     <span
                       className={`w-2 h-2 rounded-full ${
-                        facePosition === 'Centered' ? 'bg-emerald-500' : 'bg-slate-400'
+                        facePosition === 'Centered' ? 'bg-success-fill' : 'bg-control-border'
                       }`}
                     />
                     <span className="text-text-muted font-medium">
@@ -1675,10 +1675,10 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                     <span
                       className={`w-2 h-2 rounded-full ${
                         faceQuality === 'Good'
-                          ? 'bg-emerald-500'
+                          ? 'bg-success-fill'
                           : faceQuality === 'Too Dark'
-                          ? 'bg-rose-500'
-                          : 'bg-amber-400'
+                          ? 'bg-danger-fill'
+                          : 'bg-warning-fill'
                       }`}
                     />
                     <span className="text-text-muted font-medium">
@@ -1689,7 +1689,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
 
                 {/* Captured Angle Thumbnail Strip */}
                 <div className="space-y-1">
-                  <div className="flex items-center justify-between text-[11px] text-text-muted">
+                  <div className="flex items-center justify-between text-caption text-text-muted">
                     <span>Captured Angles (click to re-take):</span>
                     <span>{Object.keys(capturedSamples).length} of 7 completed</span>
                   </div>
@@ -1706,9 +1706,9 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                           onClick={() => handleRetakeAngle(idx)}
                           className={`group relative rounded-lg border overflow-hidden p-1 flex flex-col items-center justify-center text-center transition aspect-square ${
                             isCurrent
-                              ? 'border-indigo-500 bg-indigo-50 ring-1 ring-indigo-400'
+                              ? 'border-primary bg-primary-soft ring-1 ring-primary'
                               : sample
-                              ? 'border-emerald-300 bg-emerald-50/40 hover:border-emerald-400'
+                              ? 'border-success-border bg-success-soft/40 hover:border-success'
                               : 'border-border bg-surface-muted hover:bg-surface-muted'
                           }`}
                         >
@@ -1719,14 +1719,14 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                                 alt={angle.name}
                                 className="w-full h-full object-cover rounded"
                               />
-                              <div className="absolute top-1 right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-xs">
+                              <div className="absolute top-1 right-1 w-3.5 h-3.5 rounded-full bg-success-fill text-on-solid flex items-center justify-center shadow-xs">
                                 <Check className="w-2.5 h-2.5" />
                               </div>
                             </>
                           ) : (
-                            <div className="flex flex-col items-center justify-center p-1 text-[10px] text-text-muted leading-tight">
+                            <div className="flex flex-col items-center justify-center p-1 text-caption text-text-muted leading-tight">
                               <span className="font-semibold">{idx + 1}</span>
-                              <span className="text-[9px] truncate w-full">{angle.name.split(' ')[0]}</span>
+                              <span className="text-caption truncate w-full">{angle.name.split(' ')[0]}</span>
                             </div>
                           )}
                         </button>
@@ -1743,7 +1743,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                       closeFaceEnrollmentModal();
                       openQrEnrollModal(enrollStudent);
                     }}
-                    className="text-xs text-indigo-600 hover:text-indigo-800 font-semibold flex items-center gap-1.5"
+                    className="text-xs text-primary hover:text-primary font-semibold flex items-center gap-1.5"
                   >
                     <Smartphone className="w-3.5 h-3.5" />
                     <span>Enroll via Phone QR</span>
@@ -1762,7 +1762,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                       type="button"
                       onClick={handleCaptureCurrentAngle}
                       disabled={isCapturingSample || !cameraActive}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-action hover:bg-action-hover text-on-solid text-xs font-semibold shadow-xs transition disabled:opacity-50"
                     >
                       {isCapturingSample ? (
                         <>
@@ -1785,7 +1785,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
             {enrollStep === 'summary' && (
               <div className="space-y-4 py-2">
                 <div className="text-center space-y-1">
-                  <div className="w-11 h-11 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mx-auto shadow-2xs">
+                  <div className="w-11 h-11 rounded-full bg-success-soft border border-success-border text-success flex items-center justify-center mx-auto shadow-2xs">
                     <CheckCircle2 className="w-6 h-6" />
                   </div>
                   <h4 className="text-base font-bold text-text">Multi-Angle Enrollment Complete</h4>
@@ -1805,12 +1805,12 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                           {sample ? (
                             <img src={sample.dataUrl} alt={angle.name} className="w-full h-full object-cover" />
                           ) : (
-                            <div className="w-full h-full flex items-center justify-center text-text-muted text-[10px]">
+                            <div className="w-full h-full flex items-center justify-center text-text-muted text-caption">
                               Skipped
                             </div>
                           )}
                         </div>
-                        <div className="text-[10px] font-semibold text-text truncate">{angle.name.split(' ')[0]}</div>
+                        <div className="text-caption font-semibold text-text truncate">{angle.name.split(' ')[0]}</div>
                       </div>
                     );
                   })}
@@ -1831,7 +1831,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                   <button
                     type="button"
                     onClick={handleCompleteEnrollment}
-                    className="inline-flex items-center gap-1.5 px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition"
+                    className="inline-flex items-center gap-1.5 px-5 py-2 rounded-lg bg-action hover:bg-action-hover text-on-solid text-xs font-semibold shadow-xs transition"
                   >
                     <span>Complete Enrollment</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -1843,7 +1843,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
             {/* STEP 3: SUCCESS STATE */}
             {enrollStep === 'success' && (
               <div className="py-8 text-center space-y-4">
-                <div className="w-14 h-14 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 mx-auto shadow-xs">
+                <div className="w-14 h-14 rounded-full bg-success-soft border border-success-border flex items-center justify-center text-success mx-auto shadow-xs">
                   <Check className="w-7 h-7" />
                 </div>
                 <div>
@@ -1855,7 +1855,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                 <button
                   type="button"
                   onClick={closeFaceEnrollmentModal}
-                  className="px-6 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition"
+                  className="px-6 py-2 rounded-lg bg-action hover:bg-action-hover text-on-solid text-xs font-semibold shadow-xs transition"
                 >
                   Done
                 </button>
@@ -1869,7 +1869,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
       {/* 7. MODAL: REGISTER STUDENT */}
       {/* ========================================================================= */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-scrim/50 flex items-center justify-center p-4">
           <div className="bg-surface border border-border rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-xl space-y-4">
             <div className="flex items-center justify-between border-b border-border pb-3">
               <h3 className="font-bold text-text text-sm">Register student</h3>
@@ -1879,7 +1879,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
             </div>
 
             {modalError && (
-              <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs">
+              <div className="p-2.5 rounded-lg bg-danger-soft border border-danger-border text-danger text-xs">
                 {modalError}
               </div>
             )}
@@ -1895,7 +1895,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                     value={formData.first_name}
                     onChange={handleFormChange}
                     placeholder="e.g. Rahul"
-                    className="w-full bg-surface-muted border border-border rounded-lg px-3 py-1.5 text-xs text-text focus:bg-surface focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                    className="w-full bg-surface-muted border border-border rounded-lg px-3 py-1.5 text-xs text-text focus:bg-surface focus:outline-none focus:ring-1 focus:ring-primary"
                   />
                 </div>
                 <div className="space-y-1">
@@ -1907,7 +1907,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                     value={formData.last_name}
                     onChange={handleFormChange}
                     placeholder="e.g. Sharma"
-                    className="w-full bg-surface-muted border border-border rounded-lg px-3 py-1.5 text-xs text-text focus:bg-surface focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                    className="w-full bg-surface-muted border border-border rounded-lg px-3 py-1.5 text-xs text-text focus:bg-surface focus:outline-none focus:ring-1 focus:ring-primary"
                   />
                 </div>
               </div>
@@ -1922,7 +1922,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                     value={formData.roll_number}
                     onChange={handleFormChange}
                     placeholder="22CSE041"
-                    className="w-full bg-surface-muted border border-border rounded-lg px-3 py-1.5 text-xs text-text focus:bg-surface focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                    className="w-full bg-surface-muted border border-border rounded-lg px-3 py-1.5 text-xs text-text focus:bg-surface focus:outline-none focus:ring-1 focus:ring-primary"
                   />
                 </div>
                 <div className="space-y-1">
@@ -1934,7 +1934,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                     value={formData.student_code}
                     onChange={handleFormChange}
                     placeholder="STU-041"
-                    className="w-full bg-surface-muted border border-border rounded-lg px-3 py-1.5 text-xs text-text focus:bg-surface focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                    className="w-full bg-surface-muted border border-border rounded-lg px-3 py-1.5 text-xs text-text focus:bg-surface focus:outline-none focus:ring-1 focus:ring-primary"
                   />
                 </div>
               </div>
@@ -1948,7 +1948,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                   value={formData.email}
                   onChange={handleFormChange}
                   placeholder="rahul.sharma@campus.edu"
-                  className="w-full bg-surface-muted border border-border rounded-lg px-3 py-1.5 text-xs text-text focus:bg-surface focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                  className="w-full bg-surface-muted border border-border rounded-lg px-3 py-1.5 text-xs text-text focus:bg-surface focus:outline-none focus:ring-1 focus:ring-primary"
                 />
               </div>
 
@@ -1961,7 +1961,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                     value={formData.class_name}
                     onChange={handleFormChange}
                     placeholder="CSE-4A"
-                    className="w-full bg-surface-muted border border-border rounded-lg px-3 py-1.5 text-xs text-text focus:bg-surface focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                    className="w-full bg-surface-muted border border-border rounded-lg px-3 py-1.5 text-xs text-text focus:bg-surface focus:outline-none focus:ring-1 focus:ring-primary"
                   />
                   <StudentBatchSelect className={formData.class_name} value={formData.batch_id} onChange={batch_id => setFormData(prev => ({...prev,batch_id}))} />
                 </div>
@@ -1973,7 +1973,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                     value={formData.section}
                     onChange={handleFormChange}
                     placeholder="A"
-                    className="w-full bg-surface-muted border border-border rounded-lg px-3 py-1.5 text-xs text-text focus:bg-surface focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                    className="w-full bg-surface-muted border border-border rounded-lg px-3 py-1.5 text-xs text-text focus:bg-surface focus:outline-none focus:ring-1 focus:ring-primary"
                   />
                 </div>
               </div>
@@ -1989,7 +1989,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                 <button
                   type="submit"
                   disabled={formSubmitting}
-                  className="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-xs disabled:opacity-50"
+                  className="px-4 py-1.5 rounded-lg bg-action hover:bg-action-hover text-on-solid font-semibold shadow-xs disabled:opacity-50"
                 >
                   Register & Continue
                 </button>
@@ -2003,7 +2003,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
       {/* 8. MODAL: EDIT STUDENT */}
       {/* ========================================================================= */}
       {isEditModalOpen && activeStudent && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-scrim/50 flex items-center justify-center p-4">
           <div className="bg-surface border border-border rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-xl space-y-4">
             <div className="flex items-center justify-between border-b border-border pb-3">
               <h3 className="font-bold text-text text-sm">Edit Student</h3>
@@ -2021,7 +2021,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                     name="first_name"
                     value={formData.first_name}
                     onChange={handleFormChange}
-                    className="w-full bg-surface-muted border border-border rounded-lg px-3 py-1.5 text-xs text-text focus:bg-surface focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                    className="w-full bg-surface-muted border border-border rounded-lg px-3 py-1.5 text-xs text-text focus:bg-surface focus:outline-none focus:ring-1 focus:ring-primary"
                   />
                 </div>
                 <div className="space-y-1">
@@ -2031,7 +2031,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                     name="last_name"
                     value={formData.last_name}
                     onChange={handleFormChange}
-                    className="w-full bg-surface-muted border border-border rounded-lg px-3 py-1.5 text-xs text-text focus:bg-surface focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                    className="w-full bg-surface-muted border border-border rounded-lg px-3 py-1.5 text-xs text-text focus:bg-surface focus:outline-none focus:ring-1 focus:ring-primary"
                   />
                 </div>
               </div>
@@ -2043,7 +2043,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                   name="email"
                   value={formData.email}
                   onChange={handleFormChange}
-                  className="w-full bg-surface-muted border border-border rounded-lg px-3 py-1.5 text-xs text-text focus:bg-surface focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                  className="w-full bg-surface-muted border border-border rounded-lg px-3 py-1.5 text-xs text-text focus:bg-surface focus:outline-none focus:ring-1 focus:ring-primary"
                 />
               </div>
 
@@ -2055,7 +2055,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                     name="class_name"
                     value={formData.class_name}
                     onChange={handleFormChange}
-                    className="w-full bg-surface-muted border border-border rounded-lg px-3 py-1.5 text-xs text-text focus:bg-surface focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                    className="w-full bg-surface-muted border border-border rounded-lg px-3 py-1.5 text-xs text-text focus:bg-surface focus:outline-none focus:ring-1 focus:ring-primary"
                   />
                 </div>
                 <StudentBatchSelect className={formData.class_name} value={formData.batch_id}
@@ -2080,7 +2080,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                 <button
                   type="submit"
                   disabled={formSubmitting}
-                  className="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-xs disabled:opacity-50"
+                  className="px-4 py-1.5 rounded-lg bg-action hover:bg-action-hover text-on-solid font-semibold shadow-xs disabled:opacity-50"
                 >
                   Save Changes
                 </button>
@@ -2094,9 +2094,9 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
       {/* 9. MODAL: DELETE CONFIRMATION */}
       {/* ========================================================================= */}
       {isDeleteModalOpen && activeStudent && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-scrim/50 flex items-center justify-center p-4">
           <div className="bg-surface border border-border rounded-2xl max-w-sm w-full p-5 shadow-xl text-center space-y-4">
-            <div className="w-10 h-10 rounded-full bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600 mx-auto">
+            <div className="w-10 h-10 rounded-full bg-danger-soft border border-danger-border flex items-center justify-center text-danger mx-auto">
               <AlertTriangle className="w-5 h-5" />
             </div>
             <div>
@@ -2115,7 +2115,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
               <button
                 onClick={handleDeleteSubmit}
                 disabled={formSubmitting}
-                className="px-4 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-xs transition disabled:opacity-50"
+                className="px-4 py-1.5 rounded-lg bg-danger-fill hover:bg-danger-fill text-on-solid text-xs font-semibold shadow-xs transition disabled:opacity-50"
               >
                 Delete Student
               </button>
@@ -2128,7 +2128,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
       {/* 10. MODAL: QR MOBILE ENROLLMENT */}
       {/* ========================================================================= */}
       {isQrModalOpen && activeStudent && qrCodeUrl && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-scrim/50 flex items-center justify-center p-4">
           <div className="bg-surface border border-border rounded-2xl max-w-sm w-full p-5 shadow-2xl text-center space-y-4">
             <div className="flex items-center justify-between border-b border-border pb-3">
               <h3 className="font-bold text-text text-sm">Mobile Face Enrollment</h3>
@@ -2149,15 +2149,15 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-indigo-600 animate-ping" />
+                <span className="w-2 h-2 rounded-full bg-action animate-ping" />
                 <span className="text-xs font-bold text-text">
                   {activeStudent.first_name} {activeStudent.last_name}
                 </span>
-                <span className="text-[11px] text-text-muted font-mono">
+                <span className="text-caption text-text-muted font-mono">
                   ({activeStudent.roll_number || activeStudent.student_code})
                 </span>
               </div>
-              <p className="text-[11px] text-text-muted max-w-xs mx-auto">
+              <p className="text-caption text-text-muted max-w-xs mx-auto">
                 Scan this QR code with the student&apos;s phone to complete multi-angle face enrollment directly on their device.
               </p>
             </div>
@@ -2175,7 +2175,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                 type="text"
                 readOnly
                 value={mobileEnrollLink}
-                className="bg-transparent text-[11px] text-text-muted font-mono flex-1 outline-none truncate px-1"
+                className="bg-transparent text-caption text-text-muted font-mono flex-1 outline-none truncate px-1"
               />
               <button
                 onClick={handleCopyQrLink}
@@ -2183,8 +2183,8 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
               >
                 {isCopiedQr ? (
                   <>
-                    <Check className="w-3 h-3 text-emerald-600" />
-                    <span className="text-emerald-700">Copied!</span>
+                    <Check className="w-3 h-3 text-success" />
+                    <span className="text-success">Copied!</span>
                   </>
                 ) : (
                   <>
@@ -2200,7 +2200,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
                 setIsQrModalOpen(false);
                 loadData();
               }}
-              className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition"
+              className="w-full py-2.5 rounded-xl bg-action hover:bg-action-hover text-on-solid text-xs font-semibold shadow-xs transition"
             >
               Done & Refresh Directory
             </button>

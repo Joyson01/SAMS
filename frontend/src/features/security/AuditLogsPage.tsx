@@ -112,13 +112,13 @@ export const AuditLogsPage: React.FC = () => {
   const getActionBadgeColor = (action: string) => {
     switch (action.toUpperCase()) {
       case 'MANUAL_OVERRIDE':
-        return 'bg-purple-500/10 text-purple-800 dark:text-purple-200 border-purple-500/30';
+        return 'bg-action/10 text-primary dark:text-primary border-primary/30';
       case 'CREATE':
-        return 'bg-emerald-500/10 text-success border-emerald-500/30';
+        return 'bg-success-fill/10 text-success border-success/30';
       case 'UPDATE':
-        return 'bg-sky-500/10 text-sky-800 dark:text-sky-200 border-sky-500/30';
+        return 'bg-info-fill/10 text-info dark:text-info border-info/30';
       case 'DELETE':
-        return 'bg-rose-500/10 text-danger border-rose-500/30';
+        return 'bg-danger-fill/10 text-danger border-danger/30';
       default:
         return 'bg-surface text-text border-border';
     }
@@ -245,7 +245,7 @@ export const AuditLogsPage: React.FC = () => {
                 </td>
                 <td className="py-3 px-4">
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${getActionBadgeColor(
+                    className={`px-2 py-0.5 rounded-full text-caption font-bold border ${getActionBadgeColor(
                       log.action
                     )}`}
                   >
@@ -294,19 +294,19 @@ export const AuditLogsPage: React.FC = () => {
             <div className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-surface p-3 rounded-xl border border-border">
                 <div>
-                  <span className="text-text-muted block text-[10px] uppercase">Action</span>
+                  <span className="text-text-muted block text-caption uppercase">Action</span>
                   <span className="font-bold text-text">{selectedLog.action}</span>
                 </div>
                 <div>
-                  <span className="text-text-muted block text-[10px] uppercase">Entity</span>
+                  <span className="text-text-muted block text-caption uppercase">Entity</span>
                   <span className="font-mono text-text">{selectedLog.entity_type}</span>
                 </div>
                 <div>
-                  <span className="text-text-muted block text-[10px] uppercase">User</span>
+                  <span className="text-text-muted block text-caption uppercase">User</span>
                   <span className="font-semibold text-text">{selectedLog.username}</span>
                 </div>
                 <div>
-                  <span className="text-text-muted block text-[10px] uppercase">Timestamp</span>
+                  <span className="text-text-muted block text-caption uppercase">Timestamp</span>
                   <span className="text-text font-mono">
                     {new Date(selectedLog.created_at).toLocaleString()}
                   </span>
@@ -343,20 +343,20 @@ export const AuditLogsPage: React.FC = () => {
                 <span className="text-text-muted font-semibold block">Record changes</span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div className="bg-surface p-3 rounded-xl border border-border/80">
-                    <span className="text-[10px] text-danger font-bold uppercase block mb-1">
+                    <span className="text-caption text-danger font-bold uppercase block mb-1">
                       Before (Old Values)
                     </span>
-                    <pre className="font-mono text-[10px] text-text overflow-x-auto">
+                    <pre className="font-mono text-caption text-text overflow-x-auto">
                       {selectedLog.old_values
                         ? JSON.stringify(selectedLog.old_values, null, 2)
                         : 'None'}
                     </pre>
                   </div>
                   <div className="bg-surface p-3 rounded-xl border border-border/80">
-                    <span className="text-[10px] text-success font-bold uppercase block mb-1">
+                    <span className="text-caption text-success font-bold uppercase block mb-1">
                       After (New Values)
                     </span>
-                    <pre className="font-mono text-[10px] text-text overflow-x-auto">
+                    <pre className="font-mono text-caption text-text overflow-x-auto">
                       {selectedLog.new_values
                         ? JSON.stringify(selectedLog.new_values, null, 2)
                         : 'None'}

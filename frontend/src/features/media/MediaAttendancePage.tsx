@@ -300,7 +300,7 @@ export const MediaAttendancePage: React.FC<MediaAttendancePageProps> = ({ onNavi
         {onNavigate && (
           <button
             onClick={() => onNavigate('attendance')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-muted hover:bg-slate-200 text-text text-xs font-bold transition self-start sm:self-auto"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-muted hover:bg-surface-strong text-text text-xs font-bold transition self-start sm:self-auto"
           >
             <span>View Attendance Sessions</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -310,30 +310,30 @@ export const MediaAttendancePage: React.FC<MediaAttendancePageProps> = ({ onNavi
 
       {/* In-App Notifications Banner */}
       {errorMessage && (
-        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start justify-between gap-3 animate-in fade-in-50">
+        <div className="p-4 rounded-2xl bg-danger-soft border border-danger-border text-danger text-xs flex items-start justify-between gap-3 animate-in fade-in-50">
           <div className="flex items-start gap-2.5">
-            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+            <AlertCircle className="w-4 h-4 text-danger shrink-0 mt-0.5" />
             <div>
               <div className="font-bold">Error Processing Media</div>
-              <div className="text-[11px] text-rose-700 mt-0.5">{errorMessage}</div>
+              <div className="text-caption text-danger mt-0.5">{errorMessage}</div>
             </div>
           </div>
-          <button onClick={() => setErrorMessage(null)} className="text-rose-500 hover:text-rose-700 p-1">
+          <button onClick={() => setErrorMessage(null)} className="text-danger hover:text-danger p-1">
             <X className="w-4 h-4" />
           </button>
         </div>
       )}
 
       {successMessage && (
-        <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-start justify-between gap-3 animate-in fade-in-50">
+        <div className="p-4 rounded-2xl bg-success-soft border border-success-border text-success text-xs flex items-start justify-between gap-3 animate-in fade-in-50">
           <div className="flex items-start gap-2.5">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+            <CheckCircle2 className="w-4 h-4 text-success shrink-0 mt-0.5" />
             <div>
               <div className="font-bold">Success</div>
-              <div className="text-[11px] text-emerald-700 mt-0.5">{successMessage}</div>
+              <div className="text-caption text-success mt-0.5">{successMessage}</div>
             </div>
           </div>
-          <button onClick={() => setSuccessMessage(null)} className="text-emerald-500 hover:text-emerald-700 p-1">
+          <button onClick={() => setSuccessMessage(null)} className="text-success hover:text-success p-1">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -354,7 +354,7 @@ export const MediaAttendancePage: React.FC<MediaAttendancePageProps> = ({ onNavi
 
           <div className="flex items-center gap-3">
             {loadingSessions ? (
-              <div className="flex items-center gap-2 text-xs text-slate-400">
+              <div className="flex items-center gap-2 text-xs text-text-muted">
                 <RefreshCw className="w-3.5 h-3.5 animate-spin" />
                 <span>Loading sessions...</span>
               </div>
@@ -366,7 +366,7 @@ export const MediaAttendancePage: React.FC<MediaAttendancePageProps> = ({ onNavi
                   setSelectedSessionId(e.target.value);
                   setErrorMessage(null);
                 }}
-                className="min-h-11 min-w-0 max-w-full bg-surface-muted border border-border rounded-lg px-3 py-2.5 text-xs font-bold text-text focus:bg-surface focus:outline-none focus:border-blue-500 shadow-xs"
+                className="min-h-11 min-w-0 max-w-full bg-surface-muted border border-border rounded-lg px-3 py-2.5 text-xs font-bold text-text focus:bg-surface focus:outline-none focus:border-info shadow-xs"
               >
                 {!sessions.length && <option value="">No sessions available</option>}
                 {sessions.map((s) => (
@@ -384,24 +384,24 @@ export const MediaAttendancePage: React.FC<MediaAttendancePageProps> = ({ onNavi
           <div className="pt-3 border-t border-border flex flex-wrap items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-1.5 text-text">
-                <Users className="w-4 h-4 text-slate-400" />
+                <Users className="w-4 h-4 text-text-muted" />
                 <span>Enrolled Students: <strong className="text-text">{sessionBiometrics.total_enrolled_students}</strong></span>
               </div>
-              <div className="flex items-center gap-1.5 text-emerald-700">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                <span>With Face Data: <strong className="text-emerald-900">{sessionBiometrics.students_with_face_data}</strong></span>
+              <div className="flex items-center gap-1.5 text-success">
+                <CheckCircle2 className="w-4 h-4 text-success" />
+                <span>With Face Data: <strong className="text-success">{sessionBiometrics.students_with_face_data}</strong></span>
               </div>
               {sessionBiometrics.students_missing_face_data > 0 && (
-                <div className="flex items-center gap-1.5 text-amber-700">
-                  <AlertTriangle className="w-4 h-4 text-amber-600" />
-                  <span>Missing Face Data: <strong className="text-amber-900">{sessionBiometrics.students_missing_face_data}</strong></span>
+                <div className="flex items-center gap-1.5 text-warning">
+                  <AlertTriangle className="w-4 h-4 text-warning" />
+                  <span>Missing Face Data: <strong className="text-warning">{sessionBiometrics.students_missing_face_data}</strong></span>
                 </div>
               )}
             </div>
 
             {sessionBiometrics.warning_message && (
-              <span className={`px-3 py-1 rounded-xl text-[11px] font-bold ${
-                sessionBiometrics.can_process ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-rose-50 text-rose-800 border border-rose-200'
+              <span className={`px-3 py-1 rounded-xl text-caption font-bold ${
+                sessionBiometrics.can_process ? 'bg-warning-soft text-warning border border-warning-border' : 'bg-danger-soft text-danger border border-danger-border'
               }`}>
                 {sessionBiometrics.warning_message}
               </span>
@@ -410,8 +410,8 @@ export const MediaAttendancePage: React.FC<MediaAttendancePageProps> = ({ onNavi
         )}
 
         {activeTab === 'VIDEO' && isSessionCompleted && (
-          <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+          <div className="p-3 rounded-2xl bg-warning-soft border border-warning-border text-warning text-xs flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-warning shrink-0" />
             <span>
               <strong>Historical Session Notice:</strong> This session is marked as <strong>COMPLETED</strong>. Processing video will append verified attendance records to this session.
             </span>
@@ -481,7 +481,7 @@ export const MediaAttendancePage: React.FC<MediaAttendancePageProps> = ({ onNavi
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
               <div className="space-y-2">
-                <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-primary text-xs font-bold transition border border-blue-200">
+                <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-info-soft hover:bg-info-soft text-primary text-xs font-bold transition border border-info-border">
                   <Upload className="w-4 h-4" />
                   <span>Choose Video File</span>
                   <input type="file" accept="video/mp4,video/avi,video/quicktime,video/webm,video/x-matroska" onChange={handleVideoSelect} className="hidden" />
@@ -489,12 +489,12 @@ export const MediaAttendancePage: React.FC<MediaAttendancePageProps> = ({ onNavi
 
                 {videoFile && (
                   <div className="text-xs font-mono text-text-muted space-y-0.5">
-                    <div className="font-bold text-emerald-600 flex items-center gap-1">
+                    <div className="font-bold text-success flex items-center gap-1">
                       <Check className="w-3.5 h-3.5" />
                       <span>{videoFile.name}</span>
                     </div>
                     {videoMetadata && (
-                      <div className="text-slate-400">
+                      <div className="text-text-muted">
                         {videoMetadata.resolution} · {videoMetadata.duration} · {videoMetadata.size}
                       </div>
                     )}
@@ -514,9 +514,9 @@ export const MediaAttendancePage: React.FC<MediaAttendancePageProps> = ({ onNavi
                   step="0.5"
                   value={sampleFps}
                   onChange={(e) => setSampleFps(parseFloat(e.target.value))}
-                  className="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                  className="w-full h-1.5 bg-surface-strong rounded-lg appearance-none cursor-pointer accent-info"
                 />
-                <p className="text-[11px] text-slate-400">
+                <p className="text-caption text-text-muted">
                   Adaptive sampling balances processing speed and multi-frame tracking accuracy.
                 </p>
               </div>
@@ -525,7 +525,7 @@ export const MediaAttendancePage: React.FC<MediaAttendancePageProps> = ({ onNavi
             {/* Video Preview & Trigger */}
             {videoPreviewUrl && (
               <div className="space-y-4 pt-3 border-t border-border">
-                <div className="max-h-72 rounded-2xl overflow-hidden bg-black flex items-center justify-center border border-border">
+                <div className="max-h-72 rounded-2xl overflow-hidden bg-scrim flex items-center justify-center border border-border">
                   <video src={videoPreviewUrl} controls className="max-h-72 w-full object-contain" />
                 </div>
 
@@ -557,7 +557,7 @@ export const MediaAttendancePage: React.FC<MediaAttendancePageProps> = ({ onNavi
             <div className="bg-surface border border-border rounded-3xl p-6 shadow-sm space-y-4 animate-in fade-in-50">
               <div className="flex items-center justify-between border-b border-border pb-3">
                 <div className="space-y-0.5">
-                  <div className="text-xs font-bold uppercase text-slate-400 tracking-wider">Video Job Status</div>
+                  <div className="text-xs font-bold uppercase text-text-muted tracking-wider">Video Job Status</div>
                   <div className="text-base font-bold text-text">{activeVideoJob.filename}</div>
                 </div>
 
@@ -565,10 +565,10 @@ export const MediaAttendancePage: React.FC<MediaAttendancePageProps> = ({ onNavi
                   <span
                     className={`px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 ${
                       activeVideoJob.status === 'COMPLETED'
-                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                        ? 'bg-success-soft text-success border border-success-border'
                         : activeVideoJob.status === 'PROCESSING' || activeVideoJob.status === 'QUEUED'
-                        ? 'bg-blue-50 text-primary border border-blue-200'
-                        : 'bg-rose-50 text-rose-700 border border-rose-200'
+                        ? 'bg-info-soft text-primary border border-info-border'
+                        : 'bg-danger-soft text-danger border border-danger-border'
                     }`}
                   >
                     {(activeVideoJob.status === 'PROCESSING' || activeVideoJob.status === 'QUEUED') && (
@@ -581,7 +581,7 @@ export const MediaAttendancePage: React.FC<MediaAttendancePageProps> = ({ onNavi
                   {(activeVideoJob.status === 'PROCESSING' || activeVideoJob.status === 'QUEUED') && (
                     <button
                       onClick={() => handleCancelJob(activeVideoJob.id)}
-                      className="px-3 py-1 rounded-full bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-bold border border-rose-200 flex items-center gap-1 transition"
+                      className="px-3 py-1 rounded-full bg-danger-soft text-danger hover:bg-danger-soft text-xs font-bold border border-danger-border flex items-center gap-1 transition"
                     >
                       <StopCircle className="w-3.5 h-3.5" />
                       <span>Cancel</span>
@@ -607,21 +607,21 @@ export const MediaAttendancePage: React.FC<MediaAttendancePageProps> = ({ onNavi
               {/* Live Counters */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center pt-2">
                 <div className="bg-surface-muted border border-border/70 rounded-2xl p-3">
-                  <div className="text-[10px] uppercase font-bold text-slate-400">Frames Processed</div>
+                  <div className="text-caption uppercase font-bold text-text-muted">Frames Processed</div>
                   <div className="text-lg font-bold text-text mt-0.5">
                     {activeVideoJob.frames_processed || 0} / {activeVideoJob.frames_total || 0}
                   </div>
                 </div>
                 <div className="bg-surface-muted border border-border/70 rounded-2xl p-3">
-                  <div className="text-[10px] uppercase font-bold text-slate-400">Faces Tracked</div>
+                  <div className="text-caption uppercase font-bold text-text-muted">Faces Tracked</div>
                   <div className="text-lg font-bold text-text mt-0.5">{activeVideoJob.faces_detected_total || 0}</div>
                 </div>
-                <div className="bg-emerald-50/70 border border-emerald-200/60 rounded-2xl p-3">
-                  <div className="text-[10px] uppercase font-bold text-emerald-600">Students Verified</div>
-                  <div className="text-lg font-bold text-emerald-700 mt-0.5">{activeVideoJob.recognized_count || 0}</div>
+                <div className="bg-success-soft/70 border border-success-border/60 rounded-2xl p-3">
+                  <div className="text-caption uppercase font-bold text-success">Students Verified</div>
+                  <div className="text-lg font-bold text-success mt-0.5">{activeVideoJob.recognized_count || 0}</div>
                 </div>
-                <div className="bg-blue-50/70 border border-blue-200/60 rounded-2xl p-3">
-                  <div className="text-[10px] uppercase font-bold text-primary">Attendance Marked</div>
+                <div className="bg-info-soft/70 border border-info-border/60 rounded-2xl p-3">
+                  <div className="text-caption uppercase font-bold text-primary">Attendance Marked</div>
                   <div className="text-lg font-bold text-primary mt-0.5">{activeVideoJob.attendance_marked_count || 0}</div>
                 </div>
               </div>
@@ -637,13 +637,13 @@ export const MediaAttendancePage: React.FC<MediaAttendancePageProps> = ({ onNavi
         <div className="flex items-center justify-between border-b border-border pb-3">
           <div>
             <h3 className="text-base font-bold text-text">Media Attendance Processing History</h3>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-text-muted">
               Audit log of all image and video attendance jobs executed on this system.
             </p>
           </div>
           <button
             onClick={loadData}
-            className="p-2 text-slate-400 hover:text-text-muted transition rounded-lg hover:bg-surface-muted"
+            className="p-2 text-text-muted hover:text-text-muted transition rounded-lg hover:bg-surface-muted"
             title="Refresh History"
           >
             <RefreshCw className="w-4 h-4" />
@@ -651,17 +651,17 @@ export const MediaAttendancePage: React.FC<MediaAttendancePageProps> = ({ onNavi
         </div>
 
         {jobs.length === 0 ? (
-          <div className="p-12 text-center text-slate-400 text-xs space-y-2">
-            <Film className="w-8 h-8 text-slate-300 mx-auto" />
+          <div className="p-12 text-center text-text-muted text-xs space-y-2">
+            <Film className="w-8 h-8 text-text-muted mx-auto" />
             <p className="font-bold text-text">No media processing history yet</p>
-            <p className="text-slate-400 max-w-sm mx-auto">
+            <p className="text-text-muted max-w-sm mx-auto">
               Upload a classroom image or lecture video to begin attendance processing.
             </p>
           </div>
         ) : (
           <div className="overflow-x-auto border border-border rounded-2xl">
             <table className="w-full text-left text-xs">
-              <thead className="bg-surface-muted text-text-muted border-b border-border font-bold uppercase text-[10px]">
+              <thead className="bg-surface-muted text-text-muted border-b border-border font-bold uppercase text-caption">
                 <tr>
                   <th className="p-3">Date</th>
                   <th className="p-3">Media</th>
@@ -677,52 +677,52 @@ export const MediaAttendancePage: React.FC<MediaAttendancePageProps> = ({ onNavi
               <tbody className="divide-y divide-border text-text">
                 {jobs.map((job) => (
                   <tr key={job.id} className="hover:bg-surface-muted/70 transition">
-                    <td className="p-3 whitespace-nowrap text-[11px] text-text-muted font-mono">
+                    <td className="p-3 whitespace-nowrap text-caption text-text-muted font-mono">
                       {new Date(job.created_at).toLocaleString()}
                     </td>
                     <td className="p-3">
                       <div className="font-bold text-text flex items-center gap-1.5">
                         {job.media_type === 'IMAGE' ? (
-                          <ImageIcon className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+                          <ImageIcon className="w-3.5 h-3.5 text-info shrink-0" />
                         ) : (
-                          <Film className="w-3.5 h-3.5 text-purple-500 shrink-0" />
+                          <Film className="w-3.5 h-3.5 text-primary shrink-0" />
                         )}
                         <span className="truncate max-w-[140px]">{job.filename}</span>
                       </div>
-                      <div className="text-[10px] text-slate-400">{job.resolution || '—'}</div>
+                      <div className="text-caption text-text-muted">{job.resolution || '—'}</div>
                     </td>
                     <td className="p-3">
                       <div className="font-bold text-text">{job.session_subject || 'Session'}</div>
-                      <div className="text-[10px] text-slate-400">{job.session_class || 'TE-B'}</div>
+                      <div className="text-caption text-text-muted">{job.session_class || 'TE-B'}</div>
                     </td>
                     <td className="p-3">
                       <span
-                        className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${
+                        className={`px-2 py-0.5 rounded-full font-bold text-caption ${
                           job.status === 'COMPLETED'
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            ? 'bg-success-soft text-success border border-success-border'
                             : job.status === 'PROCESSING' || job.status === 'QUEUED'
-                            ? 'bg-blue-50 text-primary border border-blue-200'
-                            : 'bg-rose-50 text-rose-700 border border-rose-200'
+                            ? 'bg-info-soft text-primary border border-info-border'
+                            : 'bg-danger-soft text-danger border border-danger-border'
                         }`}
                       >
                         {job.status}
                       </span>
                     </td>
                     <td className="p-3 text-right font-mono font-bold text-text">{job.faces_detected_total || 0}</td>
-                    <td className="p-3 text-right font-mono font-bold text-emerald-600">{job.recognized_count || 0}</td>
+                    <td className="p-3 text-right font-mono font-bold text-success">{job.recognized_count || 0}</td>
                     <td className="p-3 text-right font-mono text-text-muted">{job.unknown_count || 0}</td>
                     <td className="p-3 text-right font-mono font-bold text-primary">{job.attendance_marked_count || 0}</td>
                     <td className="p-3 text-center">
                       <div className="flex items-center justify-center gap-1.5">
                         <button
                           onClick={() => setSelectedJobDetails(job)}
-                          className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-primary text-[11px] font-bold transition border border-blue-200"
+                          className="px-2.5 py-1 rounded-lg bg-info-soft hover:bg-info-soft text-primary text-caption font-bold transition border border-info-border"
                         >
                           View
                         </button>
                         <button
                           onClick={() => handleDeleteJob(job.id)}
-                          className="p-1 rounded-lg text-slate-400 hover:text-rose-600 transition"
+                          className="p-1 rounded-lg text-text-muted hover:text-danger transition"
                           title="Delete Job Record"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -739,7 +739,7 @@ export const MediaAttendancePage: React.FC<MediaAttendancePageProps> = ({ onNavi
 
       {/* Detailed Job Results Modal */}
       {selectedJobDetails && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-scrim/60 flex items-center justify-center p-4">
           <div className="bg-surface rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 shadow-2xl space-y-5 animate-in zoom-in-95">
             <div className="flex items-center justify-between border-b border-border pb-3">
               <div>
@@ -749,11 +749,11 @@ export const MediaAttendancePage: React.FC<MediaAttendancePageProps> = ({ onNavi
                     {selectedJobDetails.media_type}
                   </span>
                 </h3>
-                <p className="text-xs text-slate-400 font-mono mt-0.5">{selectedJobDetails.filename}</p>
+                <p className="text-xs text-text-muted font-mono mt-0.5">{selectedJobDetails.filename}</p>
               </div>
               <button
                 onClick={() => setSelectedJobDetails(null)}
-                className="p-1.5 rounded-full hover:bg-surface-muted text-slate-400 hover:text-text-muted transition"
+                className="p-1.5 rounded-full hover:bg-surface-muted text-text-muted hover:text-text-muted transition"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -761,19 +761,19 @@ export const MediaAttendancePage: React.FC<MediaAttendancePageProps> = ({ onNavi
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
               <div className="p-3 rounded-2xl bg-surface-muted border border-border">
-                <div className="text-[10px] uppercase font-bold text-slate-400">Faces Detected</div>
+                <div className="text-caption uppercase font-bold text-text-muted">Faces Detected</div>
                 <div className="text-lg font-black text-text mt-0.5">{selectedJobDetails.faces_detected_total || 0}</div>
               </div>
-              <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-100">
-                <div className="text-[10px] uppercase font-bold text-emerald-600">Verified Students</div>
-                <div className="text-lg font-black text-emerald-700 mt-0.5">{selectedJobDetails.recognized_count || 0}</div>
+              <div className="p-3 rounded-2xl bg-success-soft border border-success-border">
+                <div className="text-caption uppercase font-bold text-success">Verified Students</div>
+                <div className="text-lg font-black text-success mt-0.5">{selectedJobDetails.recognized_count || 0}</div>
               </div>
-              <div className="p-3 rounded-2xl bg-blue-50 border border-blue-100">
-                <div className="text-[10px] uppercase font-bold text-primary">Attendance Marked</div>
+              <div className="p-3 rounded-2xl bg-info-soft border border-info-border">
+                <div className="text-caption uppercase font-bold text-primary">Attendance Marked</div>
                 <div className="text-lg font-black text-primary mt-0.5">{selectedJobDetails.attendance_marked_count || 0}</div>
               </div>
               <div className="p-3 rounded-2xl bg-surface-muted border border-border">
-                <div className="text-[10px] uppercase font-bold text-text-muted">Unknown Faces</div>
+                <div className="text-caption uppercase font-bold text-text-muted">Unknown Faces</div>
                 <div className="text-lg font-black text-text mt-0.5">{selectedJobDetails.unknown_count || 0}</div>
               </div>
             </div>
@@ -784,7 +784,7 @@ export const MediaAttendancePage: React.FC<MediaAttendancePageProps> = ({ onNavi
                 <h4 className="text-xs font-bold text-text">Recognized Students</h4>
                 <div className="overflow-x-auto border border-border rounded-xl">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-surface-muted text-text-muted border-b border-border font-bold uppercase text-[10px]">
+                    <thead className="bg-surface-muted text-text-muted border-b border-border font-bold uppercase text-caption">
                       <tr>
                         <th className="p-2.5">Student Name</th>
                         <th className="p-2.5">Roll / Code</th>
@@ -797,15 +797,15 @@ export const MediaAttendancePage: React.FC<MediaAttendancePageProps> = ({ onNavi
                       {selectedJobDetails.summary_json.recognized.map((st, idx: number) => (
                         <tr key={idx}>
                           <td className="p-2.5 font-bold text-text">{st.student_name}</td>
-                          <td className="p-2.5 font-mono text-[11px] text-text-muted">{st.roll_number || st.student_code || '—'}</td>
-                          <td className="p-2.5 font-mono font-bold text-emerald-600">{st.confidence_pct}%</td>
+                          <td className="p-2.5 font-mono text-caption text-text-muted">{st.roll_number || st.student_code || '—'}</td>
+                          <td className="p-2.5 font-mono font-bold text-success">{st.confidence_pct}%</td>
                           <td className="p-2.5">
-                            <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-100">
+                            <span className="px-2 py-0.5 rounded bg-success-soft text-success font-bold text-caption border border-success-border">
                               {st.status || 'VERIFIED'}
                             </span>
                           </td>
                           <td className="p-2.5">
-                            <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[10px] border border-emerald-200">
+                            <span className="px-2.5 py-0.5 rounded-full bg-success-soft text-success font-bold text-caption border border-success-border">
                               MARKED PRESENT
                             </span>
                           </td>
@@ -818,11 +818,11 @@ export const MediaAttendancePage: React.FC<MediaAttendancePageProps> = ({ onNavi
             )}
 
             {selectedJobDetails.error_message && (
-              <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2">
-                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+              <div className="p-3.5 rounded-2xl bg-danger-soft border border-danger-border text-danger text-xs flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-danger shrink-0 mt-0.5" />
                 <div>
                   <div className="font-bold">Error Details:</div>
-                  <div className="font-mono text-[11px] text-rose-700 mt-0.5">{selectedJobDetails.error_message}</div>
+                  <div className="font-mono text-caption text-danger mt-0.5">{selectedJobDetails.error_message}</div>
                 </div>
               </div>
             )}

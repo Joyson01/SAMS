@@ -44,9 +44,9 @@ export function PeriodCalendar({ records }: { records: PeriodRecord[] }) {
 
   function renderRecord(record: PeriodRecord) {
     const status = record.status.replace(/^MANUAL_/, '');
-    const tone = status === 'PRESENT' ? 'border-green-600 bg-green-50 text-green-900 dark:bg-green-950 dark:text-green-100'
-      : status === 'ABSENT' ? 'border-red-600 bg-red-50 text-red-900 dark:bg-red-950 dark:text-red-100'
-      : 'border-amber-600 bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-100';
+    const tone = status === 'PRESENT' ? 'border-success bg-success-soft text-success dark:bg-success-fill dark:text-success'
+      : status === 'ABSENT' ? 'border-danger bg-danger-soft text-danger dark:bg-danger-fill dark:text-danger'
+      : 'border-warning bg-warning-soft text-warning dark:bg-warning-fill dark:text-warning';
     const fullName = record.subject_name || record.subject;
     const isSelfLearning = /\(SL\)|\sSL$/i.test(record.subject);
     const code = names[fullName] || (/^SEAM\b/.test(record.subject) ? 'SEAM' : fullName);

@@ -26,7 +26,7 @@ export const Tabs: React.FC<TabsProps> = ({
 }) => {
   if (variant === 'underline') {
     return (
-      <div className={`flex max-w-full flex-wrap items-center gap-x-4 border-b border-slate-200 ${className}`}>
+      <div className={`flex max-w-full flex-wrap items-center gap-x-4 border-b border-border ${className}`}>
         {items.map((tab) => {
           const isActive = tab.id === activeId;
           return (
@@ -38,7 +38,7 @@ export const Tabs: React.FC<TabsProps> = ({
               className={`flex items-center gap-2 pb-2.5 px-1 border-b-2 font-medium text-xs sm:text-sm transition-colors cursor-pointer ${
                 isActive
                   ? 'border-primary text-primary font-semibold'
-                  : 'border-transparent text-slate-500 hover:text-slate-800'
+                  : 'border-transparent text-text-muted hover:text-text'
               }`}
             >
               {tab.icon && <span className="shrink-0">{tab.icon}</span>}
@@ -46,7 +46,7 @@ export const Tabs: React.FC<TabsProps> = ({
               {typeof tab.count === 'number' && (
                 <span
                   className={`px-1.5 py-0.5 rounded-full text-xs font-medium ${
-                    isActive ? 'bg-surface-muted text-text' : 'bg-slate-100 text-slate-600'
+                    isActive ? 'bg-surface-muted text-text' : 'bg-surface-muted text-text-muted'
                   }`}
                 >
                   {tab.count}
@@ -61,7 +61,7 @@ export const Tabs: React.FC<TabsProps> = ({
 
   return (
     <div
-      className={`inline-flex max-w-full flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-lg text-xs font-medium text-slate-600 ${className}`}
+      className={`inline-flex max-w-full flex-wrap items-center gap-1 bg-surface-muted p-1 rounded-lg text-xs font-medium text-text-muted ${className}`}
     >
       {items.map((tab) => {
         const isActive = tab.id === activeId;
@@ -73,8 +73,8 @@ export const Tabs: React.FC<TabsProps> = ({
             onClick={() => onChange(tab.id)}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md transition-colors cursor-pointer ${
               isActive
-                ? 'bg-white text-slate-900 font-semibold shadow-xs'
-                : 'hover:text-slate-900 text-slate-600'
+                ? 'bg-surface text-text font-semibold shadow-xs'
+                : 'hover:text-text text-text-muted'
             } ${size === 'sm' ? 'text-xs' : 'text-sm'}`}
           >
             {tab.icon && <span className="shrink-0">{tab.icon}</span>}
@@ -82,7 +82,7 @@ export const Tabs: React.FC<TabsProps> = ({
             {typeof tab.count === 'number' && (
               <span
                 className={`ml-1 px-1.5 py-0.5 rounded-full text-xs font-medium ${
-                  isActive ? 'bg-surface-muted text-text' : 'bg-slate-200 text-slate-600'
+                  isActive ? 'bg-surface-muted text-text' : 'bg-surface-strong text-text-muted'
                 }`}
               >
                 {tab.count}

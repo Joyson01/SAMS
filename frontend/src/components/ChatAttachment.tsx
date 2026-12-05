@@ -84,9 +84,9 @@ function ExcelPreview({ fields }: { fields: OfficeField[] }) {
     rows.set(cell.row, row);
   }
   return <section className="file-excel-page" aria-label="Excel workbook preview">
-    <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 p-3">
+    <div className="flex flex-wrap items-center gap-2 border-b border-border p-3">
       <label className="flex min-w-0 items-center gap-2 text-sm font-medium">Worksheet
-        <select className="min-w-0 rounded border border-slate-300 bg-white p-2" value={sheet}
+        <select className="min-w-0 rounded border border-border bg-surface p-2" value={sheet}
           onChange={event => { setSheet(event.target.value); setColumnPage(0); }}>
           {sheets.map(name => <option key={name}>{name}</option>)}
         </select>
@@ -308,10 +308,10 @@ export default function ChatAttachment({ filename, path, details, onDownload, on
           <p className="file-viewer-note">Up to 500 cells · Formulas and other unsupported cell types are read-only</p>
           <ExcelPreview fields={preview} />
         </> : <div className="file-word-page">
-          <p className="mb-3 text-sm text-slate-600">Text and cell values. Download the file to view its original layout.</p>
-          <dl className="divide-y divide-slate-200">
+          <p className="mb-3 text-sm text-text-muted">Text and cell values. Download the file to view its original layout.</p>
+          <dl className="divide-y divide-border">
             {preview.map((field, index) => <div key={index} className="py-2">
-              <dt className="text-xs font-medium text-slate-600">{field.label}</dt>
+              <dt className="text-xs font-medium text-text-muted">{field.label}</dt>
               <dd className="whitespace-pre-wrap break-words">{field.value || '—'}</dd>
             </div>)}
           </dl>

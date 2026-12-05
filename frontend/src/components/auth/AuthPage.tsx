@@ -51,17 +51,17 @@ export function AuthPage({ onLogin }: { onLogin: (user: AuthUser) => void }) {
   return <main className="min-h-screen bg-background text-text">
     <header className="flex items-center justify-between border-b border-border bg-surface px-5 py-3 sm:px-10">
       <div className="flex items-center gap-2.5">
-        <img src={mascotMark} alt="" width="40" height="40" className="h-10 w-10 rounded-lg bg-[#163f30]"/>
+        <img src={mascotMark} alt="" width="40" height="40" className="h-10 w-10 rounded-lg bg-auth-brand"/>
         <span className="text-lg font-semibold tracking-tight">SAMS</span>
       </div>
       <ThemeToggle/>
     </header>
     <div className="mx-auto grid w-full max-w-5xl items-stretch px-4 py-8 sm:px-8 sm:py-14 lg:grid-cols-[.85fr_1fr]">
-      <aside className="auth-brand hidden rounded-l-xl px-10 py-12 text-white lg:flex lg:flex-col lg:justify-between">
+      <aside className="auth-brand hidden rounded-l-xl px-10 py-12 text-on-solid lg:flex lg:flex-col lg:justify-between">
         <img src={mascot} loading="lazy" decoding="async" alt="" width="144" height="144" className="h-36 w-36 object-contain"/>
         <div className="mt-12">
           <p className="max-w-xs text-3xl font-semibold leading-tight tracking-tight">College attendance portal</p>
-          <p className="mt-3 max-w-xs text-sm leading-6 text-[#d1e5d9]">Access your attendance records and classroom tools with your college account.</p>
+          <p className="mt-3 max-w-xs text-sm leading-6 text-auth-muted">Access your attendance records and classroom tools with your college account.</p>
         </div>
       </aside>
       <section className="mx-auto w-full max-w-lg rounded-xl border border-border bg-surface p-5 sm:p-9 lg:max-w-none lg:rounded-l-none lg:p-12">

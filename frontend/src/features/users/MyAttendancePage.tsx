@@ -1,3 +1,4 @@
+import { PageSkeleton } from '../../components/ui/Skeleton';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { ClipboardList, ScanFace } from 'lucide-react';
@@ -122,7 +123,7 @@ const AttendanceDashboard = memo(function AttendanceDashboard({ items, requests,
           </div>)}
         </div>
         {attended * 100 < 75 * total && (
-          <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm font-medium text-amber-900">
+          <p className="rounded-lg border border-warning-border bg-warning-soft p-3 text-sm font-medium text-warning">
             Attendance in this view is below 75%. Review the sessions below and request a correction if a mark is incorrect.
           </p>
         )}
@@ -315,7 +316,7 @@ export function MyAttendancePage({ profileView = false }: { profileView?: boolea
             {facePanel === 'update' && <FaceUpdateForm state={requests} onSaved={() => void loadRequests()} />}
           </Modal>
         </section>}
-        {!requests && !requestError && <p role="status" className="text-sm text-text-muted">Loading face setup…</p>}
+        {!requests && !requestError && <PageSkeleton label="Loading face setup" rows={3} />}
       </> : <>
         {!items.length && <section className="flex items-start gap-4 rounded-2xl border border-border bg-surface p-5">
           <ClipboardList className="mt-0.5 shrink-0 text-primary" size={24} />

@@ -1,3 +1,5 @@
+import { PageSkeleton } from '../../components/ui/Skeleton';
+import { designColor } from '../../utils/designColor';
 import { createElement, lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Camera, Check, ChevronDown, ImagePlus, ScanFace, ShieldCheck, Upload } from 'lucide-react';
 import type { FrameResult } from '../../components/camera/WebcamPanel';
@@ -247,7 +249,7 @@ export function FaceRequests({ state, onSaved }: { state: RequestState; onSaved:
             <img src={preview} alt="Photo selected for this pose" className="aspect-video w-full object-contain" />
           </div>}
           {!image && <div className="space-y-3">
-            <Suspense fallback={<p role="status">Loading camera controls…</p>}>
+            <Suspense fallback={<PageSkeleton label="Loading camera controls" rows={3} />}>
               <WebcamPanel compact captureBusy={busy}
             secondaryAction={photoInput}
             cameraOptions={<label className="flex items-center gap-2 text-sm">
@@ -286,7 +288,7 @@ export function FaceRequests({ state, onSaved }: { state: RequestState; onSaved:
                 boxes: data.bbox ? [{
                   bbox: data.bbox,
                   label: data.valid ? 'Ready' : data.hint,
-                  color: data.valid ? '#16a34a' : '#d97706',
+                  color: data.valid ? designColor('overlay-success') : designColor('overlay-warning'),
                 }] : [],
               };
             }}
@@ -427,7 +429,7 @@ export function FaceMatchPanel() {
       boxes: data.faces.map((face, index) => ({
         bbox: face.bbox,
         label: `${index + 1} · ${statusLabel(face)}`,
-        color: face.status === 'VERIFIED' ? '#15803d' : face.status === 'UNKNOWN' ? '#b91c1c' : '#92400e',
+        color: face.status === 'VERIFIED' ? designColor('overlay-success') : face.status === 'UNKNOWN' ? designColor('overlay-danger') : designColor('overlay-warning'),
       })),
     };
   }
@@ -484,7 +486,7 @@ export function FaceMatchPanel() {
           event.target.value = '';
           if (file) void check(file);
         }} />
-    </label> : <Suspense fallback={<p role="status">Loading camera controls…</p>}>
+    </label> : <Suspense fallback={<PageSkeleton label="Loading camera controls" rows={3} />}>
       <WebcamPanel onFrame={analyzeFrame} frameInterval={350} showGuide={false} previewControls onCameraChange={clearCheck} />
     </Suspense>}
     {preview && <figure className="w-full">
@@ -496,13 +498,13 @@ export function FaceMatchPanel() {
           const [left, top, right, bottom] = face.bbox;
           const { width, height } = preview.match;
           const status = face.status === 'VERIFIED' ? `${face.name} · ${face.similarity.toFixed(3)}` : statusLabel(face);
-          return <div key={index} className={`pointer-events-none absolute border-2 ${face.status === 'VERIFIED' ? 'border-green-400' : face.status === 'UNKNOWN' ? 'border-rose-400' : 'border-amber-400'}`}
+          return <div key={index} className={`pointer-events-none absolute border-2 ${face.status === 'VERIFIED' ? 'border-success' : face.status === 'UNKNOWN' ? 'border-danger' : 'border-warning'}`}
             style={{ left: 100 * left / width + '%', top: 100 * top / height + '%',
               width: 100 * (right - left) / width + '%', height: 100 * (bottom - top) / height + '%' }}>
-            <span aria-label={`Face ${index + 1}: ${status}`} className={`absolute w-max max-w-36 truncate rounded px-1 py-0.5 text-[10px] font-semibold leading-tight text-white sm:max-w-48 sm:text-xs
+            <span aria-label={`Face ${index + 1}: ${status}`} className={`absolute w-max max-w-36 truncate rounded px-1 py-0.5 text-caption font-semibold leading-tight text-on-solid sm:max-w-48 sm:text-xs
                 ${top / height >= 0.055 ? 'bottom-full' : 'top-0'}
                 ${left / width > 0.55 ? 'right-0' : 'left-0'}
-                ${face.status === 'VERIFIED' ? 'bg-green-800' : face.status === 'UNKNOWN' ? 'bg-red-800' : 'bg-amber-800'}`}>
+                ${face.status === 'VERIFIED' ? 'bg-success-fill' : face.status === 'UNKNOWN' ? 'bg-danger-fill' : 'bg-warning-fill'}`}>
               {status}
             </span>
           </div>;

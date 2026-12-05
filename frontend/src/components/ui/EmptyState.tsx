@@ -22,19 +22,19 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
 }) => {
   return (
     <div
-      className={`flex flex-col items-center justify-center text-center p-8 border border-dashed border-slate-200 rounded-xl bg-slate-50/50 ${className}`}
+      className={`flex flex-col items-start gap-2 border border-border rounded-lg bg-surface p-5 sm:p-6 ${className}`}
     >
       {icon && (
-        <div className="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-400 mb-3 shadow-2xs">
+        <div className="grid size-8 place-items-center rounded-md bg-surface-muted text-text-muted">
           {icon}
         </div>
       )}
-      <h4 className="text-sm font-semibold text-slate-800 tracking-tight">{title}</h4>
+      <h3 className="text-base font-semibold text-text">{title}</h3>
       {description && (
-        <p className="text-xs text-text-muted mt-1 max-w-sm leading-relaxed">{description}</p>
+        <p className="text-sm text-text-muted max-w-prose leading-relaxed">{description}</p>
       )}
       {actionLabel && onAction && (
-        <div className="mt-4">
+        <div className="mt-2">
           <Button size="sm" variant="primary" onClick={onAction} icon={actionIcon}>
             {actionLabel}
           </Button>

@@ -15,7 +15,7 @@
 .word-workspace { display: flex; flex-direction: column; height: 100%; }
 .word-tools { display: flex; align-items: center; flex: none; gap: 4px; padding: 2px 12px; font-size: 13px; background: var(--office-surface); border-top: 1px solid var(--office-border); }
 .word-scroll { overflow: auto; flex: 1; padding: 24px; overscroll-behavior: contain; }
-.word-paper { color-scheme: light; color: #202a31; margin: auto; background: white; max-width: 816px; min-height: 100%; padding: clamp(20px, 6vw, 80px); box-shadow: 0 1px 5px #1b322319; }
+.word-paper { color-scheme: light; color: rgb(var(--paper-ink)); margin: auto; background: rgb(var(--paper)); max-width: 816px; min-height: 100%; padding: clamp(20px, 6vw, 80px); box-shadow: 0 1px 5px rgb(var(--scrim) / .1); }
 .word-block { margin-bottom: .65em; }
 .word-paper .word-block textarea {
   display: block;
@@ -25,13 +25,13 @@
   background: transparent;
   font: inherit;
   line-height: 1.6;
-  color: #202a31;
+  color: rgb(var(--paper-ink));
   resize: none;
   overflow: hidden;
   border-radius: 0;
   box-shadow: none;
 }
-.word-paper .word-block textarea:focus { outline: 1px solid #94bfae; outline-offset: 4px; }
+.word-paper .word-block textarea:focus { outline: 1px solid rgb(var(--paper-focus)); outline-offset: 4px; }
 @media (max-width: 600px) {
   .word-scroll { padding: 8px; }
 }

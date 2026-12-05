@@ -25,32 +25,32 @@ export const Progress: React.FC<ProgressProps> = ({
     lg: 'h-2.5',
   }[size];
 
-  let barColor = 'bg-blue-600';
+  let barColor = 'bg-info-fill';
   if (variant === 'green') {
-    barColor = 'bg-emerald-500';
+    barColor = 'bg-success-fill';
   } else if (variant === 'amber') {
-    barColor = 'bg-amber-500';
+    barColor = 'bg-warning-fill';
   } else if (variant === 'red') {
-    barColor = 'bg-rose-500';
+    barColor = 'bg-danger-fill';
   } else if (variant === 'auto') {
     if (percentage >= 75) {
-      barColor = 'bg-emerald-500';
+      barColor = 'bg-success-fill';
     } else if (percentage >= 60) {
-      barColor = 'bg-amber-500';
+      barColor = 'bg-warning-fill';
     } else {
-      barColor = 'bg-rose-500';
+      barColor = 'bg-danger-fill';
     }
   }
 
   return (
     <div className={`w-full ${className}`}>
       {showLabel && (
-        <div className="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1">
+        <div className="flex items-center justify-between text-xs font-semibold text-text mb-1">
           <span>Progress</span>
           <span className="font-mono">{percentage}%</span>
         </div>
       )}
-      <div role="progressbar" aria-label="Progress" aria-valuenow={percentage} aria-valuemin={0} aria-valuemax={100} className={`w-full bg-slate-100 rounded-full overflow-hidden ${sizeClasses}`}>
+      <div role="progressbar" aria-label="Progress" aria-valuenow={percentage} aria-valuemin={0} aria-valuemax={100} className={`w-full bg-surface-muted rounded-full overflow-hidden ${sizeClasses}`}>
         <div
           className={`h-full origin-left rounded-full transition-transform duration-200 ${barColor}`}
           style={{ transform: `scaleX(${percentage / 100})` }}

@@ -87,7 +87,7 @@ export function AnonymousDetectionPage() {
             {result.faces.map((face, index) => {
               const [x1, y1, x2, y2] = face.bbox;
               return <rect key={index} x={x1} y={y1} width={x2 - x1} height={y2 - y1}
-                fill="none" stroke={face.small_face ? '#fbbf24' : '#34d399'} strokeWidth="2"
+                fill="none" stroke={face.small_face ? 'rgb(var(--overlay-warning))' : 'rgb(var(--overlay-success))'} strokeWidth="2"
                 strokeDasharray={face.small_face ? '5 3' : undefined} vectorEffect="non-scaling-stroke">
                 <title>{`Face ${index + 1}${face.small_face ? ', small: review visually' : ''}`}</title>
               </rect>;

@@ -22,10 +22,10 @@ export const IconButton: React.FC<IconButtonProps> = ({
 
   const variantClasses = {
     primary: 'bg-primary hover:opacity-90 text-primary-foreground shadow-xs',
-    secondary: 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 shadow-xs',
-    outline: 'bg-transparent hover:bg-slate-50 text-slate-700 border border-slate-300',
-    danger: 'bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200',
-    ghost: 'bg-transparent hover:bg-slate-100 text-slate-500 hover:text-slate-800',
+    secondary: 'bg-surface hover:bg-surface-muted text-text border border-border shadow-xs',
+    outline: 'bg-transparent hover:bg-surface-muted text-text border border-border',
+    danger: 'bg-danger-soft hover:bg-danger-soft text-danger border border-danger-border',
+    ghost: 'bg-transparent hover:bg-surface-muted text-text-muted hover:text-text',
   }[variant];
 
   return (

@@ -36,9 +36,9 @@ export const Modal: React.FC<ModalProps> = ({
   }[maxWidth];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim/50">
       <div
-        className={`bg-white border border-slate-200 ui-dialog rounded-xl shadow-xl w-full ${maxWidthClasses} overflow-hidden flex flex-col max-h-[calc(100dvh-2rem)]`}
+        className={`bg-surface border border-border ui-dialog rounded-xl shadow-xl w-full ${maxWidthClasses} overflow-hidden flex flex-col max-h-[calc(100dvh-2rem)]`}
         ref={dialogRef}
           tabIndex={-1}
           aria-labelledby={titleId}
@@ -46,13 +46,13 @@ export const Modal: React.FC<ModalProps> = ({
         aria-modal="true"
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 bg-white">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-border bg-surface">
           <div className="min-w-0 pr-3">
-            <h3 id={titleId} className="text-base font-semibold text-slate-900 tracking-tight leading-snug break-words">
+            <h3 id={titleId} className="text-base font-semibold text-text tracking-tight leading-snug break-words">
               {title}
             </h3>
             {subtitle && (
-              <p className="text-xs text-slate-500 mt-0.5 leading-normal break-words">
+              <p className="text-xs text-text-muted mt-0.5 leading-normal break-words">
                 {subtitle}
               </p>
             )}
@@ -63,7 +63,7 @@ export const Modal: React.FC<ModalProps> = ({
             size="sm"
             variant="ghost"
           >
-            <X className="w-4 h-4 text-slate-400 hover:text-slate-700" />
+            <X className="w-4 h-4 text-text-muted hover:text-text" />
           </IconButton>
         </div>
 
@@ -72,7 +72,7 @@ export const Modal: React.FC<ModalProps> = ({
 
         {/* Footer */}
         {footer && (
-          <div className="flex flex-wrap items-center justify-end gap-2.5 px-5 py-3.5 border-t border-slate-100 bg-slate-50/50">
+          <div className="flex flex-wrap items-center justify-end gap-2.5 px-5 py-3.5 border-t border-border bg-surface-muted/50">
             {footer}
           </div>
         )}

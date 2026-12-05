@@ -1,3 +1,4 @@
+import { PageSkeleton } from '../../components/ui/Skeleton';
 import { useEffect, useState } from 'react';
 import { apiClient } from '../../services/api';
 import { formatApiErrorMessage } from '../../utils/apiError';
@@ -38,7 +39,7 @@ export function DepartmentPage() {
           }}>Try again</button>
         </div>
       ) : !overview ? (
-        <p role="status">Loading department…</p>
+        <PageSkeleton label="Loading department" rows={3} />
       ) : (
         <dl className="grid gap-4 sm:grid-cols-3">
           {([

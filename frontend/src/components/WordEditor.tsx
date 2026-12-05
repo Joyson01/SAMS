@@ -68,7 +68,7 @@ export default function WordEditor({ filename, fields, busy, error, onSave, onCl
               fontStyle: runs.length && runs.every(run => run.italic) ? 'italic' : 'normal',
             }}>
               {field.word?.editable === false ? <div className="whitespace-pre-wrap break-words">
-                <small className="block text-xs text-slate-500">Read-only</small>{field.value}
+                <small className="block text-xs text-text-muted">Read-only</small>{field.value}
               </div> : <textarea style={appearance({...field.format,...formats[index]},zoom)} onFocus={()=>setActive(index)} aria-label={field.label} rows={1} maxLength={10000} readOnly={busy}
                 placeholder={index === 0 && !field.value ? 'Start typing…' : undefined}
                 defaultValue={field.value} onChange={event => {

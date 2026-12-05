@@ -1,3 +1,4 @@
+import { PageSkeleton } from '../../components/ui/Skeleton';
 import { useEffect, useState } from 'react';
 import { apiClient } from '../../services/api';
 import { ClassSection } from '../../types/subject';
@@ -56,7 +57,7 @@ export function TeacherClasses({ teacherId }: { teacherId: string }) {
       <h3 className="font-semibold">Assigned classes</h3>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       {message && <p role="status" className="text-sm text-success">{message}</p>}
-      {classes === null && !error && <p role="status">Loading classes…</p>}
+      {classes === null && !error && <PageSkeleton label="Loading classes" rows={3} />}
       {classes?.length === 0 && <p className="text-sm text-text-muted">Create a class before assigning teachers.</p>}
       {!!classes?.length && (
         <>

@@ -1,3 +1,4 @@
+import { PageSkeleton } from '../../components/ui/Skeleton';
 import { useCallback, useEffect, useState } from 'react';
 import { StudentAvatar } from '../../components/ui/StudentAvatar';
 import { Button, Input } from '../../components/ui';
@@ -68,7 +69,7 @@ export function StudentProfileCard({ studentId, onSaved }: { studentId?: string;
       <div><h3 className="font-semibold">{profile.full_name}</h3><p className="text-sm text-text-muted">{[profile.class_name,profile.division,profile.status].filter(Boolean).join(' · ')}</p></div></div>}
     {error && <p role="alert" className="text-sm text-danger">{error} {!profile && <Button variant="secondary" onClick={()=>void load()}>Retry</Button>}</p>}
     {notice && <p role="status" className="text-sm text-success">{notice}</p>}
-    {!profile ? !error && <p role="status">Loading profile…</p> : editing ?
+    {!profile ? !error && <PageSkeleton label="Loading profile" rows={3} /> : editing ?
       <form className="space-y-4" onSubmit={e=>{e.preventDefault();void save();}}>
         <label className="block text-sm font-medium">Upload private profile picture
           <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} className="mt-2 block max-w-full text-sm" onChange={event=>{

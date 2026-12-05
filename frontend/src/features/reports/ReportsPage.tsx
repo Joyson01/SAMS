@@ -183,7 +183,7 @@ export const ReportsPage: React.FC = () => {
         <div className="bg-surface border border-border rounded-xl overflow-hidden shadow-sm">
           {loading ? (
             <div role="status" className="py-16 text-center text-text-muted text-xs">
-              <RefreshCw className="w-5 h-5 animate-spin mx-auto text-indigo-600 mb-2" />
+              <RefreshCw className="w-5 h-5 animate-spin mx-auto text-primary mb-2" />
               Loading report data...
             </div>
           ) : !analytics ? null : analytics.class_breakdowns.length === 0 ? (
@@ -206,13 +206,13 @@ export const ReportsPage: React.FC = () => {
                       <td className="px-5 py-3.5 font-bold text-text">{cls.class_name}</td>
                       <td className="px-4 py-3.5 text-text-muted">{cls.department}</td>
                       <td className="px-4 py-3.5 text-text">{cls.total_students_enrolled}</td>
-                      <td className="px-4 py-3.5 text-emerald-600 font-semibold">{cls.present_count}</td>
+                      <td className="px-4 py-3.5 text-success font-semibold">{cls.present_count}</td>
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-text w-10">{cls.avg_attendance_pct}%</span>
                           <div className="flex-1 max-w-xs bg-surface-muted rounded-full h-1.5 overflow-hidden">
                             <div
-                              className="bg-indigo-600 h-full rounded-full"
+                              className="bg-action h-full rounded-full"
                               style={{ width: `${Math.min(100, cls.avg_attendance_pct)}%` }}
                             ></div>
                           </div>

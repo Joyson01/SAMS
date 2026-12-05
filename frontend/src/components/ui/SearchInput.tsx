@@ -26,7 +26,7 @@ export const SearchInput: React.FC<SearchInputProps> = ({
   return (
     <div className={`relative flex items-center ${className}`}>
       <Search
-        className={`text-slate-400 absolute left-3 pointer-events-none ${
+        className={`text-text-muted absolute left-3 pointer-events-none ${
           sizeVariant === 'sm' ? 'w-3.5 h-3.5' : 'w-4 h-4'
         }`}
       />
@@ -36,7 +36,7 @@ export const SearchInput: React.FC<SearchInputProps> = ({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className={`w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-11 text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors ${
+        className={`w-full bg-surface-muted border border-border rounded-xl pl-9 pr-11 text-text placeholder-text-muted focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors ${
           sizeVariant === 'sm' ? 'py-1.5 text-xs' : 'py-2 text-sm'
         }`}
         {...props}
@@ -45,7 +45,7 @@ export const SearchInput: React.FC<SearchInputProps> = ({
         <button
           type="button"
           onClick={handleClear}
-          className="absolute right-0 grid w-11 place-items-center rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-200 transition-colors"
+          className="absolute right-0 grid w-11 place-items-center rounded-full text-text-muted hover:text-text-muted hover:bg-surface-strong transition-colors"
           title="Clear search"
         >
           <X className="w-3 h-3" />

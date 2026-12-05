@@ -28,11 +28,11 @@ export const Button: React.FC<ButtonProps> = ({
 
   const variantClasses = {
     primary: 'bg-primary hover:opacity-90 text-primary-foreground shadow-xs border border-transparent',
-    secondary: 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 shadow-xs',
-    outline: 'bg-transparent hover:bg-slate-50 text-slate-700 border border-slate-300',
-    danger: 'bg-rose-600 hover:bg-rose-700 text-white shadow-xs border border-rose-600',
-    ghost: 'bg-transparent hover:bg-slate-100 text-slate-600 hover:text-slate-900 border-transparent',
-    subtle: 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-transparent',
+    secondary: 'bg-surface hover:bg-surface-muted text-text border border-border shadow-xs',
+    outline: 'bg-transparent hover:bg-surface-muted text-text border border-border',
+    danger: 'bg-danger-fill hover:bg-danger-fill text-on-solid shadow-xs border border-danger',
+    ghost: 'bg-transparent hover:bg-surface-muted text-text-muted hover:text-text border-transparent',
+    subtle: 'bg-surface-muted hover:bg-surface-strong text-text border-transparent',
   }[variant];
 
   return (

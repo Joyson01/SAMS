@@ -12,7 +12,7 @@ export const Card: React.FC<CardProps> = ({
 }) => {
   return (
     <div
-      className={`min-w-0 bg-surface border border-border rounded-[var(--radius-card)] shadow-[var(--shadow-card)] ${
+      className={`min-w-0 bg-surface border border-border rounded-[var(--radius-card)] ${
         compact ? 'p-4' : 'p-4 sm:p-6'
       } ${className}`}
       {...props}
@@ -29,7 +29,7 @@ export const CardHeader: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
 }) => {
   return (
     <div
-      className={`flex items-center justify-between pb-3 border-b border-slate-100 ${className}`}
+      className={`flex items-center justify-between pb-3 border-b border-border ${className}`}
       {...props}
     >
       {children}
@@ -44,7 +44,7 @@ export const CardTitle: React.FC<React.HTMLAttributes<HTMLHeadingElement>> = ({
 }) => {
   return (
     <h3
-      className={`text-sm sm:text-base font-semibold text-slate-900 leading-snug ${className}`}
+      className={`text-sm sm:text-base font-semibold text-text leading-snug ${className}`}
       {...props}
     >
       {children}
@@ -58,7 +58,7 @@ export const CardDescription: React.FC<React.HTMLAttributes<HTMLParagraphElement
   ...props
 }) => {
   return (
-    <p className={`text-xs text-slate-500 mt-0.5 ${className}`} {...props}>
+    <p className={`text-xs text-text-muted mt-0.5 ${className}`} {...props}>
       {children}
     </p>
   );
@@ -83,7 +83,7 @@ export const CardFooter: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
 }) => {
   return (
     <div
-      className={`flex items-center justify-between pt-3 mt-3 border-t border-slate-100 ${className}`}
+      className={`flex items-center justify-between pt-3 mt-3 border-t border-border ${className}`}
       {...props}
     >
       {children}

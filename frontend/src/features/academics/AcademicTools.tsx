@@ -1,3 +1,4 @@
+import { PageSkeleton } from '../../components/ui/Skeleton';
 import { FormEvent, useEffect, useState } from 'react';
 import { useDialogFeedback } from '../../components/common/useDialogFeedback';
 import { Button } from '../../components/ui';
@@ -35,7 +36,7 @@ export function AcademicTools() {
       <Button variant="secondary" onClick={() => setAttempt(value => value + 1)}>Refresh classes</Button>
     </div>
     {error && <p role="alert" className="text-danger">{error}</p>}
-    {!directory && !error && <p role="status">Loading classes…</p>}
+    {!directory && !error && <PageSkeleton label="Loading classes" rows={3} />}
     {directory && (directory.classes.length ? <>
       <label className="block">Class<select className={field} value={selected} onChange={e => setSelected(e.target.value)}>
         {directory.classes.map(cls => <option key={cls.id} value={cls.id}>{cls.name}</option>)}
@@ -116,7 +117,7 @@ function ClassMappings({ classId, subjects }: { classId: string; subjects: Item[
     {error && <p role="alert" className="text-danger">{error} {!batches &&
       <button className="underline" onClick={() => setAttempt(value => value + 1)}>Retry</button>}</p>}
     {notice && <p role="status" className="text-success">{notice}</p>}
-    {!batches ? !error && <p role="status">Loading batches and subjects…</p> : <>
+    {!batches ? !error && <PageSkeleton label="Loading batches and subjects" rows={3} /> : <>
       <form className="flex flex-wrap items-end gap-3" onSubmit={saveBatch}>
         <label>Batch name<input className={field} required maxLength={32} value={name} onChange={e => setName(e.target.value)} /></label>
         <Button type="submit" disabled={busy || !name.trim()}>{editing ? 'Save batch' : 'Add batch'}</Button>

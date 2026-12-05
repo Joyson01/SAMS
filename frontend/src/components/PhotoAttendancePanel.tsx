@@ -176,7 +176,7 @@ export function PhotoAttendancePanel({ sessionId, active, visible = true, onConf
       </button>
     </div>
     {cameraStream && <div className="space-y-3 rounded border p-3">
-      <video ref={videoRef} autoPlay playsInline muted className="max-h-[60vh] w-full rounded bg-black" aria-label="Laptop camera preview" />
+      <video ref={videoRef} autoPlay playsInline muted className="max-h-[60vh] w-full rounded bg-scrim" aria-label="Laptop camera preview" />
       <div className="flex gap-3">
         <button type="button" onClick={captureLaptopPhoto} disabled={busy || files.length >= 3} className="rounded bg-primary px-4 py-2 text-primary-foreground disabled:opacity-40">Capture photo</button>
         <button type="button" onClick={stopCamera} className="rounded border px-4 py-2">Close camera</button>
@@ -212,7 +212,7 @@ export function PhotoAttendancePanel({ sessionId, active, visible = true, onConf
             {bucket==='NEEDS_REVIEW' && <select aria-label={`Identify photo ${imageIndex+1} face ${index+1}`} disabled={busy} className="border rounded p-2 w-full" value={selected[face.face_ref] || ''} onChange={e => setSelected({...selected,[face.face_ref]:e.target.value})}>
               <option value="">Reject / do not mark</option>{preview.students.map(student => <option key={student.student_id} value={student.student_id} disabled={Object.entries(selected).some(([ref,id]) => ref!==face.face_ref && id===student.student_id)}>{student.roll_number} — {student.name}</option>)}
             </select>}
-            {bucket==='UNKNOWN' && <p className="text-red-700">Not eligible for photo attendance.</p>}
+            {bucket==='UNKNOWN' && <p className="text-danger">Not eligible for photo attendance.</p>}
           </div>)}
         </div>)}</div>
       </div>)}

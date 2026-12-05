@@ -20,21 +20,21 @@ export const Badge: React.FC<BadgeProps> = ({
   }[size];
 
   const variantClasses = {
-    blue: 'bg-blue-50 text-blue-700 border-blue-200',
-    green: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    amber: 'bg-amber-50 text-amber-800 border-amber-200',
-    red: 'bg-rose-50 text-rose-700 border-rose-200',
-    gray: 'bg-slate-100 text-slate-700 border-slate-200',
-    purple: 'bg-purple-50 text-purple-700 border-purple-200',
+    blue: 'bg-info-soft text-info border-info-border',
+    green: 'bg-success-soft text-success border-success-border',
+    amber: 'bg-warning-soft text-warning border-warning-border',
+    red: 'bg-danger-soft text-danger border-danger-border',
+    gray: 'bg-surface-muted text-text border-border',
+    purple: 'bg-primary-soft text-primary border-primary-border',
   }[variant];
 
   const dotClasses = {
-    blue: 'bg-blue-500',
-    green: 'bg-emerald-500',
-    amber: 'bg-amber-500',
-    red: 'bg-rose-500',
-    gray: 'bg-slate-400',
-    purple: 'bg-purple-500',
+    blue: 'bg-info-fill',
+    green: 'bg-success-fill',
+    amber: 'bg-warning-fill',
+    red: 'bg-danger-fill',
+    gray: 'bg-control-border',
+    purple: 'bg-action',
   }[variant];
 
   return (

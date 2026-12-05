@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
+import { PageSkeleton } from './components/ui/Skeleton';
 import { AuthPage } from './components/auth/AuthPage';
 import { clearAuthTokens, getAccessToken } from './services/api';
 import { getCurrentUser, logout, type AuthUser } from './services/authApi';
@@ -75,7 +76,7 @@ const Workspace: React.FC = () => {
   }, []);
 
   if (isAuthChecking) {
-    return <div className="flex min-h-screen items-center justify-center bg-slate-950 text-sm text-slate-300">Checking your session…</div>;
+    return <main className="mx-auto max-w-md px-4 py-12"><PageSkeleton label="Checking your session" rows={2} /></main>;
   }
 
   if (sessionError) {
@@ -111,7 +112,7 @@ const Workspace: React.FC = () => {
 };
 
 export const App: React.FC = () => (
-  <React.Suspense fallback={<div role="status" className="p-8 text-text-muted">Loading workspace…</div>}>
+  <React.Suspense fallback={<main className="mx-auto max-w-lg px-4 py-12"><PageSkeleton label="Loading workspace" /></main>}>
     <ErrorBoundary fallbackTitle="Application Error"><Workspace /></ErrorBoundary>
   </React.Suspense>
 );

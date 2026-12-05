@@ -5,7 +5,7 @@ type Subject = { id: string; name: string; code: string; academic_year: string; 
 type Mark = Omit<Subject, 'id'> & { subject_id: string; marks: number; maximum: number };
 type Student = { id: string; class_name: string; first_name: string; last_name: string; roll_number: string };
 type Sheet = { results: Mark[]; subjects: Subject[] };
-const field = 'block w-full rounded border bg-white p-2 text-slate-900';
+const field = 'block w-full rounded border bg-surface p-2 text-text';
 
 function ResultList({ results }: { results: Mark[] }) {
   const groups = new Map<string, Mark[]>();
@@ -87,7 +87,7 @@ function SheetView({ studentId }: { studentId?: string }) {
           <label>Marks obtained<input className={field} required type="number" min="0" max={maximum || 100000} value={marks} onChange={e => setMarks(e.target.value)} /></label>
           <label>Maximum marks<input className={field} required type="number" min="1" max="100000" value={maximum} onChange={e => setMaximum(e.target.value)} /></label>
         </div>
-        <button className="rounded bg-blue-700 px-3 py-2 text-white" disabled={!subjectId || saving}>{saving ? 'Publishing…' : 'Publish marks'}</button>
+        <button className="rounded bg-info-fill px-3 py-2 text-on-solid" disabled={!subjectId || saving}>{saving ? 'Publishing…' : 'Publish marks'}</button>
         {notice && <p role="status">{notice}</p>}
       </form>}
       <ResultList results={sheet.results} />
