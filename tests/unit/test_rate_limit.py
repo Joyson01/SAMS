@@ -64,3 +64,47 @@ def test_forwarded_cloudflare_ip_requires_explicit_trusted_peer(monkeypatch):
     assert request_client_ip(scope) == "172.17.0.1"
     scope["headers"] = [(b"cf-connecting-ip", b"192.0.2.12"), (b"cf-connecting-ip", b"192.0.2.13")]
     assert request_client_ip(scope) == "172.17.0.1"
+
+
+@pytest.mark.asyncio
+async def test_chat_attachment_routes_share_a_rate_limit(monkeypatch):
+    monkeypatch.setattr(rate_limit, "monotonic", lambda: 100.0)
+    app = rate_limit.RequestRateLimit(accepted, api_prefix="/api/v1")
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        for _ in range(20):
+            assert (await client.post("/api/v1/whatscat/groups/room/attachments")).status_code == 204
+        assert (await client.post("/api/classroom/class/attachments")).status_code == 429
+        assert (await client.post("/api/v1/whatscat/groups/room/messages")).status_code == 204
+
+
+@pytest.mark.asyncio
+async def test_chat_request_body_limit_applies_to_streamed_and_fixed_length_requests(monkeypatch):
+    from fastapi import FastAPI, File, UploadFile
+
+    monkeypatch.setattr(rate_limit, "MAX_CHAT_REQUEST_BYTES", 1024, raising=False)
+    api = FastAPI()
+    reached = []
+
+    async def before_multipart(scope, receive, send):
+        reached.append(scope["path"])
+        await api(scope, receive, send)
+
+    @api.post("/api/v1/classroom/{room}/attachments")
+    async def upload(room: str, file: UploadFile = File(...)):
+        return {"size": len(await file.read())}
+
+    app = rate_limit.RequestRateLimit(before_multipart, api_prefix="/api/v1", enable_rate_limits=False)
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        path = "/api/v1/classroom/demo/attachments"
+        assert (await client.post(path, files={"file": ("small.txt", b"hello")})).status_code == 200
+        assert (await client.post(path, files={"file": ("large.txt", bytes(2048))})).status_code == 413
+
+        async def stream():
+            yield b"--demo\r\nContent-Disposition: form-data; name=\"file\"; filename=\"note.txt\"\r\n\r\n"
+            yield bytes(950)
+            yield bytes(100)
+            yield b"\r\n--demo--\r\n"
+
+        response = await client.post(path, content=stream(), headers={"Content-Type": "multipart/form-data; boundary=demo"})
+        assert response.status_code == 413
+        assert reached == [path]

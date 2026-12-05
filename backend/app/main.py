@@ -93,8 +93,11 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-if settings.ENVIRONMENT.lower() in {"prod", "production"}:
-    app.add_middleware(RequestRateLimit, api_prefix=settings.API_V1_STR)
+app.add_middleware(
+    RequestRateLimit,
+    api_prefix=settings.API_V1_STR,
+    enable_rate_limits=settings.ENVIRONMENT.lower() in {"prod", "production"},
+)
 
 # Configure CORS Middleware (allowing LAN mobile browsers and desktop clients)
 app.add_middleware(
