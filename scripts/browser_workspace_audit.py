@@ -24,13 +24,13 @@ AXE_AUDIT = """async () => (await axe.run(document, {
 })).violations.map(v => ({id:v.id, impact:v.impact, nodes:v.nodes.map(n=>n.target)}))"""
 
 
-def seed_accounts(base, token, password):
+def seed_accounts(base, token, password, *, names=None):
     with httpx.Client(base_url=base + "/api/v1") as client:
         for role in ROLES:
             username = "qa_" + role.lower()
             account = {
                 "username": username,
-                "full_name": "Review " + role.title(),
+                "full_name": (names or {}).get(role, "Review " + role.title()),
                 "email": username + "@example.com",
                 "password": password,
                 "role": role,
