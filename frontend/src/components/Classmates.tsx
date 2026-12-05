@@ -1,3 +1,4 @@
+import SpreadsheetEditor from './SpreadsheetEditor';
 import { GroupDialog, groupPath, type Room } from './ChatGroups';
 import { StudentAvatar } from './ui/StudentAvatar';
 import { FormEvent, Fragment, useEffect, useRef, useState } from 'react';
@@ -178,6 +179,11 @@ function Chat({ room, manage, title, conversation, peer, close, favorite, toggle
       const next = String(form.get(String(index)) ?? field.value);
       return next === field.value ? [] : [[index, next]];
     }));
+    await sendOffice(fields);
+  }
+
+  async function sendOffice(fields: Record<string, string>) {
+    if (!editor || officeBusy) return;
     if (!Object.keys(fields).length) {
       setOfficeError('Make a change before sending a copy.');
       return;
@@ -288,7 +294,8 @@ function Chat({ room, manage, title, conversation, peer, close, favorite, toggle
       {sending && !upload && <p role="status" className="mt-2 text-sm text-text-muted">Sending…</p>}
       <p className="mt-2 text-xs text-text-muted">Administrators can review messages.</p>
     </form>}
-    {editor && <Modal isOpen title={/\.docx$/i.test(editor.message.filename ?? '') ? "Edit Word file" : /\.xlsx$/i.test(editor.message.filename ?? '') ? "Edit Excel workbook" : "Edit an Office copy"} subtitle={editor.message.filename}
+    {editor && (editor.fields[0]?.excel ? <SpreadsheetEditor fields={editor.fields} filename={editor.message.filename || 'Workbook'}
+      busy={officeBusy} error={officeError} onSave={sendOffice} onClose={() => setEditor(undefined)} /> : <Modal isOpen title={/\.docx$/i.test(editor.message.filename ?? '') ? "Edit Word file" : /\.xlsx$/i.test(editor.message.filename ?? '') ? "Edit Excel workbook" : "Edit an Office copy"} subtitle={editor.message.filename}
       onClose={() => { if (!officeBusy) setEditor(undefined); }}>
       <form onSubmit={saveOffice} className="space-y-3">
         <p className="text-sm text-text-muted">Changes are sent as a new copy. Fields with unsupported content are read-only.</p>
@@ -300,7 +307,7 @@ function Chat({ room, manage, title, conversation, peer, close, favorite, toggle
         {officeError && <p role="alert" className="text-sm text-danger">{officeError}</p>}
         <Button type="submit" disabled={officeBusy}>{officeBusy ? 'Sending…' : 'Send edited copy'}</Button>
       </form>
-    </Modal>}
+    </Modal>)}
   </section>;
 }
 

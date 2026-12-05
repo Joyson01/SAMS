@@ -174,7 +174,7 @@ async def download_attachment(peer_id: str, message_id: str, db: AsyncSession = 
     })
 
 class OfficeEdits(BaseModel):
-    fields: dict[int, Annotated[str, StringConstraints(max_length=10000)]] = Field(min_length=1, max_length=MAX_FIELDS)
+    fields: dict[Annotated[str, StringConstraints(pattern=r"^(?:[0-9]{1,3}|[0-9]{1,3}![A-Z]{1,3}[1-9][0-9]{0,6})$")], Annotated[str, StringConstraints(max_length=10000)]] = Field(min_length=1, max_length=MAX_FIELDS)
 
 
 async def process_office(attachment, edits=None):
@@ -203,7 +203,8 @@ async def share_office_edit(peer_id: str, message_id: str, payload: OfficeEdits,
                             user: User = Depends(student_only)):
     own, peer = await chat_members(db, user, peer_id)
     attachment = await conversation_attachment(db, own, peer, message_id)
-    content = await process_office(attachment, payload.fields)
+    edits = {int(key) if key.isdecimal() else key: value for key, value in payload.fields.items()}
+    content = await process_office(attachment, edits)
     if len(content) > MAX_ATTACHMENT_BYTES:
         raise HTTPException(413, "The edited file exceeds 10 MB.")
     extension_index = attachment.filename.rfind(".")

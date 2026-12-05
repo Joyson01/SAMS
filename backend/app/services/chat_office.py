@@ -183,6 +183,17 @@ def office_fields(filename, content, edits=None):
         ]
 
     for index, value in edits.items():
+        if isinstance(index, str):
+            if extension != ".xlsx":
+                raise OfficeEditError("Spreadsheet addresses require an Excel workbook.")
+            sheet_number, address = index.split("!")
+            if int(sheet_number) >= len(document.worksheets):
+                raise OfficeEditError("This worksheet is unavailable.")
+            cell = document.worksheets[int(sheet_number)][address]
+            if cell.column > 16384 or cell.value is not None or cell.__class__.__name__ == "MergedCell":
+                raise OfficeEditError(f"{address} is merged or outside the loaded data. No changes were saved.")
+            edit_excel_cell(cell, value)
+            continue
         if not 0 <= index < len(fields):
             raise OfficeEditError("An edited field is unavailable.")
         _, obj, attr = fields[index]

@@ -1,0 +1,24 @@
+.sheet-editor { margin:0; width:100vw; height:100dvh; max-width:none; max-height:none; color:#20332d; background:white; color-scheme:light; padding:0; border:0 }
+.sheet-layout { display:flex; flex-direction:column; height:100%; font:14px system-ui }
+.sheet-layout header,.sheet-formula,.sheet-layout footer { display:flex; align-items:center; gap:12px; padding:8px 14px; background:#f1f5f3 }
+.sheet-layout header { background:#15543e; color:white }
+.sheet-layout header strong { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.sheet-layout button { min-height:40px; flex:none; padding:0 8px }
+.sheet-layout .sheet-save { background:white; color:#145336; border-radius:6px; font-weight:600 }
+.sheet-save:disabled { opacity:.6 }
+.sheet-editor .sheet-formula input { width:84px; padding:6px; border:1px solid #c5d1ca; background:white; color:#1e312a; border-radius:4px }
+.sheet-editor .sheet-formula > input { flex:1; min-width:0 }
+.sheet-grid { flex:1; overflow:auto; position:relative; overscroll-behavior:contain }
+.sheet-canvas { position:relative; width:2162744px; height:33554400px }
+.sheet-columns,.sheet-rows { position:sticky; z-index:2; top:0; height:32px }
+.sheet-rows { left:0; top:auto; width:56px; margin-top:-32px }
+.sheet-canvas b,.sheet-editor .sheet-canvas input { position:absolute; display:block; width:132px; height:32px; min-height:0; border:0; border-right:1px solid #d8dfdb; border-bottom:1px solid #d8dfdb; padding:0 7px; background:white; color:#20332d; border-radius:0; font:14px/32px system-ui; box-shadow:none }
+.sheet-canvas b { text-align:center; background:#edf2ef; font-weight:500 }
+.sheet-rows b { width:56px }
+.sheet-editor .sheet-canvas input:read-only { color:#546578; background:#f3f6fa }
+.sheet-editor .sheet-canvas input.selected { outline:2px solid #158453; outline-offset:-2px }
+.sheet-editor .sheet-canvas input.changed { background:#e6f7ef }
+.sheet-layout footer { overflow:auto; gap:4px; padding-block:0 }
+.sheet-layout footer button[aria-pressed=true] { background:white; color:#116040; border-bottom:3px solid #148454 }
+.sheet-layout small,.sheet-layout [role=alert] { padding:6px 14px; font-size:12px }
+.sheet-layout [role=alert] { color:#9b3025 }
