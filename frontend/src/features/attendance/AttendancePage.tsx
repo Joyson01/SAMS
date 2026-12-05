@@ -48,6 +48,9 @@ import {
   Modal,
   EmptyState,
   Progress,
+  Feedback,
+  PageSkeleton,
+  useToast,
 } from '../../components/ui';
 
 const formatDisplayTime = (timeStr?: string): string => {
@@ -67,6 +70,7 @@ const PhotoAttendancePanel = React.lazy(() => import('../../components/PhotoAtte
 
 export const AttendancePage: React.FC = () => {
   const { confirmAction, notify, feedback } = useDialogFeedback();
+  const toast = useToast();
   // Session List State
   const [sessions, setSessions] = useState<AttendanceSession[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -88,6 +92,7 @@ export const AttendancePage: React.FC = () => {
   const [loadingRecords, setLoadingRecords] = useState<boolean>(false);
   const [recordFilterStatus, setRecordFilterStatus] = useState<string>('');
   const [recordSearch, setRecordSearch] = useState<string>('');
+  const recordSearchInput = useRef<HTMLInputElement>(null);
 
   // Dropdown reference data
   const [availableSubjects, setAvailableSubjects] = useState<Subject[]>([]);
@@ -239,7 +244,7 @@ export const AttendancePage: React.FC = () => {
     setSelectedSession(session);
   }
 
-  // Auto Detect Current Class Action
+  // Find current class Action
   const handleAutoDetectCurrentClass = async () => {
     try {
       const activeEntry = await fetchCurrentTimetableEntry();
@@ -328,6 +333,7 @@ export const AttendancePage: React.FC = () => {
         timetable_entry_id: creationMode === 'timetable' ? selectedSlot?.id : undefined,
       });
       setIsCreateModalOpen(false);
+      toast("Session created.");
       setSessions(current => [newSession, ...current]);
       openSession(newSession, newSession.status === 'ACTIVE' ? 'photo' : 'manual');
     } catch (err: unknown) {
@@ -355,6 +361,7 @@ export const AttendancePage: React.FC = () => {
         await markManualAttendance(selectedSessionId, selectedRecord.student_id, overrideStatus, remarks);
       }
       setIsOverrideModalOpen(false);
+      toast(selectedRecord.record_id ? "Attendance updated." : "Attendance recorded.");
       await Promise.all([loadSessionDetails(selectedSessionId), loadSessions()]);
     } catch (err: unknown) {
       notify(formatApiErrorMessage(err, 'Failed to override attendance status.'));
@@ -396,100 +403,137 @@ export const AttendancePage: React.FC = () => {
     ['ABSENT', 'MANUAL_ABSENT'].includes(student.attendance_status)
   ).length ?? 0;
 
+  const openCreate = useCallback(() => {
+    setErrorMessage(null);
+    setSelectedSlot(null);
+    setCreationMode('timetable');
+    setIsCreateModalOpen(true);
+  }, []);
+
+  useEffect(() => {
+    function shortcut(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.isComposing || event.repeat || isCreateModalOpen || isOverrideModalOpen) return;
+      if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable], [role="textbox"]')) return;
+
+      if (event.code === 'KeyF' && event.altKey && event.shiftKey && !event.ctrlKey && !event.metaKey
+        && recordSearchInput.current && recordSearchInput.current.getClientRects().length) {
+        event.preventDefault();
+        recordSearchInput.current.focus();
+      } else if (event.code === 'KeyN' && event.altKey && event.shiftKey && !event.metaKey && !event.ctrlKey && !selectedSession) {
+        event.preventDefault();
+        openCreate();
+      }
+    }
+
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  }, [isCreateModalOpen, isOverrideModalOpen, openCreate, selectedSession]);
+
+  const filtered = Boolean(filterClass || filterSubject || filterStatus || filterDateRange !== 'all');
+
   return (
     <div className="space-y-5">
       {feedback}
-      {loadError && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-danger/10 p-4 text-sm text-danger"><p>{loadError}</p><button className="min-h-11 font-semibold underline" onClick={() => {setLoadError('');void loadSessions();}}>Retry</button></div>}
+      {loadError && <Feedback tone="danger" onAction={() => { setLoadError(''); void loadSessions(); }}>{loadError}</Feedback>}
       {/* 1. Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-border">
+      <div className="flex flex-col justify-between gap-4 border-b border-border pb-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl sm:text-[28px] font-medium text-text">
+          <h1 className="text-3xl font-semibold tracking-tight text-text">
             Attendance
           </h1>
           <p className="text-xs sm:text-sm text-text-muted mt-0.5">
-            Schedule and manage class attendance sessions
+            Schedule sessions and review the class register.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             onClick={handleAutoDetectCurrentClass}
             variant="secondary"
             size="sm"
-            icon={<Sparkles className="w-3.5 h-3.5 text-indigo-600" />}
+            icon={<Sparkles className="w-3.5 h-3.5 text-primary" />}
           >
             Auto Detect Current Class
           </Button>
 
           <Button
-            onClick={() => {
-              setErrorMessage(null);
-              setSelectedSlot(null);
-              setCreationMode('timetable');
-              setIsCreateModalOpen(true);
-            }}
+            onClick={openCreate}
+            aria-keyshortcuts="Alt+Shift+N"
+            title="Alt+Shift+N"
             variant="primary"
             size="sm"
             icon={<Plus className="w-3.5 h-3.5" />}
           >
-            Create Session
+            Create session
           </Button>
         </div>
       </div>
 
       {/* 2. Filters Bar */}
-      <div className="bg-surface p-3 rounded-lg border border-border shadow-xs flex flex-wrap items-center justify-between gap-2.5 text-xs">
-        <div className="flex flex-wrap items-center gap-2 flex-1">
+      <div className="flex flex-wrap items-end gap-3 rounded-lg border border-border bg-surface p-4">
+        <div className="grid min-w-0 flex-1 grid-cols-2 gap-3 md:grid-cols-4">
           {/* Class Filter */}
+          <label className="block min-w-0 space-y-1">
+            <span className="block text-xs font-medium text-text-muted">Class</span>
           <select
             aria-label="Filter sessions by class" value={filterClass}
             onChange={(e) => setFilterClass(e.target.value)}
-            className="px-2.5 py-1.5 bg-surface-muted border border-border rounded-lg text-xs font-medium text-text focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="block w-full min-w-0 truncate rounded-md border border-control-border bg-surface px-3 py-2 text-sm text-text"
           >
-            <option value="">All Classes</option>
+            <option value="">All classes</option>
             {availableClasses.map((c) => (
               <option key={c.id} value={c.name}>
                 {c.name}
               </option>
             ))}
           </select>
+          </label>
 
           {/* Subject Filter */}
+          <label className="block min-w-0 space-y-1">
+            <span className="block text-xs font-medium text-text-muted">Subject</span>
           <select
             aria-label="Filter sessions by subject" value={filterSubject}
             onChange={(e) => setFilterSubject(e.target.value)}
-            className="px-2.5 py-1.5 bg-surface-muted border border-border rounded-lg text-xs font-medium text-text focus:outline-none focus:ring-2 focus:ring-indigo-500 max-w-xs truncate"
+            className="block w-full min-w-0 truncate rounded-md border border-control-border bg-surface px-3 py-2 text-sm text-text"
           >
-            <option value="">All Subjects</option>
+            <option value="">All subjects</option>
             {availableSubjects.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
               </option>
             ))}
           </select>
+          </label>
 
           {/* Status Filter */}
+          <label className="block min-w-0 space-y-1">
+            <span className="block text-xs font-medium text-text-muted">Status</span>
           <select
             aria-label="Filter sessions by status" value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
-            className="px-2.5 py-1.5 bg-surface-muted border border-border rounded-lg text-xs font-medium text-text focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="block w-full min-w-0 truncate rounded-md border border-control-border bg-surface px-3 py-2 text-sm text-text"
           >
-            <option value="">All Statuses</option>
+            <option value="">All statuses</option>
             <option value="ACTIVE">Active (Live)</option>
             <option value="SCHEDULED">Scheduled</option>
             <option value="COMPLETED">Completed</option>
             <option value="CANCELLED">Cancelled</option>
           </select>
+          </label>
 
           {/* Date Filter */}
+          <label className="block min-w-0 space-y-1">
+            <span className="block text-xs font-medium text-text-muted">Date</span>
           <select
             aria-label="Filter sessions by date" value={filterDateRange}
             onChange={(e) => setFilterDateRange(e.target.value)}
-            className="px-2.5 py-1.5 bg-surface-muted border border-border rounded-lg text-xs font-medium text-text focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="block w-full min-w-0 truncate rounded-md border border-control-border bg-surface px-3 py-2 text-sm text-text"
           >
-            <option value="all">All Dates</option>
+            <option value="all">All dates</option>
             <option value="today">Today</option>
           </select>
+          </label>
         </div>
 
         <IconButton
@@ -504,18 +548,19 @@ export const AttendancePage: React.FC = () => {
 
       {/* 3. Compact Sessions Table */}
       {loading ? (
-        <div className="bg-surface rounded-lg p-16 text-center text-text-muted text-xs flex items-center justify-center gap-2 border border-border shadow-xs">
-          <RefreshCw className="w-4 h-4 animate-spin text-indigo-600" />
-          <span>Loading attendance sessions...</span>
-        </div>
+        <PageSkeleton label="Loading attendance sessions" />
       ) : sessions.length === 0 ? (
         <EmptyState
-          icon={<Calendar className="w-6 h-6 text-text-muted" />}
-          title="No Attendance Sessions Found"
-          description="No sessions match the current filters. Click 'Create Session' to schedule an attendance event directly from the timetable."
-          actionLabel="Create Session"
-          onAction={() => setIsCreateModalOpen(true)}
-          actionIcon={<Plus className="w-3.5 h-3.5" />}
+          icon={<Calendar size={18} aria-hidden="true" />}
+          title={filtered ? 'No sessions match these filters' : 'No attendance sessions yet'}
+          description={filtered ? 'Clear the filters to see all sessions.' : 'Create a session from the timetable or enter a custom time.'}
+          actionLabel={filtered ? 'Clear filters' : 'Create session'}
+          onAction={filtered ? () => {
+            setFilterClass('');
+            setFilterSubject('');
+            setFilterStatus('');
+            setFilterDateRange('all');
+          } : openCreate}
         />
       ) : (
         <Table>
@@ -576,7 +621,7 @@ export const AttendancePage: React.FC = () => {
                           onClick={() => handleStart(sess.id)}
                           variant="secondary"
                           size="sm"
-                          icon={<Play className="w-3 h-3 text-indigo-600 fill-current" />}
+                          icon={<Play className="w-3 h-3 text-primary fill-current" />}
                         >
                           Start
                         </Button>
@@ -621,7 +666,7 @@ export const AttendancePage: React.FC = () => {
                                   setActiveMenuSessionId(null);
                                   handleClose(sess.id);
                                 }}
-                                className="w-full text-left px-3 py-1.5 hover:bg-rose-50 text-rose-600 flex items-center gap-2"
+                                className="w-full text-left px-3 py-1.5 hover:bg-danger-soft text-danger flex items-center gap-2"
                               >
                                 <Square className="w-3.5 h-3.5" />
                                 <span>End Session</span>
@@ -688,7 +733,7 @@ export const AttendancePage: React.FC = () => {
                   <Button aria-pressed={sessionMode === 'manual'} variant={sessionMode === 'manual' ? 'primary' : 'secondary'} onClick={() => setSessionMode('manual')}>Manual roster</Button>
                 </div>
                 <div hidden={sessionMode !== 'photo'}>
-                  <React.Suspense fallback={<p role="status">Loading photo attendance…</p>}>
+                  <React.Suspense fallback={<PageSkeleton label="Loading photo attendance" rows={2} />}>
                   <PhotoAttendancePanel
                     key={selectedSession.id}
                     sessionId={selectedSession.id}
@@ -713,16 +758,16 @@ export const AttendancePage: React.FC = () => {
                   <div className="font-semibold text-text text-sm mt-0.5">{sessionRoster?.total_enrolled ?? 0}</div>
                 </div>
                 <div>
-                  <div className="text-xs text-emerald-600 font-semibold">Present</div>
-                  <div className="font-semibold text-emerald-600 text-sm mt-0.5">{sessionRoster?.present_count ?? 0}</div>
+                  <div className="text-xs text-success font-semibold">Present</div>
+                  <div className="font-semibold text-success text-sm mt-0.5">{sessionRoster?.present_count ?? 0}</div>
                 </div>
                 <div>
-                  <div className="text-xs text-amber-600 font-semibold">Late</div>
-                  <div className="font-semibold text-amber-600 text-sm mt-0.5">{sessionRoster?.late_count ?? 0}</div>
+                  <div className="text-xs text-warning font-semibold">Late</div>
+                  <div className="font-semibold text-warning text-sm mt-0.5">{sessionRoster?.late_count ?? 0}</div>
                 </div>
                 <div>
-                  <div className="text-xs text-rose-600 font-semibold">Absent</div>
-                  <div className="font-semibold text-rose-600 text-sm mt-0.5">{absentCount}</div>
+                  <div className="text-xs text-danger font-semibold">Absent</div>
+                  <div className="font-semibold text-danger text-sm mt-0.5">{absentCount}</div>
                 </div>
               </div>
 
@@ -758,15 +803,19 @@ export const AttendancePage: React.FC = () => {
                 </div>
 
                 <input
+                  ref={recordSearchInput}
                   type="text"
-                  aria-label="Search attendees" value={recordSearch}
+                  aria-label="Search attendees" aria-keyshortcuts="Alt+Shift+F" aria-describedby="roster-search-hint" value={recordSearch}
                   onChange={(e) => setRecordSearch(e.target.value)}
                   placeholder="Search by name, roll number, or student code"
-                  className="w-full bg-surface-muted border border-border rounded-lg px-3 py-1.5 text-xs text-text placeholder-slate-400 focus:bg-surface focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                  className="w-full bg-surface-muted border border-border rounded-lg px-3 py-1.5 text-xs text-text placeholder-text-muted focus:bg-surface focus:outline-none focus:ring-1 focus:ring-primary"
                 />
+                <p id="roster-search-hint" className="hidden text-xs text-text-muted sm:block">
+                  Press <kbd className="rounded border border-border bg-surface px-1">Alt+Shift+F</kbd> to search the roster.
+                </p>
 
                 {loadingRecords ? (
-                  <div className="py-8 text-center text-text-muted text-xs">Loading class roster…</div>
+                  <PageSkeleton label="Loading class roster" rows={3} />
                 ) : rosterError ? (
                   <div role="alert" className="space-y-2 py-4 text-sm">
                     <p>{rosterError}</p>
@@ -839,7 +888,7 @@ export const AttendancePage: React.FC = () => {
       <Modal
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
-        title="Create Attendance Session"
+        title="Create attendance session"
         subtitle="Schedule an attendance session from your official timetable or custom slot"
         footer={
           <div className="flex items-center justify-end gap-2">
@@ -864,7 +913,7 @@ export const AttendancePage: React.FC = () => {
       >
         <div className="space-y-4 text-xs">
           {errorMessage && (
-            <div role="alert" className="p-2.5 rounded bg-rose-50 border border-rose-200 text-rose-800 text-xs">
+            <div role="alert" className="p-2.5 rounded bg-danger-soft border border-danger-border text-danger text-xs">
               {errorMessage}
             </div>
           )}
@@ -882,7 +931,7 @@ export const AttendancePage: React.FC = () => {
               }}
               className={`min-h-11 flex-1 py-1.5 rounded-md font-semibold text-xs transition ${
                 creationMode === 'timetable'
-                  ? 'bg-surface text-indigo-700 shadow-xs'
+                  ? 'bg-surface text-primary shadow-xs'
                   : 'text-text-muted hover:text-text'
               }`}
             >
@@ -894,7 +943,7 @@ export const AttendancePage: React.FC = () => {
               onClick={() => setCreationMode('custom')}
               className={`min-h-11 flex-1 py-1.5 rounded-md font-semibold text-xs transition ${
                 creationMode === 'custom'
-                  ? 'bg-surface text-indigo-700 shadow-xs'
+                  ? 'bg-surface text-primary shadow-xs'
                   : 'text-text-muted hover:text-text'
               }`}
             >
@@ -975,7 +1024,7 @@ export const AttendancePage: React.FC = () => {
                           }}
                           className={`w-full min-h-11 text-left p-2.5 rounded-lg border text-xs cursor-pointer transition flex items-center justify-between ${
                             isSelected
-                              ? 'bg-indigo-50 border-indigo-400 text-indigo-900 font-semibold'
+                              ? 'bg-primary-soft border-primary text-primary font-semibold'
                               : 'bg-surface border-border text-text hover:bg-surface-muted'
                           }`}
                         >
@@ -985,7 +1034,7 @@ export const AttendancePage: React.FC = () => {
                               Room {slot.room} • {slot.start_time} – {slot.end_time}
                             </div>
                           </div>
-                          {isSelected && <CheckCircle2 className="w-4 h-4 text-indigo-600 shrink-0" />}
+                          {isSelected && <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />}
                         </button>
                       );
                     })}
@@ -1035,7 +1084,7 @@ export const AttendancePage: React.FC = () => {
       <Modal
         isOpen={isOverrideModalOpen}
         onClose={() => setIsOverrideModalOpen(false)}
-        title="Manual Attendance Override"
+        title={selectedRecord?.record_id ? 'Edit attendance' : 'Record attendance'}
         subtitle={selectedRecord ? `${selectedRecord.student_name} (${selectedRecord.roll_number || selectedRecord.student_code})` : ''}
         footer={
           <div className="flex items-center justify-end gap-2">
@@ -1052,50 +1101,45 @@ export const AttendancePage: React.FC = () => {
               variant="primary"
               size="sm"
             >
-              Save Override
+              Save attendance
             </Button>
           </div>
         }
       >
         <div className="space-y-3 text-xs">
           <div>
-            <label className="block text-xs font-semibold text-text mb-1.5">
-              Attendance Status
-            </label>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {(['PRESENT', 'LATE', 'ABSENT', 'EXCUSED'] as const).map((st) => (
+            <p className="mb-2 font-medium text-text">Attendance status</p>
+            <div role="group" aria-label="Attendance status" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {([
+                ['PRESENT', 'Present', 'bg-success-soft border-success text-success'],
+                ['LATE', 'Late', 'bg-warning-soft border-warning text-warning'],
+                ['ABSENT', 'Absent', 'bg-danger-soft border-danger text-danger'],
+                ['EXCUSED', 'Excused', 'bg-info-soft border-info text-info'],
+              ] as const).map(([status, label, tone]) => (
                 <button
-                  key={st} aria-pressed={overrideStatus === st}
+                  key={status} aria-pressed={overrideStatus === status}
                   type="button"
-                  onClick={() => setOverrideStatus(st)}
-                  className={`min-h-11 py-2 rounded-lg border font-semibold text-xs transition ${
-                    overrideStatus === st
-                      ? st === 'PRESENT'
-                        ? 'bg-emerald-50 border-emerald-400 text-emerald-800'
-                        : st === 'LATE'
-                        ? 'bg-amber-50 border-amber-400 text-amber-800'
-                        : 'bg-rose-50 border-rose-400 text-rose-800'
-                      : 'bg-surface-muted border-border text-text-muted hover:bg-surface-muted'
-                  }`}
+                  onClick={() => setOverrideStatus(status)}
+                  className={`min-h-11 rounded-lg border px-2 py-2 text-xs font-semibold ${overrideStatus === status ? tone : 'border-border bg-surface text-text-muted hover:bg-surface-muted'}`}
                 >
-                  {st}
+                  {label}
                 </button>
               ))}
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-text mb-1">
+            <label htmlFor="attendance-override-remarks" className="mb-1 block text-xs font-semibold text-text">
               {selectedRecord?.record_id ? 'Reason for changing the mark (required)' : 'Remarks (optional)'}
             </label>
             <input
               type="text"
-              aria-label="Override remarks" value={overrideRemarks}
+              id="attendance-override-remarks" aria-label="Override remarks" value={overrideRemarks}
               required={Boolean(selectedRecord?.record_id)}
               minLength={selectedRecord?.record_id ? 2 : undefined}
               onChange={(e) => setOverrideRemarks(e.target.value)}
               placeholder="e.g. Verified in classroom roll call"
-              className="w-full bg-surface-muted border border-border rounded-lg p-2 text-xs text-text focus:bg-surface focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              className="w-full bg-surface-muted border border-border rounded-lg p-2 text-xs text-text focus:bg-surface focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
         </div>

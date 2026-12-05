@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { apiClient } from '../../services/api';
 import { formatApiErrorMessage } from '../../utils/apiError';
-import { Button, Input } from '../../components/ui';
+import { Button, Feedback as RequestFeedback, Input, PageSkeleton } from '../../components/ui';
 import { UpcomingEvents } from './EventsPage';
 import { StudentMarksOverview } from './MarksPage';
 import { TeacherClasses } from '../users/TeacherClasses';
@@ -82,18 +82,8 @@ function useResource<T>(path: string) {
 }
 
 function Feedback({ error, retry }: { error: string; retry: () => void }) {
-  return error ? (
-    <div role="alert" className="rounded-xl border border-border p-4">
-      {error}{' '}
-      <Button variant="secondary" onClick={retry}>
-        Retry
-      </Button>
-    </div>
-  ) : (
-    <p role="status" className="p-4 text-text-muted">
-      Loading…
-    </p>
-  );
+  return error ? <RequestFeedback tone="danger" onAction={retry}>{error}</RequestFeedback>
+    : <PageSkeleton label="Loading campus information" />;
 }
 
 function Panel({
@@ -108,9 +98,9 @@ function Panel({
   children: ReactNode;
 }) {
   return (
-    <section className="min-w-0 rounded-xl border border-border bg-surface p-4 sm:p-5">
-      <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">{title}</h2>
+    <section className="min-w-0 rounded-[var(--radius-card)] border border-border bg-surface p-4 sm:p-5">
+      <header className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border pb-2">
+        <h2 className="text-base font-semibold sm:text-lg">{title}</h2>
         {action && (
           <Button size="sm" variant="ghost" onClick={onOpen}>
             {action} <ChevronRight size={14} className="inline" />
@@ -129,7 +119,7 @@ export function StudentOverview({ onNavigate }: { onNavigate: Navigate }) {
   return (
     <div className="space-y-4">
       {data ? <StudentSummary data={data} onNavigate={onNavigate} /> : <Feedback error={error} retry={retry} />}
-      <UpcomingEvents onOpen={() => onNavigate('events')} />
+      {!data?.linked && <UpcomingEvents onOpen={() => onNavigate('events')} />}
     </div>
   );
 }
@@ -159,26 +149,24 @@ function TodaySchedule({ data }: { data: Summary }) {
     </p>
     {data.schedule_error && <p role="status" className="text-sm text-text-muted">{data.schedule_error}</p>}
     {!data.schedule_error && !data.schedule.length && <p className="text-sm text-text-muted">No classes scheduled today.</p>}
-    {next && <p className="mb-3 rounded-md bg-primary/10 px-3 py-2 text-xs font-medium text-text">
-      Next class at {next.start_time.slice(0, 5)}{next.room ? ' · ' + next.room : ''}
-    </p>}
     {finished && <p className="mb-3 text-sm font-medium text-text-muted">No more classes today.</p>}
-    <ul className="divide-y divide-border">
+    <ol className="class-agenda" aria-label="Today’s class periods">
       {data.schedule.map(row => {
         const isBreak = row.entry_type === 'BREAK';
         const timing = row.id === current?.id ? (isBreak ? 'Break now' : 'In progress')
           : row.id === next?.id ? 'Up next' : null;
         return (
-          <li key={row.id} className={`grid grid-cols-[4.25rem_minmax(0,1fr)] gap-3 px-2 py-3 sm:grid-cols-[5rem_minmax(0,1fr)] sm:px-3 ${timing ? 'bg-primary/10' : isBreak ? 'bg-surface-muted/60 text-text-muted' : ''}`}>
-            <div className="whitespace-nowrap tabular-nums">
-              <span className="block text-sm font-semibold">{row.start_time.slice(0, 5)}</span>
-              <span className="block text-[11px] text-text-muted">Until {row.end_time.slice(0, 5)}</span>
+          <li key={row.id} className="agenda-period" data-break={isBreak || undefined}
+            data-now={row.id === current?.id || undefined} data-next={row.id === next?.id || undefined}>
+            <div className="agenda-clock">
+              <time className="block text-sm font-semibold" dateTime={row.start_time.slice(0, 5)}>{row.start_time.slice(0, 5)}</time>
+              <time className="block text-xs text-text-muted" dateTime={row.end_time.slice(0, 5)}>{row.end_time.slice(0, 5)}</time>
             </div>
             <div className="min-w-0 self-center text-sm">
               {timing && <span className="mb-1 block text-xs font-semibold text-primary">{timing}</span>}
               {isBreak ? <span className="flex items-center gap-2 font-medium"><Coffee size={15} aria-hidden="true" />{row.label}</span>
                 : <PeriodDetails label={row.label} isTeB={data.class_name === 'TE-B'} />}
-              {(row.room || row.status || row.batch) && <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted">
+              {(row.room || row.status || (row.batch && row.batch !== 'ALL')) && <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted">
                 {row.room && <span className="inline-flex items-center gap-1"><MapPin size={13} aria-hidden="true" />Room {row.room}</span>}
                 {row.batch && row.batch !== 'ALL' && <span>Batch {row.batch}</span>}
                 {row.status && <span className="font-semibold">{row.status}</span>}
@@ -187,7 +175,7 @@ function TodaySchedule({ data }: { data: Summary }) {
           </li>
         );
       })}
-    </ul>
+    </ol>
   </>;
 }
 
@@ -206,7 +194,7 @@ function StudentSummary({ data, onNavigate }: { data: Summary; onNavigate: Navig
   const total = data.subjects.reduce((n, row) => n + row.recorded, 0);
   const attended = data.subjects.reduce((n, row) => n + row.attended, 0);
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <header className="student-welcome">
         <div className="flex min-w-0 items-center gap-3">
           <StudentAvatar name={data.name} avatarUrl={data.avatar_url} size="lg" />
@@ -218,11 +206,11 @@ function StudentSummary({ data, onNavigate }: { data: Summary; onNavigate: Navig
           </div>
         </div>
         <div className="flex flex-wrap gap-2 lg:justify-end">
-          <Button variant="secondary" onClick={() => onNavigate('my-timetable')}>My timetable</Button>
+          <Button variant="primary" onClick={() => onNavigate('my-timetable')}>My timetable</Button>
           <Button variant="secondary" onClick={() => onNavigate('messages')}>WhatsCat</Button>
         </div>
       </header>
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className="student-register">
         <Panel
           title="Today’s timetable"
           action="Full timetable"
@@ -230,61 +218,67 @@ function StudentSummary({ data, onNavigate }: { data: Summary; onNavigate: Navig
         >
           <TodaySchedule data={data} />
         </Panel>
-        <Panel
-          title="Attendance"
-          action="View history"
-          onOpen={() => onNavigate('my-attendance')}
-        >
-          {total ? (
-            <div className="mb-2 rounded-lg bg-surface-muted px-3 py-3">
-              <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <strong className="text-3xl font-semibold tabular-nums">{((100 * attended) / total).toFixed(1)}%</strong>
-                <span className="text-sm text-text-muted">{attended} of {total} classes attended</span>
-              </p>
-              <meter aria-label="Overall attendance" className="mt-2 block h-2 w-full" min={0} max={total} value={attended} />
-            </div>
-          ) : <p className="text-sm text-text-muted">No attendance recorded yet.</p>}
-          <ul className="divide-y divide-border">
-            {data.subjects.map(row => (
-              <li key={row.name} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3 py-2.5 text-sm">
-                <span className="min-w-0 break-words">{row.name}</span>
-                <span className="whitespace-nowrap text-right tabular-nums">
-                  <strong>{((100 * row.attended) / row.recorded).toFixed(1)}%</strong>
-                  <span className="block text-xs text-text-muted">{row.attended}/{row.recorded} classes</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </Panel>
+        <div className="min-w-0 space-y-4">
+          <Panel
+            title="Attendance"
+            action="View history"
+            onOpen={() => onNavigate('my-attendance')}
+          >
+            {total ? (
+              <div className="mb-2 rounded-md bg-surface-muted px-3 py-3">
+                <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <strong className="text-3xl font-semibold tabular-nums">{((100 * attended) / total).toFixed(1)}%</strong>
+                  <span className="text-sm text-text-muted">{attended} of {total} classes attended</span>
+                </p>
+                <meter aria-label="Overall attendance" className="register-progress mt-2 block h-2 w-full" min={0} max={total} value={attended} />
+              </div>
+            ) : <p className="text-sm text-text-muted">No attendance recorded yet.</p>}
+            {data.subjects.length > 0 && <table className="w-full border-collapse text-left text-sm">
+              <thead className="border-b border-border text-xs text-text-muted">
+                <tr><th scope="col" className="py-2 font-medium">Subject</th><th scope="col" className="py-2 text-right font-medium">Attendance</th></tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {data.subjects.map(row => (
+                  <tr key={row.name}>
+                    <th scope="row" className="break-words py-2.5 pr-3 text-left font-medium">{row.name}</th>
+                    <td className="whitespace-nowrap py-2.5 text-right tabular-nums">
+                      <strong>{row.recorded ? `${((100 * row.attended) / row.recorded).toFixed(1)}%` : '—'}</strong>
+                      <span className="block text-xs text-text-muted">{row.attended} / {row.recorded}</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>}
+          </Panel>
+          <StudentMarksOverview onOpen={marks} />
+          <Panel
+            title="Recent announcements"
+            action="Class space"
+            onOpen={() => onNavigate('classmates')}
+          >
+            {data.announcements.length ? (
+              <ul className="space-y-2">
+                {data.announcements.map((item) => (
+                  <li key={item.id}>{item.title}</li>
+                ))}
+              </ul>
+            ) : (
+              'No class announcements yet.'
+            )}
+          </Panel>
+          <UpcomingEvents onOpen={() => onNavigate('events')} />
+        </div>
       </div>
-      <StudentMarksOverview onOpen={marks} />
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Panel
-          title="Recent announcements"
-          action="Class space"
-          onOpen={() => onNavigate('classmates')}
-        >
-          {data.announcements.length ? (
-            <ul className="space-y-2">
-              {data.announcements.map((item) => (
-                <li key={item.id}>{item.title}</li>
-              ))}
-            </ul>
-          ) : (
-            'No class announcements yet.'
-          )}
-        </Panel>
-        <Panel
-          title="Face registration"
-          action="Manage"
-          onOpen={() => onNavigate('student-profile')}
-        >
-          <p className="flex items-center gap-2">
-            <ShieldCheck size={16} />
-            {data.face_complete ? 'Registered' : data.face_legacy ? 'Legacy enrollment' : 'Registration incomplete'}
-          </p>
-        </Panel>
-      </div>
+      <Panel
+        title="Face registration"
+        action="Manage"
+        onOpen={() => onNavigate('student-profile')}
+      >
+        <p className="flex items-center gap-2">
+          <ShieldCheck size={16} />
+          {data.face_complete ? 'Registered' : data.face_legacy ? 'Legacy enrollment' : 'Registration incomplete'}
+        </p>
+      </Panel>
     </div>
   );
 }

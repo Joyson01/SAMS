@@ -344,7 +344,7 @@ function Chat({ room, manage, title, conversation, peer, close, favorite, toggle
     </header>
     {room?.kind && <Button variant="ghost" onClick={manage}>Group details</Button>}
     {group && !room?.kind && <div className="border-b border-border px-3 py-1">
-      <Button variant="ghost" onClick={() => setClassOpen(true)}><BookOpen size={16} /> Class posts and assignments</Button>
+      <Button variant="ghost" icon={<BookOpen size={16} aria-hidden="true" />} onClick={() => setClassOpen(true)}>Class posts and assignments</Button>
       {classOpen && <Modal isOpen title={title} maxWidth="2xl" onClose={() => setClassOpen(false)}>
         <Suspense fallback={<p role="status">Loading class posts…</p>}>
           <ClassroomBoard classId={conversation.split('/').pop()} />

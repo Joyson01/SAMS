@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { CalendarDays, MapPin } from 'lucide-react';
+import { Coffee, MapPin } from 'lucide-react';
 import { apiClient } from '../../services/api';
 import { formatApiErrorMessage } from '../../utils/apiError';
+import { Feedback, PageSkeleton } from '../../components/ui';
+import './agenda.css';
 
 interface Entry {
   id: string;
@@ -39,8 +41,11 @@ export function PeriodDetails({ label, isTeB }: { label: string; isTeB: boolean 
   const selfLearning = label.endsWith(suffix);
   const details = isTeB ? teBPeriods[selfLearning ? label.slice(0, -suffix.length) : label] : undefined;
   return <>
-    <div className="break-words font-semibold">{details?.subject ?? label}{details && selfLearning ? suffix : ''}</div>
-    {details?.teacher && <div className="mt-0.5 text-xs font-normal text-text-muted">{details.teacher}</div>}
+    <div className="break-words font-semibold">{details?.subject ?? label}</div>
+    {details && (details.teacher || selfLearning) && <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted">
+      {details.teacher && <span>{details.teacher}</span>}
+      {selfLearning && <span>Self-learning</span>}
+    </div>}
   </>;
 }
 
@@ -85,7 +90,7 @@ export default function StudentTimetable() {
       else groups.push({ key, entries: matches, span: 1 });
     }
     return groups.map(({ entries: matches, span }, index) =>
-      <td key={index} colSpan={span} className={`border-l border-border p-2 align-top ${matches[0]?.entry_type === 'BREAK' ? 'bg-surface-muted text-text-muted' : ''}`}>
+      <td key={index} colSpan={span} data-break={matches[0]?.entry_type === 'BREAK' || undefined} className="border-l border-border p-2 align-top">
         {matches.map(entry => <div key={entry.id} className={`rounded-md px-2 py-1.5 ${entry.batch ? 'bg-primary/10' : ''}`}>
           <PeriodDetails label={entry.label} isTeB={schedule?.class_name === 'TE-B'} />
           {(entry.room || entry.batch) && <div className="text-xs text-text-muted">{[entry.batch, entry.room].filter(Boolean).join(' · ')}</div>}
@@ -94,15 +99,15 @@ export default function StudentTimetable() {
   }
 
   return <section className="mx-auto max-w-6xl min-w-0 space-y-5">
-    <header className="border-b border-border pb-5 text-text">
-      <CalendarDays size={25} className="text-primary" aria-hidden="true" />
-      <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-3xl">My timetable</h1>
+    <header className="border-b border-border pb-4 text-text">
+      <h1 className="text-3xl font-semibold tracking-tight">My timetable</h1>
       {schedule && <p className="mt-2 text-sm text-text-muted">{schedule.class_name} · {schedule.batch ? 'Batch ' + schedule.batch : 'All class periods and lab options'}</p>}
     </header>
-    {error ? <div role="alert" className="rounded-2xl border border-border bg-surface p-5">{error} <button className="min-h-11 underline" onClick={() => setAttempt(a => a + 1)}>Retry</button></div>
-      : !schedule ? <p role="status" className="rounded-2xl border border-border bg-surface p-5">Loading your timetable…</p>
-      : <section className="rounded-2xl border border-border bg-surface p-4 sm:p-6">
-        {!schedule.batch && <p className="mb-3 text-sm text-text-muted">Your lab batch is unassigned. Follow the practical slots for the batch confirmed by your college.</p>}
+    {error ? <Feedback tone="danger" onAction={() => setAttempt(attempt => attempt + 1)}>{error}</Feedback>
+      : !schedule ? <PageSkeleton label="Loading your timetable" />
+      : <section className="space-y-3 rounded-lg border border-border bg-surface p-4 sm:p-5">
+        {!schedule.batch && schedule.entries.some(entry => entry.batch && entry.batch !== 'ALL') &&
+          <Feedback>Your lab batch is unassigned. Use the batch confirmed by your college.</Feedback>}
         <div className="mb-4 flex gap-2" role="group" aria-label="Timetable view">
           {(['day', 'week'] as const).map(mode => <button key={mode} type="button" aria-pressed={view === mode}
             onClick={() => setView(mode)} className={`min-h-11 rounded-lg border border-border px-4 text-sm font-semibold ${view === mode ? 'bg-primary text-primary-foreground' : ''}`}>
@@ -110,12 +115,12 @@ export default function StudentTimetable() {
           </button>)}
         </div>
         {view === 'week' && periods.length > 0 ? <div tabIndex={0} role="region" aria-label="Weekly timetable, scroll horizontally to see more periods" className="max-w-full overflow-x-auto rounded-lg border border-border">
-          <table className="w-full min-w-[78rem] table-fixed border-collapse text-left text-sm">
+          <table className="agenda-week w-full min-w-[var(--agenda-week-width)] table-fixed border-collapse text-left text-sm">
             <caption className="sr-only">Weekly class periods</caption>
             <thead><tr className="bg-surface-muted"><th scope="col" className="sticky left-0 w-14 bg-surface-muted p-2">Day</th>
               {periods.map(({ start, end }) => <th key={start} scope="col" className="border-l border-border p-2 text-xs tabular-nums"><span className="block">{start}</span><span className="font-normal text-text-muted">{end}</span></th>)}</tr></thead>
             <tbody>{days.map(name => <tr key={name} className="border-t border-border">
-              <th scope="row" aria-label={name} className={`sticky left-0 bg-surface p-2 ${name === today ? 'text-primary' : ''}`}>{name.slice(0, 3)}</th>
+              <th scope="row" aria-label={name} aria-current={name === today ? 'date' : undefined} className="sticky left-0 bg-surface p-2">{name.slice(0, 3)}</th>
               {weeklyCells(name)}
             </tr>)}</tbody>
           </table>
@@ -128,15 +133,21 @@ export default function StudentTimetable() {
           </button>)}
         </div>
         <h2 className="mt-5 font-semibold">{day}{day === today && <span className="ml-2 text-sm font-normal text-text-muted">Today</span>}</h2>
-        {entries.length ? <ul className="mt-3 space-y-2">{entries.map(entry =>
-          <li key={entry.id} className={`grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-lg border border-border px-3 py-2.5 sm:grid-cols-[9rem_1fr_auto] ${entry.entry_type === 'BREAK' ? 'bg-surface-muted text-text-muted' : entry.batch ? 'bg-primary/10' : 'bg-surface'}`}>
-            <span className="text-sm font-medium tabular-nums text-primary">{entry.start_time.slice(0, 5)} – {entry.end_time.slice(0, 5)}</span>
-            <div className="min-w-0">
-              <PeriodDetails label={entry.label} isTeB={schedule.class_name === 'TE-B'} />
-              {entry.batch && <span className="text-xs font-semibold text-primary">{entry.batch}</span>}
+        {entries.length ? <ol className="class-agenda mt-3" aria-label={`${day} class periods`}>{entries.map(entry =>
+          <li key={entry.id} className="agenda-period" data-break={entry.entry_type === 'BREAK' || undefined}>
+            <div className="agenda-clock">
+              <time className="block text-sm font-semibold" dateTime={entry.start_time.slice(0, 5)}>{entry.start_time.slice(0, 5)}</time>
+              <time className="block text-xs text-text-muted" dateTime={entry.end_time.slice(0, 5)}>{entry.end_time.slice(0, 5)}</time>
             </div>
-            {entry.room && <span className="col-start-2 flex items-center gap-1.5 text-sm text-text-muted sm:col-start-3"><MapPin size={15} aria-hidden="true" />{entry.room}</span>}
-          </li>)}</ul> : <p className="mt-2 text-sm text-text-muted">{schedule.entries.length ? 'No classes scheduled for this day.' : 'No classes have been published for your timetable yet.'}</p>}
+            <div className="min-w-0 text-sm">
+              {entry.entry_type === 'BREAK' ? <span className="flex items-center gap-2 font-medium"><Coffee size={15} aria-hidden="true" />{entry.label}</span>
+                : <PeriodDetails label={entry.label} isTeB={schedule.class_name === 'TE-B'} />}
+              {(entry.room || (entry.batch && entry.batch !== 'ALL')) && <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-text-muted">
+                {entry.room && <span className="inline-flex items-center gap-1"><MapPin size={13} aria-hidden="true" />{entry.room}</span>}
+                {entry.batch && entry.batch !== 'ALL' && <span>Batch {entry.batch}</span>}
+              </div>}
+            </div>
+          </li>)}</ol> : <p className="mt-2 text-sm text-text-muted">{schedule.entries.length ? 'No classes scheduled for this day.' : 'No classes have been published for your timetable yet.'}</p>}
         </>}
       </section>}
   </section>;

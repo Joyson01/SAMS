@@ -1,9 +1,10 @@
+import { PageSkeleton } from '../../components/ui/Skeleton';
 import { useCallback, useEffect, useState } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, MapPin, Plus } from 'lucide-react';
 import { apiClient } from '../../services/api';
 import { formatApiErrorMessage } from '../../utils/apiError';
 import { localDate } from '../../utils/formatDate';
-import { Button, EmptyState, Modal } from '../../components/ui';
+import { Button, EmptyState, Feedback, Modal } from '../../components/ui';
 
 export const academicControl =
   'mt-1 block min-h-11 w-full min-w-0 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text';
@@ -122,7 +123,7 @@ export function UpcomingEvents({ onOpen }: { onOpen?: () => void }) {
       {error ? (
         <p role="alert">{error}</p>
       ) : !items ? (
-        <p role="status">Loading events…</p>
+        <PageSkeleton label="Loading events" rows={3} />
       ) : items.length ? (
         items.map((e) => <EventArticle key={e.id} entry={e} />)
       ) : (
@@ -216,7 +217,7 @@ export function EventsPage({ role }: { role: string }) {
           </Button>
         )}
       </header>
-      {notice && <p role="status">{notice}</p>}
+      {notice && <Feedback tone="success">{notice}</Feedback>}
       <div className="flex flex-wrap items-end gap-3">
         <label className="text-sm">
           Category
@@ -316,7 +317,7 @@ export function EventsPage({ role }: { role: string }) {
           onAction={() => void load()}
         />
       ) : loading ? (
-        <p role="status">Loading events…</p>
+        <PageSkeleton label="Loading events" rows={3} />
       ) : (
         <section className="rounded-xl border border-border bg-surface px-4">
           {calendar && <h2 className="pt-4 font-semibold">{dateLabel(selected)}</h2>}

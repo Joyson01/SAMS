@@ -14,14 +14,14 @@ export default function ClassSpace() {
     <header className="border-b border-border pb-4 text-text">
       <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Class Space</h1>
     </header>
-    <nav aria-label="Class Space" className="grid grid-cols-3 gap-1 rounded-2xl border border-border bg-surface p-1.5">
+    <nav aria-label="Class Space" className="grid grid-cols-3 border-b border-border sm:flex sm:gap-4">
       {sections.map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-current={section === id ? 'page' : undefined}
         onClick={() => setSection(id)}
-        className={`flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-center text-xs font-semibold sm:flex-row sm:gap-2 sm:px-2 sm:text-sm ${section === id ? 'bg-primary/10 text-primary' : 'text-text-muted hover:bg-surface-muted hover:text-text'}`}>
-        <Icon size={17} className="shrink-0" aria-hidden="true" /><span>{label}</span>
+        className={`flex min-h-11 min-w-0 items-center justify-center gap-2 border-b-2 px-2 text-center text-xs font-semibold sm:px-3 sm:text-sm ${section === id ? 'border-primary text-primary' : 'border-transparent text-text-muted hover:bg-surface-muted hover:text-text'}`}>
+        <Icon size={17} className="hidden shrink-0 sm:block" aria-hidden="true" /><span>{label}</span>
       </button>)}
     </nav>
-    <div className="min-w-0 rounded-2xl border border-border bg-surface">
+    <div className="min-w-0 rounded-lg border border-border bg-surface">
       <ClassroomBoard embedded view={section} onNoteShared={() => setSection('notes')} />
     </div>
   </section>;

@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import { Bell, ClipboardList, FileText, ExternalLink } from 'lucide-react';
 import { apiClient } from '../services/api';
 import { formatApiErrorMessage } from '../utils/apiError';
+import { PageSkeleton } from './ui';
 
 type Kind = 'announcement' | 'assignment' | 'material';
 type Submission = { answer: string; submitted_at: string };
@@ -56,7 +57,7 @@ function AssignmentWork({ post, staff, onSubmitted }: {post: Post; staff: boolea
       <p className="whitespace-pre-wrap break-words">{submitted.answer}</p>
     </div> : <form onSubmit={submit}>
       <label>Your answer<textarea name="answer" required maxLength={6000} className="block w-full min-w-0 max-w-full resize-y rounded-lg border p-2" /></label>
-      <button disabled={busy} className="mt-2 rounded-lg bg-blue-700 px-4 py-2 text-white">{busy ? 'Submitting…' : 'Turn in final answer'}</button>
+      <button disabled={busy} className="mt-2 rounded-lg bg-info-fill px-4 py-2 text-on-solid">{busy ? 'Submitting…' : 'Turn in final answer'}</button>
     </form>}
   </div>;
 }
@@ -154,7 +155,7 @@ export default function ClassroomBoard({ embedded = false, view = 'stream', clas
     </div>}
     {noteNotice && view === 'notes' && <p role="status" className="text-sm text-success">Note shared with your class.</p>}
     {error && <div role="alert">{error} <button type="button" className="underline" onClick={() => { setError(''); setReload(value => value + 1); }}>Refresh stream</button></div>}
-    {!board && !error && <p role="status">Loading classroom…</p>}
+    {!board && !error && <PageSkeleton label="Loading classroom" rows={3} />}
     {board && board.classes.length === 0 && <p>{board.can_publish
       ? 'No active classes are available. Ask an administrator to register the class in Courses & Rooms → Classes & Sections and assign its teacher.'
       : 'Your roster has no matching active classroom. Ask your department to check your class and department.'}</p>}
@@ -179,7 +180,7 @@ export default function ClassroomBoard({ embedded = false, view = 'stream', clas
           <label>Details<textarea className={control} name="body" required maxLength={6000} rows={3}/></label>
           {kind === 'assignment' && <label>Due date (optional)<input className={control} type="date" name="due"/></label>}
           <label>Google Classroom link (optional)<input className={control} type="url" name="url" placeholder="https://classroom.google.com/…" /></label>
-          <button disabled={busy} className="justify-self-start rounded-lg bg-blue-700 px-4 py-2 text-white">{busy ? 'Publishing…' : 'Publish'}</button>
+          <button disabled={busy} className="justify-self-start rounded-lg bg-info-fill px-4 py-2 text-on-solid">{busy ? 'Publishing…' : 'Publish'}</button>
         </form>
       </details>}
       {!posts.length && <p className="rounded-xl border border-dashed border-border p-6 text-sm text-text-muted">{view === 'assignments' ? 'No assignments in this view.' : view === 'notes' ? 'No notes or resources yet. You can share the first note with your class.' : 'Class updates, assignments, and shared notes will appear here.'}</p>}

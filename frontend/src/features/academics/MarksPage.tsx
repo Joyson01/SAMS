@@ -1,7 +1,8 @@
+import { PageSkeleton } from '../../components/ui/Skeleton';
 import { useCallback, useEffect, useState } from 'react';
 import { apiClient } from '../../services/api';
 import { formatApiErrorMessage } from '../../utils/apiError';
-import { Button, EmptyState, Modal } from '../../components/ui';
+import { Button, EmptyState, Feedback, Modal } from '../../components/ui';
 import { academicControl } from './EventsPage';
 
 const kinds = [
@@ -94,7 +95,7 @@ export function StudentMarksOverview({ onOpen }: { onOpen?: () => void }) {
           </button>
         </p>
       ) : !rows ? (
-        <p role="status">Loading marks…</p>
+        <PageSkeleton label="Loading marks" rows={3} />
       ) : rows.length ? (
         <>
           <p className="mt-2 text-2xl font-semibold">{pct(percentage(rows))}</p>
@@ -181,7 +182,7 @@ function StudentResults() {
     return (
       <EmptyState title="Marks unavailable" description={error} actionLabel="Retry" onAction={retry} />
     );
-  if (!rows) return <p role="status">Loading marks…</p>;
+  if (!rows) return <PageSkeleton label="Loading marks" rows={3} />;
   if (!rows.length)
     return (
       <EmptyState
@@ -438,7 +439,7 @@ function StaffResults({ role }: { role: string }) {
       >
         Create assessment
       </Button>
-      {notice && <p role="status">{notice}</p>}
+      {notice && <Feedback tone="success">{notice}</Feedback>}
       {error ? (
         <EmptyState
           title="Assessments unavailable"
@@ -447,7 +448,7 @@ function StaffResults({ role }: { role: string }) {
           onAction={() => void refresh()}
         />
       ) : loading ? (
-        <p role="status">Loading assessments…</p>
+        <PageSkeleton label="Loading assessments" rows={3} />
       ) : !items.length ? (
         <EmptyState
           title="No assessments yet"

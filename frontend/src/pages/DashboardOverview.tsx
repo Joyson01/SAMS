@@ -168,7 +168,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ onNavigate
   if (error && !data) {
     return (
       <EmptyState
-        icon={<AlertTriangle className="w-6 h-6 text-rose-500" />}
+        icon={<AlertTriangle className="w-6 h-6 text-danger" />}
         title="Dashboard Unavailable"
         description={error}
         actionLabel="Retry Loading"
@@ -271,11 +271,11 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ onNavigate
 
       {admin && <section aria-labelledby="admin-quick-actions">
         <h2 id="admin-quick-actions" className="mb-3 text-base font-semibold">Quick actions</h2>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-2 xl:grid-cols-3">
           {adminActions.map(({ tab, label, help, icon: Icon }) => <button key={tab} type="button"
             onClick={() => onNavigate?.(tab)}
-            className="flex min-h-16 items-center gap-3 rounded-lg border border-border bg-surface p-3 text-left hover:border-primary hover:bg-surface-muted">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"><Icon size={19} aria-hidden="true" /></span>
+            className="flex min-h-16 items-center gap-3 bg-surface p-3 text-left hover:bg-surface-muted focus-visible:-outline-offset-4">
+            <span className="grid h-8 w-8 shrink-0 place-items-center text-primary"><Icon size={19} aria-hidden="true" /></span>
             <span className="min-w-0 flex-1"><strong className="block text-sm">{label}</strong><span className="block text-xs text-text-muted">{help}</span></span>
             <ArrowRight size={16} className="shrink-0 text-text-muted" aria-hidden="true" />
           </button>)}
@@ -289,8 +289,8 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ onNavigate
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 " />
+                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-success-soft text-success border border-success-border text-xs font-semibold">
+                    <span className="w-1.5 h-1.5 rounded-full bg-success-fill " />
                     Active session
                   </span>
                   <h2 className="text-base sm:text-lg font-semibold text-text leading-tight">
@@ -311,7 +311,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ onNavigate
 
               <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-surface-muted border border-border rounded-md text-xs text-text-muted">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-success-fill" />
                   <span>
                     {activeSession.camera_name ? `Camera: ${activeSession.camera_name}` : 'No camera assigned'}
                   </span>
@@ -454,8 +454,8 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ onNavigate
                       <div
                         className={`w-6 h-6 rounded-full flex items-center justify-center font-semibold text-xs shrink-0 ${
                           isReview
-                            ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                            : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            ? 'bg-danger-soft text-danger border border-danger-border'
+                            : 'bg-success-soft text-success border border-success-border'
                         }`}
                       >
                         {isReview ? '?' : '✓'}
@@ -472,16 +472,16 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ onNavigate
                       {isReview ? (
                         <button
                           onClick={() => onNavigate && onNavigate('live')}
-                          className="px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition cursor-pointer"
+                          className="px-2 py-0.5 rounded bg-danger-soft hover:bg-danger-soft text-danger border border-danger-border text-xs font-semibold transition cursor-pointer"
                         >
                           Review
                         </button>
                       ) : isLate ? (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-xs font-semibold">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded bg-warning-soft text-warning border border-warning-border text-xs font-semibold">
                           Late
                         </span>
                       ) : (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded bg-success-soft text-success border border-success-border text-xs font-semibold">
                           Present
                         </span>
                       )}
@@ -562,7 +562,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ onNavigate
         {data?.attendance_trend.length ? <div className="mt-6 flex h-44 items-end gap-3" role="img" aria-label={data.attendance_trend.slice(-7).map(day => `${day.day_label}: ${day.attendance_pct}% attendance`).join(', ')}>
           {data.attendance_trend.slice(-7).map((day, index, days) => <div key={day.record_date} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2">
             <span className="text-xs tabular-nums text-text">{day.attendance_pct}%</span>
-            <div className={`w-full max-w-16 rounded-t ${index === days.length - 1 ? 'bg-primary' : 'bg-slate-300'}`} style={{height: `${Math.max(2, Math.min(100, day.attendance_pct))}%`}} />
+            <div className={`w-full max-w-16 rounded-t ${index === days.length - 1 ? 'bg-primary' : 'bg-surface-strong'}`} style={{height: `${Math.max(2, Math.min(100, day.attendance_pct))}%`}} />
             <span className="text-xs text-text-muted">{day.day_label}</span>
           </div>)}
         </div> : <p className="mt-2 text-sm text-text-muted">The trend will appear as attendance sessions are completed</p>}
