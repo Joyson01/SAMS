@@ -1,3 +1,4 @@
+import {FormatBar, appearance, type Formats} from './FormatBar';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { FileText, Minus, Plus, X } from 'lucide-react';
 import type { OfficeField } from './ChatAttachment';
@@ -8,7 +9,7 @@ type Props = {
   fields: OfficeField[];
   busy: boolean;
   error: string;
-  onSave: (changes: Record<string, string>) => void;
+  onSave: (changes: Record<string, string>, formats: Formats) => void;
   onClose: () => void;
 };
 
@@ -20,9 +21,11 @@ function fit(input: HTMLTextAreaElement) {
 export default function WordEditor({ filename, fields, busy, error, onSave, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const paper = useRef<HTMLDivElement>(null);
+  const [active,setActive] = useState(fields.findIndex(f=>f.word?.editable));
   const [zoom, setZoom] = useState(100);
   const [changes, setChanges] = useState<Record<string, string>>({});
-  const count = Object.keys(changes).length;
+  const [formats, setFormats] = useState<Formats>({});
+  const count = Object.keys({...changes,...formats}).length;
   const words = fields.reduce((sum, field, index) =>
     sum + ((changes[index] ?? field.value).match(/\S+/g)?.length ?? 0), 0);
 
@@ -44,19 +47,20 @@ export default function WordEditor({ filename, fields, busy, error, onSave, onCl
     const observer = new ResizeObserver(resize);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [zoom]);
+  }, [zoom, formats]);
 
   return <dialog className="word-editor" aria-label="Edit Word file" ref={dialog}
     onCancel={event => { event.preventDefault(); close(); }}>
     <div className="word-workspace">
       <header>
-        <FileText aria-hidden="true" size={21} />
+        <FileText aria-hidden="true" size={21} /><b>CatDocs</b>
         <strong className="min-w-0 flex-1 truncate" title={filename}>{filename}</strong>
-        <button className="word-send" disabled={busy || !count} onClick={() => onSave(changes)}>
+        <button className="word-send" disabled={busy || !count} onClick={() => onSave(changes, formats)}>
           {busy ? 'Sending…' : 'Send edited copy'}
         </button>
         <button aria-label="Close editor" disabled={busy} onClick={close}><X size={20} /></button>
       </header>
+      <FormatBar target={String(active)} base={fields[Number(String(active))]?.format} formats={formats} set={setFormats} disabled={busy || active < 0} />
       <div className="word-tools">
         <span className="flex-1">{words} {words === 1 ? 'word' : 'words'}{count > 0 && ' · Unsaved'}</span>
         <button aria-label="Zoom out" disabled={zoom <= 80} onClick={() => setZoom(zoom - 10)}><Minus size={16} /></button>
@@ -76,7 +80,7 @@ export default function WordEditor({ filename, fields, busy, error, onSave, onCl
             }}>
               {field.word?.editable === false ? <div className="whitespace-pre-wrap break-words">
                 <small className="block text-xs text-slate-500">Read-only</small>{field.value}
-              </div> : <textarea aria-label={field.label} rows={1} maxLength={10000} readOnly={busy}
+              </div> : <textarea style={appearance({...field.format,...formats[index]},zoom)} onFocus={()=>setActive(index)} aria-label={field.label} rows={1} maxLength={10000} readOnly={busy}
                 placeholder={index === 0 && !field.value ? 'Start typing…' : undefined}
                 defaultValue={field.value} onChange={event => {
                   const input = event.currentTarget;

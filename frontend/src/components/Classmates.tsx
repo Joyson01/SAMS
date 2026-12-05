@@ -183,16 +183,16 @@ function Chat({ room, manage, title, conversation, peer, close, favorite, toggle
     await sendOffice(fields);
   }
 
-  async function sendOffice(fields: Record<string, string>) {
+  async function sendOffice(fields: Record<string, string>, formats = {}) {
     if (!editor || officeBusy) return;
-    if (!Object.keys(fields).length) {
+    if (!Object.keys(fields).length && !Object.keys(formats).length) {
       setOfficeError('Make a change before sending a copy.');
       return;
     }
     setOfficeBusy(true);
     setOfficeError('');
     try {
-      await apiClient.post(officePath(editor.message), { fields });
+      await apiClient.post(officePath(editor.message), { fields, formats });
       setEditor(undefined);
       followLatest.current = true;
       refresh(value => value + 1);

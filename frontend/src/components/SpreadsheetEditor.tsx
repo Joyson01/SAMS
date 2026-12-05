@@ -1,3 +1,4 @@
+import {FormatBar, appearance, type Formats} from './FormatBar';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Sheet, X } from 'lucide-react';
 import type { OfficeField } from './ChatAttachment';
@@ -22,7 +23,7 @@ type Props = {
   filename: string;
   error: string;
   busy: boolean;
-  onSave: (changes: Record<string, string>) => void;
+  onSave: (changes: Record<string, string>, formats: Formats) => void;
   onClose: () => void;
 };
 
@@ -63,7 +64,8 @@ export default function SpreadsheetEditor({ fields, filename, busy, error, onSav
       return next;
     });
   }
-  const count = Object.keys(changes).length;
+  const [formats, setFormats] = useState<Formats>({});
+  const count = Object.keys({...changes,...formats}).length;
   function close() {
     if (!busy && (!count || confirm('Discard unsent spreadsheet changes?'))) onClose();
   }
@@ -89,10 +91,11 @@ export default function SpreadsheetEditor({ fields, filename, busy, error, onSav
   const selected = lookup(active);
   return <dialog ref={dialog} className="sheet-editor" aria-label="Edit Excel workbook" onCancel={event => { event.preventDefault(); close(); }}>
     <div className="sheet-layout">
-      <header><Sheet size={22} /><strong>{filename}</strong>
-        <button className="sheet-save" disabled={busy || !count || count > 500} onClick={() => onSave(changes)}>{busy ? 'Sending…' : 'Send edited copy'}</button>
+      <header><Sheet size={22} /><b>CatSheets</b><strong>{filename}</strong>
+        <button className="sheet-save" disabled={busy || !count || count > 500} onClick={() => onSave(changes, formats)}>{busy ? 'Sending…' : 'Send edited copy'}</button>
         <button aria-label="Close editor" onClick={close}><X size={20} /></button>
       </header>
+      <FormatBar target={selected.key} base={fields[Number(selected.key)]?.format} formats={formats} set={setFormats} disabled={busy || !selected.editable} />
       <div className="sheet-formula">
         <form onSubmit={event => {
           event.preventDefault();
@@ -120,7 +123,7 @@ export default function SpreadsheetEditor({ fields, filename, busy, error, onSav
             const address = columnName(col) + row;
             const cell = lookup(address);
             return <input key={sheet + address} data-cell={address} aria-label={address} maxLength={10000}
-              style={{ top: row * 32, left: 56 + (col - 1) * 132 }}
+              style={{ ...appearance({...fields[Number(cell.key)]?.format,...formats[cell.key]}), top: row * 32, left: 56 + (col - 1) * 132 }}
               className={address === active ? 'selected' : changes[cell.key] !== undefined ? 'changed' : ''}
               value={valueAt(address)} readOnly={!cell.editable || busy}
               onFocus={event => { setActive(address); event.currentTarget.select(); }}

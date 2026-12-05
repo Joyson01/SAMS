@@ -1,4 +1,6 @@
 """Read and update limited text fields in chat attachments."""
+from copy import copy
+from docx.shared import Pt, RGBColor
 from io import BytesIO
 from itertools import islice
 from math import isfinite
@@ -120,7 +122,68 @@ def edit_excel_cell(cell, value):
     cell.data_type = "s"
 
 
-def office_fields(filename, content, edits=None):
+ALIGN = ["left", "center", "right"]
+
+
+def read_style(obj, word):
+    if word and not obj.runs:
+        return {}
+    fonts = [run.font for run in obj.runs] if word else [obj.font]
+    font = fonts[0]
+    align = obj.alignment if word else obj.alignment.horizontal
+    color = font.color.rgb if word or (font.color and font.color.type == "rgb") else None
+    style = {key: all(bool(getattr(f, key)) for f in fonts) for key in ("bold", "italic", "underline")}
+    if font.name:
+        style["family"] = font.name
+    if font.size:
+        style["size"] = font.size.pt if word else font.size
+    if color is not None:
+        style["color"] = "#" + str(color)[-6:]
+    if word and align in range(3):
+        style["align"] = ALIGN[align]
+    elif align in ALIGN:
+        style["align"] = align
+    return style
+
+
+def apply_style(obj, word, style):
+    if not (word_paragraph_data(obj) if word else excel_cell_data(obj))["editable"]:
+        raise OfficeEditError("This field is read-only.")
+    if word and not obj.runs:
+        obj.add_run()
+    fonts = [run.font for run in obj.runs] if word else [copy(obj.font)]
+    for font in fonts:
+        for key in ("bold", "italic", "underline"):
+            if key in style:
+                value = style[key]
+                if not word and key == "underline":
+                    value = "single" if value else None
+                setattr(font, key, value)
+        if "family" in style:
+            font.name = style["family"]
+        if "size" in style:
+            font.size = Pt(style["size"]) if word else style["size"]
+        if "color" in style:
+            rgb = style["color"][1:]
+            if word:
+                font.color.rgb = RGBColor.from_string(rgb.upper())
+            else:
+                font.color = "FF" + rgb
+    if not word:
+        obj.font = fonts[0]
+    if "align" in style:
+        if word:
+            obj.alignment = ALIGN.index(style["align"])
+        else:
+            alignment = copy(obj.alignment)
+            alignment.horizontal = style["align"]
+            obj.alignment = alignment
+
+
+def office_fields(filename, content, edits=None, formats=None):
+    formats = formats or {}
+    if formats and PurePath(filename).suffix.lower() not in (".docx", ".xlsx"):
+        raise OfficeEditError("Formatting requires Word or Excel.")
     extension = PurePath(filename).suffix.lower()
     if extension in {".txt", ".md"}:
         try:
@@ -175,6 +238,7 @@ def office_fields(filename, content, edits=None):
         return [
             {
                 "label": label,
+                **({"format": read_style(obj, extension == ".docx")} if extension in (".docx", ".xlsx") else {}),
                 "value": "" if getattr(obj, attr) is None else str(getattr(obj, attr)),
                 **({"word": word_paragraph_data(obj)} if extension == ".docx" else {}),
                 **({"excel": excel_cell_data(obj)} if extension == ".xlsx" else {}),
@@ -182,7 +246,7 @@ def office_fields(filename, content, edits=None):
             for label, obj, attr in fields
         ]
 
-    for index, value in edits.items():
+    for index in edits.keys() | formats.keys():
         if isinstance(index, str):
             if extension != ".xlsx":
                 raise OfficeEditError("Spreadsheet addresses require an Excel workbook.")
@@ -192,11 +256,19 @@ def office_fields(filename, content, edits=None):
             cell = document.worksheets[int(sheet_number)][address]
             if cell.column > 16384 or cell.value is not None or cell.__class__.__name__ == "MergedCell":
                 raise OfficeEditError(f"{address} is merged or outside the loaded data. No changes were saved.")
-            edit_excel_cell(cell, value)
+            if index in edits:
+                edit_excel_cell(cell, edits[index])
+            if index in formats:
+                apply_style(cell, False, formats[index])
             continue
         if not 0 <= index < len(fields):
             raise OfficeEditError("An edited field is unavailable.")
         _, obj, attr = fields[index]
+        if index in formats:
+            apply_style(obj, extension == ".docx", formats[index])
+        if index not in edits:
+            continue
+        value = edits[index]
         current = getattr(obj, attr)
         if value == ("" if current is None else str(current)):
             continue

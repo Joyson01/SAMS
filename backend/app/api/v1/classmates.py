@@ -2,7 +2,7 @@
 from datetime import timezone
 import re
 from urllib.parse import quote
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, File, Response, UploadFile
 from pydantic import BaseModel, Field, StringConstraints
@@ -173,13 +173,27 @@ async def download_attachment(peer_id: str, message_id: str, db: AsyncSession = 
         "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
     })
 
+OfficeKey = Annotated[str, StringConstraints(pattern=r"^(?:[0-9]{1,3}|[0-9]{1,3}![A-Z]{1,3}[1-9][0-9]{0,6})$")]
+
+
+class OfficeStyle(BaseModel, extra="forbid"):
+    bold: bool | None = None
+    italic: bool | None = None
+    underline: bool | None = None
+    align: Literal["left", "center", "right"] | None = None
+    family: Literal["Arial", "Calibri", "Georgia", "Times New Roman", "Verdana"] | None = None
+    size: int | None = Field(None, ge=8, le=72)
+    color: str | None = Field(None, pattern=r"^#[a-fA-F0-9]{6}$")
+
+
 class OfficeEdits(BaseModel):
-    fields: dict[Annotated[str, StringConstraints(pattern=r"^(?:[0-9]{1,3}|[0-9]{1,3}![A-Z]{1,3}[1-9][0-9]{0,6})$")], Annotated[str, StringConstraints(max_length=10000)]] = Field(min_length=1, max_length=MAX_FIELDS)
+    fields: dict[OfficeKey, Annotated[str, StringConstraints(max_length=10000)]] = Field(max_length=MAX_FIELDS)
+    formats: dict[OfficeKey, OfficeStyle] = Field(default_factory=dict, max_length=MAX_FIELDS)
 
 
-async def process_office(attachment, edits=None):
+async def process_office(attachment, edits=None, formats=None):
     try:
-        return await run_in_threadpool(office_fields, attachment.filename, attachment.content, edits)
+        return await run_in_threadpool(office_fields, attachment.filename, attachment.content, edits, formats)
     except OfficeEditError as error:
         raise HTTPException(422, str(error)) from error
     except Exception as error:
@@ -204,7 +218,10 @@ async def share_office_edit(peer_id: str, message_id: str, payload: OfficeEdits,
     own, peer = await chat_members(db, user, peer_id)
     attachment = await conversation_attachment(db, own, peer, message_id)
     edits = {int(key) if key.isdecimal() else key: value for key, value in payload.fields.items()}
-    content = await process_office(attachment, edits)
+    formats = {int(k) if k.isdecimal() else k: v.model_dump(exclude_none=True) for k, v in payload.formats.items()}
+    if not 1 <= len(edits.keys() | formats.keys()) <= MAX_FIELDS or not all(formats.values()):
+        raise HTTPException(422, "Change between 1 and 500 fields.")
+    content = await process_office(attachment, edits, formats)
     if len(content) > MAX_ATTACHMENT_BYTES:
         raise HTTPException(413, "The edited file exceeds 10 MB.")
     extension_index = attachment.filename.rfind(".")

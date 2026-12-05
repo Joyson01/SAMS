@@ -1,3 +1,4 @@
+import {appearance, type Format} from './FormatBar';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, Download, FileText, ImageIcon, Pencil, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { apiClient } from '../services/api';
@@ -8,6 +9,7 @@ import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
 
 type WordRun = { text: string; bold?: boolean; italic?: boolean; underline?: boolean };
 export type OfficeField = {
+  format?: Format;
   label: string;
   value: string;
   word?: { heading: number | null; editable: boolean; runs: WordRun[] };
@@ -54,7 +56,7 @@ function WordPreview({ fields }: { fields: OfficeField[] }) {
     {fields.map((field, index) => {
       const level = field.word?.heading;
       const Paragraph = level ? (`h${level}` as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6') : 'p';
-      return <Paragraph key={index} className={`min-h-5 whitespace-pre-wrap break-words ${level ? 'mb-2 mt-4 font-semibold' : 'mb-2 text-sm leading-relaxed'} ${level === 1 ? 'text-2xl' : level ? 'text-lg' : ''}`}>
+      return <Paragraph style={appearance(field.format)} key={index} className={`min-h-5 whitespace-pre-wrap break-words ${level ? 'mb-2 mt-4 font-semibold' : 'mb-2 text-sm leading-relaxed'} ${level === 1 ? 'text-2xl' : level ? 'text-lg' : ''}`}>
         {field.word ? field.word.runs.map((run, runIndex) => <span key={runIndex}
           className={`${run.bold ? 'font-bold' : ''} ${run.italic ? 'italic' : ''} ${run.underline ? 'underline' : ''}`}>{run.text}</span>) : field.value}
       </Paragraph>;
@@ -66,7 +68,7 @@ function ExcelPreview({ fields }: { fields: OfficeField[] }) {
   const [sheet, setSheet] = useState(sheets[0]);
   const [columnPage, setColumnPage] = useState(0);
   const cells = fields.flatMap(field =>
-    field.excel?.sheet === sheet ? [{ ...field.excel, value: field.value }] : [],
+    field.excel?.sheet === sheet ? [{ ...field.excel, format: field.format, value: field.value }] : [],
   );
   const columns = [...new Set(cells.map(cell => cell.column))].sort(
     (a, b) => a.length - b.length || a.localeCompare(b),
@@ -74,11 +76,11 @@ function ExcelPreview({ fields }: { fields: OfficeField[] }) {
   const pageSize = 12;
   const activeColumns = columns.slice(columnPage * pageSize, (columnPage + 1) * pageSize);
   const visibleColumns = new Set(activeColumns);
-  const rows = new Map<number, Map<string, string>>();
+  const rows = new Map<number, Map<string, typeof cells[number]>>();
   for (const cell of cells) {
     if (!visibleColumns.has(cell.column)) continue;
-    const row = rows.get(cell.row) ?? new Map<string, string>();
-    row.set(cell.column, cell.value);
+    const row = rows.get(cell.row) ?? new Map<string, typeof cells[number]>();
+    row.set(cell.column, cell);
     rows.set(cell.row, row);
   }
   return <section className="file-excel-page" aria-label="Excel workbook preview">
@@ -100,7 +102,7 @@ function ExcelPreview({ fields }: { fields: OfficeField[] }) {
         <tbody>
           {[...rows].map(([number, row]) => <tr key={number}>
             <th scope="row">{number}</th>
-            {activeColumns.map(column => <td key={column}>{row.get(column) ?? ''}</td>)}
+            {activeColumns.map(column => <td key={column} style={appearance(row.get(column)?.format)}>{row.get(column)?.value ?? ''}</td>)}
           </tr>)}
         </tbody>
       </table>
