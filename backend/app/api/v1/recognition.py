@@ -1,3 +1,4 @@
+import asyncio
 from typing import Optional
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from backend.app.core.security import require_roles, get_current_user
@@ -11,7 +12,7 @@ from backend.app.schemas.recognition import (
     RecognitionResponse,
     ThresholdsConfig,
 )
-from backend.app.services.recognition_service import RecognitionService
+from backend.app.services.recognition_service import RecognitionService, decode_image_bytes
 
 router = APIRouter(prefix="/recognition", tags=["Face Recognition"], dependencies=[Depends(require_roles("ADMIN", "FACULTY", "OPERATOR"))])
 
@@ -308,8 +309,6 @@ async def update_thresholds(
 @router.post('/analyze-frame', dependencies=[Depends(require_roles('ADMIN'))])
 async def analyze_frame(file: UploadFile = File(...), db: AsyncSession = Depends(get_db), photo: bool = Query(False)):
     """Stateless recognition probe: no attendance or biometric writes."""
-    import cv2
-    import numpy as np
     import time
     started=time.perf_counter()
     data=await file.read(10*1024*1024+1)
@@ -318,12 +317,12 @@ async def analyze_frame(file: UploadFile = File(...), db: AsyncSession = Depends
     if photo:
         from backend.app.services.recognition_photo_probe import analyze_photo
         return await analyze_photo(db, data)
-    image=cv2.imdecode(np.frombuffer(data,np.uint8),cv2.IMREAD_COLOR)
+    image = await asyncio.to_thread(decode_image_bytes, data)
     if image is None:
         raise HTTPException(422,'Cannot decode image. Use JPEG or PNG.')
     try:
         await RecognitionService.sync_gallery_from_db(db)
-        result=await RecognitionService.process_image_bytes(db,data,top_k=3)
+        result = await RecognitionService.process_image_bytes(db, data, top_k=3, decoded_image=image)
     except (FileNotFoundError,RuntimeError,AssertionError) as exc:
         raise HTTPException(503,'AI engine unavailable. Run python -m scripts.check_models.') from exc
     faces=[]

@@ -1,3 +1,4 @@
+import asyncio
 import sys
 import time
 import uuid
@@ -27,7 +28,6 @@ from backend.app.core.security import require_roles
 from backend.app.core.rate_limit import RequestRateLimit
 from backend.app.database.session import check_database_connection, init_db_schema
 from backend.app.services.audit_service import audit_client, audit_request, client_metadata
-from backend.app.services.face_recognition_service import face_recognition_service
 
 
 @asynccontextmanager
@@ -36,10 +36,11 @@ async def lifespan(app: FastAPI):
     setup_logging()
     logger.info(f"Starting {settings.PROJECT_NAME} v{settings.VERSION} [{settings.ENVIRONMENT}]")
 
-    # Initialize Face Recognition Service & Embeddings at Startup
+    # Preload the shared recognition models before accepting requests.
     logger.info("Initializing InsightFace buffalo_l engine for Media & Real-time Attendance...")
     try:
-        _ = face_recognition_service.app
+        from backend.app.services.recognition_service import get_pipeline
+        await asyncio.to_thread(get_pipeline)
         logger.info("InsightFace engine ready.")
     except Exception as exc:
         logger.error("AI engine unavailable: %s. Run python -m scripts.check_models", exc)
@@ -58,8 +59,7 @@ async def lifespan(app: FastAPI):
         # Pre-warm FaceRecognitionPipeline and vectorize in-memory gallery at startup (eliminates first-frame lag)
         try:
             from backend.app.database.session import AsyncSessionLocal
-            from backend.app.services.recognition_service import RecognitionService, get_pipeline
-            _ = get_pipeline()
+            from backend.app.services.recognition_service import RecognitionService
             async with AsyncSessionLocal() as db:
                 gallery_cnt = await RecognitionService.sync_gallery_from_db(db)
             logger.info(f"FaceRecognitionPipeline pre-warmed with {gallery_cnt} gallery template(s).")

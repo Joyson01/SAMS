@@ -2,32 +2,36 @@ import asyncio
 import json
 import time
 from typing import Dict, List, Optional
-import cv2
-import numpy as np
 from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ai_engine.base import DecisionState
+from ai_engine.detection.scrfd import SCRFDFaceDetector
 from ai_engine.pipeline.video_pipeline import VideoRecognitionPipeline
 from backend.app.core.logging import logger
 from backend.app.core.security import authenticate_staff_socket
 from backend.app.database.session import AsyncSessionLocal
 from backend.app.schemas.attendance import AttendanceMarkPayload
 from backend.app.services.attendance_service import AttendanceService
-from backend.app.services.recognition_service import RecognitionService, get_pipeline
+from backend.app.services.recognition_service import RecognitionService, decode_image_bytes, get_pipeline
 
 router = APIRouter(prefix="/stream", tags=["Live Recognition Stream"])
 
 # Active video pipelines per session/camera
 _video_pipelines: Dict[str, VideoRecognitionPipeline] = {}
 _pipeline_lock = asyncio.Lock()
+_stream_detector: SCRFDFaceDetector | None = None
 
 
 async def get_or_create_video_pipeline(session_id: str) -> VideoRecognitionPipeline:
     """Retrieves or creates a stateful VideoRecognitionPipeline for a live session."""
+    global _stream_detector
     async with _pipeline_lock:
         if session_id not in _video_pipelines:
-            pipeline = VideoRecognitionPipeline(detection_interval=2)
+            shared = await asyncio.to_thread(get_pipeline)
+            if _stream_detector is None:
+                _stream_detector = await asyncio.to_thread(SCRFDFaceDetector, det_size=(320, 320), det_thresh=0.50)
+            pipeline = VideoRecognitionPipeline(detector=_stream_detector, embedder=shared.embedder, detection_interval=2)
             # Sync enrolled students gallery safely
             try:
                 async with AsyncSessionLocal() as db:
@@ -36,8 +40,7 @@ async def get_or_create_video_pipeline(session_id: str) -> VideoRecognitionPipel
                 logger.warning(f"Could not auto-sync gallery from database: {db_err}")
 
             # Copy gallery to video pipeline
-            single_pipe = get_pipeline()
-            pipeline.load_gallery(single_pipe.matcher.templates)
+            await asyncio.to_thread(pipeline.load_gallery, shared.matcher.templates)
             _video_pipelines[session_id] = pipeline
             logger.info(f"Initialized VideoRecognitionPipeline for session '{session_id}' with {pipeline.matcher.total_students} students.")
         return _video_pipelines[session_id]
@@ -224,8 +227,7 @@ async def websocket_live_stream(
                 continue
 
             # Decode incoming JPEG frame
-            np_arr = np.frombuffer(frame_bytes, np.uint8)
-            image = cv2.imdecode(np_arr, cv2.IMREAD_COLOR)
+            image = await asyncio.to_thread(decode_image_bytes, frame_bytes)
             if image is None:
                 continue
 

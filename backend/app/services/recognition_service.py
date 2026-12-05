@@ -1,5 +1,6 @@
 import asyncio
 from dataclasses import dataclass, field
+from threading import Lock
 import time
 from typing import Dict, List, Optional, Tuple
 import cv2
@@ -26,6 +27,7 @@ from backend.app.schemas.recognition import (
 )
 
 _pipeline_instance: Optional[FaceRecognitionPipeline] = None
+_pipeline_init_lock = Lock()
 _gallery_lock = asyncio.Lock()  # Protects gallery rebuild during sync_gallery_from_db
 _stream_locks: Dict[Tuple[str, str], asyncio.Lock] = {}  # Per-stream locks for tracked pipelines
 _active_ai_config = AIRecognitionConfig()
@@ -100,9 +102,15 @@ def get_pipeline() -> FaceRecognitionPipeline:
     """Singleton getter for the FaceRecognitionPipeline."""
     global _pipeline_instance
     if _pipeline_instance is None:
-        logger.info("Initializing FaceRecognitionPipeline instance...")
-        _pipeline_instance = FaceRecognitionPipeline()
+        with _pipeline_init_lock:
+            if _pipeline_instance is None:
+                logger.info("Initializing FaceRecognitionPipeline instance...")
+                _pipeline_instance = FaceRecognitionPipeline()
     return _pipeline_instance
+
+
+def decode_image_bytes(data: bytes) -> np.ndarray | None:
+    return cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
 
 
 class RecognitionService:
@@ -182,7 +190,7 @@ class RecognitionService:
     @classmethod
     async def sync_gallery_from_db(cls, db: AsyncSession) -> int:
         """Loads all active face profiles from the database into the in-memory vector index."""
-        pipeline = get_pipeline()
+        pipeline = await asyncio.to_thread(get_pipeline)
 
         query = (
             select(FaceProfile)
@@ -230,19 +238,19 @@ class RecognitionService:
         run_quality_check: bool = True,
         session_id: Optional[str] = None,
         camera_id: Optional[str] = None,
+        *,
+        decoded_image: np.ndarray | None = None,
     ) -> RecognitionResponse:
         """Runs face recognition on an uploaded image."""
-        pipeline = get_pipeline()
-
-        # If gallery is empty, sync from database
-        if pipeline.matcher.total_templates == 0:
-            await cls.sync_gallery_from_db(db)
-
-        # Decode image
-        np_arr = np.frombuffer(image_bytes, np.uint8)
-        image = cv2.imdecode(np_arr, cv2.IMREAD_COLOR)
+        image = decoded_image
+        if image is None:
+            image = await asyncio.to_thread(decode_image_bytes, image_bytes)
         if image is None:
             raise ValueError("Could not decode image. Please provide a valid JPEG or PNG file.")
+
+        pipeline = await asyncio.to_thread(get_pipeline)
+        if pipeline.matcher.total_templates == 0:
+            await cls.sync_gallery_from_db(db)
 
         is_stream = (session_id is not None) or (camera_id is not None)
 

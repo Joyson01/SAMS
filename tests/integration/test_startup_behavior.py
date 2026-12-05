@@ -32,13 +32,22 @@ async def test_model_failure_does_not_abort_startup(monkeypatch):
     import backend.app.main as main
     from backend.app.services import recognition_service as rec
     monkeypatch.setattr(rec,'_pipeline_instance',None)
-    monkeypatch.setattr(main.face_recognition_service,'_app',None)
-    def unavailable(): raise RuntimeError('missing models')
-    monkeypatch.setattr(main.face_recognition_service,'_initialize_engine',unavailable)
+    from threading import get_ident
+
+    startup_thread = get_ident()
+    attempts = []
+
+    def unavailable():
+        attempts.append(get_ident())
+        raise RuntimeError("missing models")
+
+    monkeypatch.setattr(rec, "FaceRecognitionPipeline", unavailable)
     async def db_unavailable(): return False,'test-offline',0
     monkeypatch.setattr(main,'check_database_connection',db_unavailable)
     async with main.lifespan(main.app):
         assert rec._pipeline_instance is None
+    assert len(attempts) == 1
+    assert attempts[0] != startup_thread
 
 @pytest.mark.asyncio
 async def test_development_default_cannot_login_in_production(client,test_db_session,monkeypatch):
