@@ -45,7 +45,7 @@ export const pages: Page[] = [
   { id: 'my-attendance', label: 'Attendance', group: 'Student portal', icon: ChartNoAxesColumn, roles: student },
   { id: 'my-timetable', label: 'Timetable', group: 'Student portal', icon: CalendarDays, roles: student },
   { id: 'classmates', label: 'Class space', group: 'Student portal', icon: BookOpen, roles: student },
-  { id: 'messages', label: 'CatChat', group: 'Student portal', icon: Cat, roles: student },
+  { id: 'messages', label: 'WhatsCat', group: 'Student portal', icon: Cat, roles: student },
 ];
 
 export function permittedPage(id: string, role: string) {

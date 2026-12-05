@@ -104,3 +104,68 @@ async def test_classmates_directory_and_private_chat(staff_client, test_db_sessi
     assert view.entity_id == sent_event.id
     assert set(view.new_values) == {"_request"}
     assert view.new_values["_request"]["method"] == "GET"
+
+    # Office copies use the same authorization and storage as other attachments.
+    from io import BytesIO
+
+    from docx import Document
+    from openpyxl import Workbook
+    from pptx import Presentation
+
+    own.status = "ACTIVE"
+    await db.commit()
+    document = Document()
+    document.add_heading("Original", level=1).runs[0].bold = True
+    workbook = Workbook()
+    workbook.active["A1"] = "Original"
+    workbook.active["B1"] = 15
+    workbook.active["C1"] = "=B1+1"
+    workbook.active["Z1000"] = "Sparse cell"
+    workbook.create_sheet("Blank")
+    presentation = Presentation()
+    presentation.slides.add_slide(presentation.slide_layouts[0]).shapes.title.text = "Original"
+    for extension, source in (("docx", document), ("xlsx", workbook), ("pptx", presentation)):
+        stream = BytesIO()
+        source.save(stream)
+        original = stream.getvalue()
+        uploaded = await staff_client.post(
+            f"{portal}/{friend.id}/attachments", headers=headers,
+            files={"file": (f"notes.{extension}", original)},
+        )
+        assert uploaded.status_code == 201, uploaded.text
+        message_id = uploaded.json()["id"]
+        office = f"{portal}/{own.id}/attachments/{message_id}/office"
+        assert (await staff_client.get(office, headers=outside_headers)).status_code == 404
+        assert (await staff_client.post(office, headers=outside_headers, json={"fields": {"0": "Changed"}})).status_code == 404
+        fields = await staff_client.get(office, headers=friend_headers)
+        assert fields.status_code == 200, fields.text
+        assert fields.json()[0]["value"] == "Original"
+        if extension == "docx":
+            assert fields.json()[0]["word"]["heading"] == 1
+            assert fields.json()[0]["word"]["runs"][0]["bold"]
+        changes = {"0": "Edited"}
+        if extension == "xlsx":
+            cells = fields.json()
+            assert cells[2]["value"] == "=B1+1"
+            assert not cells[2]["excel"]["editable"]
+            assert cells[3]["label"] == "Sheet · Z1000"
+            assert cells[4]["label"] == "Blank · A1"
+            assert cells[4]["value"] == ""
+            assert (await staff_client.post(office, headers=friend_headers, json={"fields": {"2": "changed"}})).status_code == 422
+            changes.update({"1": "Pending", "4": "=plain text"})
+        edited = await staff_client.post(office, headers=friend_headers, json={"fields": changes})
+        assert edited.status_code == 201, edited.text
+        copy_id = edited.json()["id"]
+        assert (await staff_client.get(f"{portal}/{own.id}/attachments/{message_id}", headers=friend_headers)).content == original
+        copied_fields = await staff_client.get(f"{portal}/{friend.id}/attachments/{copy_id}/office", headers=headers)
+        assert copied_fields.json()[0]["value"] == "Edited"
+        if extension == "docx":
+            assert copied_fields.json()[0]["word"]["runs"][0]["bold"]
+        if extension == "xlsx":
+            from openpyxl import load_workbook
+            copy = await staff_client.get(f"{portal}/{friend.id}/attachments/{copy_id}", headers=headers)
+            saved = load_workbook(BytesIO(copy.content))
+            assert saved["Sheet"]["B1"].value == "Pending"
+            assert saved["Sheet"]["C1"].data_type == "f"
+            assert saved["Blank"]["A1"].value == "=plain text"
+            assert saved["Blank"]["A1"].data_type == "s"

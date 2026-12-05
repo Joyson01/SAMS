@@ -5,7 +5,8 @@ from urllib.parse import quote
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, File, Response, UploadFile
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints
+from starlette.concurrency import run_in_threadpool
 from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -15,6 +16,7 @@ from backend.app.models.classroom import ClassmateAttachment, ClassmateMessage
 from backend.app.models.entities import Student, User, UserStudentLink
 
 from backend.app.services.audit_service import record_student_activity
+from backend.app.services.chat_office import MAX_FIELDS, OfficeEditError, office_fields
 
 router = APIRouter(prefix="/student-portal", tags=["Student Portal"])
 
@@ -140,10 +142,7 @@ async def send_attachment(peer_id: str, file: UploadFile = File(...), db: AsyncS
     return message_data(message, own, filename)
 
 
-@router.get("/classmates/{peer_id}/attachments/{message_id}")
-async def download_attachment(peer_id: str, message_id: str, db: AsyncSession = Depends(get_db),
-                              user: User = Depends(student_only)):
-    own, peer = await chat_members(db, user, peer_id)
+async def conversation_attachment(db, own, peer, message_id):
     message = ClassmateMessage
     attachment = await db.scalar(select(ClassmateAttachment).join(message, message.id == ClassmateAttachment.message_id)
                                  .where(message.id == message_id, or_(
@@ -152,6 +151,14 @@ async def download_attachment(peer_id: str, message_id: str, db: AsyncSession = 
                                  )))
     if attachment is None:
         raise HTTPException(404, "Attachment not found.")
+    return attachment
+
+
+@router.get("/classmates/{peer_id}/attachments/{message_id}")
+async def download_attachment(peer_id: str, message_id: str, db: AsyncSession = Depends(get_db),
+                              user: User = Depends(student_only)):
+    own, peer = await chat_members(db, user, peer_id)
+    attachment = await conversation_attachment(db, own, peer, message_id)
     record_student_activity(db, user, "DOWNLOAD_FILE", "ClassmateMessage", message_id,
                             metadata={**private_chat_metadata(peer), "file_name": attachment.filename,
                                       "file_size_bytes": len(attachment.content)})
@@ -159,3 +166,47 @@ async def download_attachment(peer_id: str, message_id: str, db: AsyncSession = 
         "Content-Disposition": "attachment; filename*=UTF-8''" + quote(attachment.filename, safe=""),
         "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
     })
+
+class OfficeEdits(BaseModel):
+    fields: dict[int, Annotated[str, StringConstraints(max_length=10000)]] = Field(min_length=1, max_length=MAX_FIELDS)
+
+
+async def process_office(attachment, edits=None):
+    try:
+        return await run_in_threadpool(office_fields, attachment.filename, attachment.content, edits)
+    except OfficeEditError as error:
+        raise HTTPException(422, str(error)) from error
+    except Exception as error:
+        raise HTTPException(422, "This Office file could not be processed. Re-save it in Office and upload the new file.") from error
+
+
+@router.get("/classmates/{peer_id}/attachments/{message_id}/office")
+async def inspect_office(peer_id: str, message_id: str, db: AsyncSession = Depends(get_db),
+                         user: User = Depends(student_only)):
+    own, peer = await chat_members(db, user, peer_id)
+    attachment = await conversation_attachment(db, own, peer, message_id)
+    fields = await process_office(attachment)
+    record_student_activity(db, user, "DOWNLOAD_FILE", "ClassmateMessage", message_id,
+                            metadata={**private_chat_metadata(peer), "file_name": attachment.filename,
+                                      "file_size_bytes": len(attachment.content)})
+    return fields
+
+
+@router.post("/classmates/{peer_id}/attachments/{message_id}/office", status_code=201)
+async def share_office_edit(peer_id: str, message_id: str, payload: OfficeEdits, db: AsyncSession = Depends(get_db),
+                            user: User = Depends(student_only)):
+    own, peer = await chat_members(db, user, peer_id)
+    attachment = await conversation_attachment(db, own, peer, message_id)
+    content = await process_office(attachment, payload.fields)
+    if len(content) > MAX_ATTACHMENT_BYTES:
+        raise HTTPException(413, "The edited file exceeds 10 MB.")
+    extension_index = attachment.filename.rfind(".")
+    extension = attachment.filename[extension_index:]
+    name = "Edited - " + attachment.filename[:extension_index][:246 - len(extension)] + extension
+    message = ClassmateMessage(sender_id=own, recipient_id=peer.id, body="")
+    db.add(message)
+    await db.flush()
+    db.add(ClassmateAttachment(message_id=message.id, filename=name, content=content))
+    record_student_activity(db, user, "SHARE_FILE", "ClassmateMessage", message.id,
+                            metadata={**private_chat_metadata(peer), "file_name": name, "file_size_bytes": len(content)})
+    return message_data(message, own, name)
