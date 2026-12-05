@@ -23,6 +23,7 @@ const name = (peer: Peer) => peer.first_name + ' ' + peer.last_name;
 
 function Chat({ title, conversation, peer, close, favorite, toggleFavorite }: { title: string; conversation: string; peer?: Peer; close: () => void; favorite: boolean; toggleFavorite: () => void }) {
   const group = !peer;
+  const [classOpen, setClassOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>();
   const [draft, setDraft] = useState('');
   const [messageSearch, setMessageSearch] = useState<string | null>(null);
@@ -211,6 +212,12 @@ function Chat({ title, conversation, peer, close, favorite, toggleFavorite }: { 
       <Button variant="secondary" aria-label="Search messages" aria-expanded={messageSearch !== null}
         className="min-h-11 !w-11 shrink-0 !px-0" onClick={() => setMessageSearch(messageSearch === null ? '' : null)}><Search size={18} /></Button>
     </header>
+    {group && <div className="border-b border-border px-3 py-1">
+      <Button variant="ghost" onClick={() => setClassOpen(true)}><BookOpen size={16} /> Class posts and assignments</Button>
+      {classOpen && <Modal isOpen title={title} maxWidth="2xl" onClose={() => setClassOpen(false)}>
+        <ClassroomBoard classId={conversation.split('/').pop()} />
+      </Modal>}
+    </div>}
     {messageSearch !== null && <div className="flex gap-2 border-b border-border bg-surface p-2">
       <input autoFocus type="search" aria-label="Search loaded messages" placeholder="Search loaded messages"
         className="min-w-0 flex-1 rounded-lg border border-border bg-surface-muted px-3"
