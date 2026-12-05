@@ -1,22 +1,14 @@
 .whatscat-shell {
-  color-scheme: dark;
-  --background: 20 20 20;
-  --surface: 24 24 24;
-  --surface-muted: 36 36 36;
-  --border: 54 54 54;
-  --control-border: 119 119 119;
-  --text: 245 245 245;
-  --text-muted: 180 180 180;
-  --primary: 157 226 184;
-  --primary-foreground: 14 55 36;
-  --danger: 253 164 175;
-  --success: 110 231 183;
-  --warning: 252 211 77;
-  --info: 147 197 253;
+  --chat-canvas: #eef0e9;
+  --chat-sent: #e0efdf;
+  --chat-line: #46644121;
+  color: rgb(var(--text));
+}
+
+.dark .whatscat-shell {
   --chat-canvas: #141414;
   --chat-sent: #20362c;
   --chat-line: #ffffff17;
-  color: rgb(var(--text));
 }
 
 .whatscat-transcript {
@@ -131,7 +123,8 @@ button.chat-file-open:hover { background: rgb(var(--border) / .4); }
   background: rgb(var(--primary) / .13);
 }
 
-.chat-file-icon-pdf { color: #ffb5bd; background: #b5435124; }
+.chat-file-icon-pdf { color: #a43e4b; background: #b5435124; }
+.dark .chat-file-icon-pdf { color: #ffb5bd; }
 
 .file-viewer {
   position: fixed;
