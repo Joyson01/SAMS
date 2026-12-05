@@ -275,8 +275,8 @@ function Initials({ label }: { label: string }) {
   </span>;
 }
 
-export function Classmates({ accountId, selection, onSelectionHandled }: {
-  accountId: string; selection?: { peerId: string }; onSelectionHandled?: () => void;
+export function Classmates({ role, accountId, selection, onSelectionHandled }: {
+  role: string; accountId: string; selection?: { peerId: string }; onSelectionHandled?: () => void;
 }) {
   const [groups, setGroups] = useState<{ id: string; name: string }[]>();
   const [groupError, setGroupError] = useState('');
@@ -306,6 +306,7 @@ export function Classmates({ accountId, selection, onSelectionHandled }: {
 
   useEffect(() => {
     const controller = new AbortController();
+    if (role !== 'STUDENT') return;
     setError('');
     apiClient.get<Directory>('/student-portal/classmates', { signal: controller.signal })
       .then(({ data }) => setDirectory(data))
@@ -313,7 +314,7 @@ export function Classmates({ accountId, selection, onSelectionHandled }: {
         if (!controller.signal.aborted) setError(formatApiErrorMessage(reason, 'Unable to load classmates.'));
       });
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, role]);
 
   useEffect(() => {
     if (groups) return;
@@ -329,6 +330,7 @@ export function Classmates({ accountId, selection, onSelectionHandled }: {
 
   useEffect(() => {
     const controller = new AbortController();
+    if (role !== 'STUDENT') return;
     let timer: number;
     async function loadInbox() {
       try {
@@ -341,7 +343,7 @@ export function Classmates({ accountId, selection, onSelectionHandled }: {
     }
     void loadInbox();
     return () => { controller.abort(); window.clearTimeout(timer); };
-  }, []);
+  }, [role]);
 
   useEffect(() => {
     if (!selection || !directory) return;
@@ -405,7 +407,7 @@ export function Classmates({ accountId, selection, onSelectionHandled }: {
             </button>;
           })}
           {!matchingGroups.length && (filter === 'Groups' || !students.length) && !groupError && !error &&
-            <p className="px-2 py-3 text-sm text-text-muted">{!groups || (!directory && filter !== 'Groups')
+            <p className="px-2 py-3 text-sm text-text-muted">{!groups || (role === 'STUDENT' && !directory && filter !== 'Groups')
               ? 'Loading conversations…' : term ? 'No matching conversations' : filter === 'Favorites' ? 'Open a conversation and select the star to save it here.' : 'No conversations available'}</p>}
         </div>
       </aside>
@@ -414,7 +416,7 @@ export function Classmates({ accountId, selection, onSelectionHandled }: {
         : <div className="whatscat-transcript hidden min-h-40 place-content-center gap-2 border-t border-border p-6 text-center md:grid md:border-t-0">
           <MessageCircle size={26} className="mx-auto text-primary" aria-hidden="true" />
           <p className="font-semibold">Choose a conversation</p>
-          <p className="text-sm text-text-muted">Open a class group or message a classmate.</p>
+          <p className="text-sm text-text-muted">{role === 'STUDENT' ? 'Open a class group or message a classmate.' : 'Choose a class group.'}</p>
         </div>}
     </div>
   </section>;

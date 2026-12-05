@@ -182,7 +182,7 @@ const Workspace: React.FC = () => {
           {currentTab === 'student-profile' && role === 'STUDENT' && <MyAttendancePage profileView />}
           {currentTab === 'my-timetable' && role === 'STUDENT' && <StudentTimetable />}
           {currentTab === 'classmates' && role === 'STUDENT' && <ClassSpace />}
-          {currentTab === 'messages' && role === 'STUDENT' && <Classmates key={userId} accountId={userId} selection={chatSelection} onSelectionHandled={() => setChatSelection(undefined)} />}
+          {currentTab === 'messages' && ['STUDENT', 'FACULTY', 'ADMIN'].includes(role) && <Classmates role={role} key={userId} accountId={userId} selection={chatSelection} onSelectionHandled={() => setChatSelection(undefined)} />}
           {academicTab && currentTab === 'classroom' && <ClassroomBoard />}
           {academicTab && currentTab === 'semester-results' && <SemesterResults studentView={role === 'STUDENT'} />}
           {currentTab === 'department' && role === 'HOD' && <DepartmentPage />}
