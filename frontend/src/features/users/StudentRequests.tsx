@@ -1,9 +1,12 @@
-import { createElement, useEffect, useRef, useState } from 'react';
+import { createElement, lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Camera, Check, ChevronDown, ImagePlus, ScanFace, ShieldCheck, Upload } from 'lucide-react';
-import { FrameResult, WebcamPanel } from '../../components/camera/WebcamPanel';
+import type { FrameResult } from '../../components/camera/WebcamPanel';
 import { Button } from '../../components/ui';
 import { apiClient } from '../../services/api';
 import { formatApiErrorMessage } from '../../utils/apiError';
+import { loadRecognitionEffects } from '../../utils/recognitionEffects';
+
+const WebcamPanel = lazy(() => import('../../components/camera/WebcamPanel').then(module => ({ default: module.WebcamPanel })));
 
 export type StudentRequest = {
   id: string;
@@ -244,7 +247,8 @@ export function FaceRequests({ state, onSaved }: { state: RequestState; onSaved:
             <img src={preview} alt="Photo selected for this pose" className="aspect-video w-full object-contain" />
           </div>}
           {!image && <div className="space-y-3">
-            <WebcamPanel compact captureBusy={busy}
+            <Suspense fallback={<p role="status">Loading camera controls…</p>}>
+              <WebcamPanel compact captureBusy={busy}
             secondaryAction={photoInput}
             cameraOptions={<label className="flex items-center gap-2 text-sm">
               <input type="checkbox" className="h-5 w-5 accent-primary" checked={automatic}
@@ -287,6 +291,7 @@ export function FaceRequests({ state, onSaved }: { state: RequestState; onSaved:
               };
             }}
           />
+            </Suspense>
           </div>}
           {image && <div className="flex flex-wrap gap-2">
             <Button type="button" variant="secondary" disabled={busy} icon={<Camera size={16} />}
@@ -380,6 +385,7 @@ export function FaceUpdateForm({ state, onSaved }: { state: RequestState; onSave
 }
 
 export function FaceMatchPanel() {
+  useEffect(() => { void loadRecognitionEffects(); }, []);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<MatchResult | null>(null);
   const [error, setError] = useState('');
@@ -478,7 +484,9 @@ export function FaceMatchPanel() {
           event.target.value = '';
           if (file) void check(file);
         }} />
-    </label> : <WebcamPanel onFrame={analyzeFrame} frameInterval={350} showGuide={false} previewControls onCameraChange={clearCheck} />}
+    </label> : <Suspense fallback={<p role="status">Loading camera controls…</p>}>
+      <WebcamPanel onFrame={analyzeFrame} frameInterval={350} showGuide={false} previewControls onCameraChange={clearCheck} />
+    </Suspense>}
     {preview && <figure className="w-full">
       <figcaption className="mb-2 text-sm font-medium">Checked image</figcaption>
       <div className="relative overflow-hidden rounded-xl">

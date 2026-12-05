@@ -1,5 +1,6 @@
 import { BookOpen, Cat, CalendarDays, Camera, ChartNoAxesColumn, ClipboardCheck, FileText, GraduationCap, Image, LayoutDashboard, MessageCircle, ScanFace, Settings, ShieldCheck, UserRound, Users, UsersRound } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { loadRecognitionEffects } from '../utils/recognitionEffects';
 
 interface Page {
   id: string;
@@ -56,15 +57,14 @@ export function permittedPage(id: string, role: string) {
   return ['ADMIN', 'OPERATOR'].includes(role) ? 'dashboard' : '';
 }
 
-// The existing recognition control installs the shared Sakuga core via index.html.
 export function accentNavigation(control: HTMLElement) {
-  const fx = (window as Window & { SakugaFX?: {
-    kira: (x: number, y: number, options: { r: number; life: number; col: string }) => void;
-  } }).SakugaFX;
-  const icon = control.querySelector('svg');
-  if (!fx || !icon || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const bounds = icon.getBoundingClientRect();
-  fx.kira(bounds.right + window.scrollX, bounds.top + window.scrollY, {
-    r: 6, life: 0.23, col: getComputedStyle(control).color,
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  void loadRecognitionEffects().then(fx => {
+    const icon = control.querySelector('svg');
+    if (!fx || !control.isConnected || !icon) return;
+    const bounds = icon.getBoundingClientRect();
+    fx.kira(bounds.right + window.scrollX, bounds.top + window.scrollY, {
+      r: 6, life: 0.23, col: getComputedStyle(control).color,
+    });
   });
 }
