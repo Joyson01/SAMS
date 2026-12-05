@@ -1,4 +1,8 @@
+from io import BytesIO
+from urllib.parse import quote
+
 import pytest
+from openpyxl import Workbook
 from sqlalchemy import select
 
 from backend.app.models.entities import AuditLog, Student, UserStudentLink
@@ -169,3 +173,52 @@ async def test_classmates_directory_and_private_chat(staff_client, test_db_sessi
             assert saved["Sheet"]["C1"].data_type == "f"
             assert saved["Blank"]["A1"].value == "=plain text"
             assert saved["Blank"]["A1"].data_type == "s"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["class", "project"])
+async def test_group_attachment_can_be_found_in_history_and_downloaded(staff_client, kind):
+    section = await staff_client.post("/api/v1/classes", json={"name": "QA Group", "department": "QA"})
+    assert section.status_code == 201
+    class_id = section.json()["id"]
+    if kind == "project":
+        group = await staff_client.post("/api/v1/whatscat/groups", json={
+            "name": "Synthetic project", "class_id": class_id, "kind": "project",
+        })
+        assert group.status_code == 201
+        conversation = f"/api/v1/whatscat/groups/{group.json()['id']}"
+    else:
+        conversation = f"/api/v1/classroom/{class_id}"
+
+    if kind == "project":
+        workbook = Workbook()
+        workbook.active["A1"] = "Synthetic lab notes"
+        output = BytesIO()
+        workbook.save(output)
+        workbook.close()
+        content = output.getvalue()
+        filename = "Lab notes.xlsx"
+        media_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    else:
+        content = b"Synthetic lab notes."
+        filename = "Lab notes.txt"
+        media_type = "text/plain"
+    shared = await staff_client.post(f"{conversation}/attachments", files={"file": (filename, content, media_type)})
+    assert shared.status_code == 201
+    message = shared.json()
+    assert message["filename"] == filename
+
+    history = await staff_client.get(f"{conversation}/messages")
+    assert history.status_code == 200
+    assert next(entry["filename"] for entry in history.json() if entry["id"] == message["id"]) == filename
+
+    download = await staff_client.get(f"{conversation}/attachments/{message['id']}")
+    assert download.status_code == 200
+    assert download.content == content
+    assert download.headers["cache-control"] == "private, no-store"
+    assert download.headers["content-disposition"] == f"attachment; filename*=UTF-8''{quote(filename)}"
+
+    if kind == "project":
+        preview = await staff_client.get(f"{conversation}/attachments/{message['id']}/office")
+        assert preview.status_code == 200
+        assert preview.json()[0]["value"] == "Synthetic lab notes"

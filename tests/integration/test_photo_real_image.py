@@ -4,6 +4,7 @@ import pytest
 from sqlalchemy import select,func
 from backend.app.models.entities import AttendanceRecord
 
+@pytest.mark.face_photo
 @pytest.mark.asyncio
 async def test_photo_preview_real_face_no_writes_then_confirm(staff_client,test_db_session):
     c=staff_client

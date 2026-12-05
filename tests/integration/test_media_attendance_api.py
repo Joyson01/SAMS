@@ -20,6 +20,7 @@ async def test_media_attendance_unauthorized(client):
     assert resp.status_code == 401
 
 
+@pytest.mark.face_photo
 @pytest.mark.asyncio
 async def test_media_attendance_api_endpoints(staff_client, test_db_session):
     # 1. Setup Subject & Session

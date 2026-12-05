@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 from backend.app.services import recognition_service as rec
 
+@pytest.mark.face_photo
 @pytest.mark.asyncio
 async def test_live_face_consensus_close_and_isolation(staff_client):
     c=staff_client

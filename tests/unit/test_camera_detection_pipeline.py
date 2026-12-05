@@ -19,6 +19,7 @@ def test_detector_initialization_and_model_loading(detector):
     assert detector.det_thresh == 0.50
 
 
+@pytest.mark.face_photo
 def test_detector_one_face_image(detector):
     """Verifies that single frontal face returns exactly one bounding box."""
     img = cv2.imread("tests/fixtures/sample_student.jpg")
@@ -29,6 +30,7 @@ def test_detector_one_face_image(detector):
     assert faces[0].bbox.area > 5000.0
 
 
+@pytest.mark.face_photo
 def test_detector_multi_face_image(detector):
     """Verifies that multiple faces are accurately detected simultaneously."""
     img = cv2.imread("tests/fixtures/test_grp.jpg")
@@ -50,6 +52,7 @@ def test_detector_empty_and_corrupt_inputs(detector):
     assert detector.detect(np.array([])) == []
 
 
+@pytest.mark.face_photo
 @pytest.mark.asyncio
 async def test_api_detect_endpoint_requires_auth(client):
     """Verifies that unauthenticated calls to /api/v1/recognition/detect return 401."""
@@ -61,6 +64,7 @@ async def test_api_detect_endpoint_requires_auth(client):
     assert res.status_code == 401
 
 
+@pytest.mark.face_photo
 @pytest.mark.asyncio
 async def test_api_detect_endpoint_valid_image(staff_client):
     """Tests POST /api/v1/recognition/detect with real image upload."""
@@ -78,6 +82,7 @@ async def test_api_detect_endpoint_valid_image(staff_client):
     assert len(data["faces"][0]["box"]) == 4
 
 
+@pytest.mark.face_photo
 @pytest.mark.asyncio
 async def test_api_debug_detect_endpoint(staff_client):
     """Tests POST /api/v1/recognition/debug/detect development endpoint."""

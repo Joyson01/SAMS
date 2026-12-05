@@ -21,6 +21,7 @@ from backend.app.services.sync_service import SyncService
 WORKSPACE_ROOT = Path(__file__).resolve().parent.parent.parent
 
 
+@pytest.mark.face_photo
 @pytest.mark.asyncio
 async def test_full_enterprise_sams_workflow_end_to_end(test_db_session, client):
     """MASTER END-TO-END SYSTEM INTEGRATION TEST

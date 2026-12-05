@@ -6,6 +6,7 @@ from PIL import Image
 from sqlalchemy import event
 
 
+@pytest.mark.face_photo
 @pytest.mark.asyncio
 async def test_anonymous_photo_has_no_identity_access(staff_client, test_db_session, monkeypatch):
     from backend.app.services import recognition_service

@@ -19,6 +19,7 @@ def test_websocket_stream_preview_unauthorized():
     assert exc_info.value.code == 1008
 
 
+@pytest.mark.face_photo
 def test_websocket_stream_preview(monkeypatch):
     """Authenticated staff WebSocket live preview stream."""
     monkeypatch.setattr("backend.app.api.v1.stream.authenticate_staff_socket", AsyncMock())

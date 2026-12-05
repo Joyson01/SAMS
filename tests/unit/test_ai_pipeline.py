@@ -17,6 +17,7 @@ def face_pipeline():
     return FaceRecognitionPipeline()
 
 
+@pytest.mark.face_photo
 def test_real_pipeline_enroll_and_recognize(face_pipeline):
     sample_test_path = WORKSPACE_ROOT / "tests" / "fixtures" / "sample_student.jpg"
 
@@ -53,6 +54,7 @@ def test_real_pipeline_enroll_and_recognize(face_pipeline):
     assert latencies_sample["total_pipeline_ms"] > 0
 
 
+@pytest.mark.face_photo
 def test_multi_person_classroom_recognition(face_pipeline):
     grp_path = WORKSPACE_ROOT / "tests" / "fixtures" / "test_grp.jpg"
     if not grp_path.exists():

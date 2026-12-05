@@ -35,6 +35,7 @@ async def test_recognition_api_thresholds_endpoints(staff_client):
     assert put_resp.json()["known_threshold"] == 0.62
 
 
+@pytest.mark.face_photo
 @pytest.mark.asyncio
 async def test_recognition_api_process_image(staff_client):
     test_img_path = WORKSPACE_ROOT / "tests" / "fixtures" / "sample_student.jpg"
@@ -68,6 +69,7 @@ async def test_recognition_api_sync_gallery(staff_client):
     assert "synced_templates_count" in data
 
 
+@pytest.mark.face_photo
 @pytest.mark.asyncio
 async def test_recognition_api_tracked_stream_and_reset(staff_client, test_db_session):
     from datetime import date, time
@@ -102,3 +104,47 @@ async def test_recognition_api_tracked_stream_and_reset(staff_client, test_db_se
     assert reset_resp.json()["status"] == "success"
     assert reset_resp.json()["reset"] is True
 
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("content", "media_type", "status"), [
+    (b"", "image/png", 400),
+    (b"Synthetic plain text", "text/plain", 415),
+])
+async def test_recognition_rejects_unsupported_uploads_before_inference(staff_client, monkeypatch, content, media_type, status):
+    from unittest.mock import AsyncMock
+    from backend.app.services.recognition_service import RecognitionService
+
+    inference = AsyncMock()
+    monkeypatch.setattr(RecognitionService, "process_image_bytes", inference)
+
+    response = await staff_client.post("/api/v1/recognition/process", files={"file": ("fixture", content, media_type)})
+
+    assert response.status_code == status
+    inference.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_recognition_serializes_a_blank_frame_with_no_detected_faces(staff_client, monkeypatch):
+    from io import BytesIO
+    from unittest.mock import AsyncMock
+
+    from PIL import Image
+    from backend.app.schemas.recognition import RecognitionResponse
+    from backend.app.services.recognition_service import RecognitionService
+
+    frame = BytesIO()
+    Image.new("RGB", (64, 64)).save(frame, format="PNG")
+    inference = AsyncMock(return_value=RecognitionResponse(
+        total_faces_detected=0, faces=[], latency_breakdown_ms={}, thresholds_applied={}, index_student_count=0,
+    ))
+    monkeypatch.setattr(RecognitionService, "process_image_bytes", inference)
+    response = await staff_client.post("/api/v1/recognition/process", params={"top_k": 2}, files={
+        "file": ("blank.png", frame.getvalue(), "image/png"),
+    })
+
+    assert response.status_code == 200
+    assert response.json()["total_faces_detected"] == 0
+    assert response.json()["faces"] == []
+    assert inference.await_args.kwargs["top_k"] == 2
+    assert inference.await_args.kwargs["image_bytes"] == frame.getvalue()

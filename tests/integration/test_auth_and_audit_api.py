@@ -70,3 +70,18 @@ async def test_auth_and_audit_api_workflow(staff_client):
     assert set(items["SIGN_IN_FAILED"]["new_values"]) == {"account_role", "failure_reason"}
     assert items["SIGN_IN"]["request_details"]["id"] == login_resp.headers["X-Request-ID"]
     assert items["SIGN_IN_FAILED"]["request_details"]["id"] == failed.headers["X-Request-ID"]
+
+
+@pytest.mark.asyncio
+async def test_admin_cannot_deactivate_their_current_account(staff_client):
+    profile = await staff_client.get("/api/v1/auth/me")
+    assert profile.status_code == 200
+
+    response = await staff_client.patch(
+        f"/api/v1/auth/users/{profile.json()['id']}", json={"is_active": False}
+    )
+
+    assert response.status_code == 409
+    profile = await staff_client.get("/api/v1/auth/me")
+    assert profile.status_code == 200
+    assert profile.json()["is_active"] is True

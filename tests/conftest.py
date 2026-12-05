@@ -2,15 +2,20 @@ import asyncio
 import os
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import pytest
 import pytest_asyncio
 
 # Ensure project root is in sys.path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from cryptography.fernet import Fernet
 from httpx import AsyncClient, ASGITransport
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-# Set test environment
+# Set test environment before importing either application.
+legacy_data = TemporaryDirectory(prefix="sams-legacy-tests-")
+os.environ["APP_DATA_DIR"] = legacy_data.name
+os.environ["BIOMETRIC_KEY"] = Fernet.generate_key().decode("ascii")
 os.environ["ENVIRONMENT"] = "testing"
 os.environ["DATABASE_URL"] = "sqlite+aiosqlite:///:memory:"
 os.environ["SQLITE_FALLBACK_URL"] = "sqlite+aiosqlite:///:memory:"

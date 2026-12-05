@@ -10,6 +10,7 @@ from ai_engine.recognition.vector_matcher import EnrolledTemplate
 WORKSPACE_ROOT = Path(__file__).resolve().parent.parent.parent
 
 
+@pytest.mark.face_photo
 def test_partial_occlusion_recovery_and_confirmation():
     """Demonstrates:
 

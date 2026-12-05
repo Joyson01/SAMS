@@ -17,6 +17,7 @@ def liveness_detector():
     return LivenessDetector(liveness_threshold=0.70)
 
 
+@pytest.mark.face_photo
 def test_genuine_face_passes_liveness(liveness_detector):
     sample_path = WORKSPACE_ROOT / "tests" / "fixtures" / "sample_student.jpg"
     if not sample_path.exists():

@@ -3,6 +3,7 @@ from pathlib import Path
 from sqlalchemy import select, func
 from backend.app.models.entities import FaceProfile
 
+@pytest.mark.face_photo
 @pytest.mark.asyncio
 async def test_guided_enrollment_checks_real_image_and_rejects_duplicate(staff_client, test_db_session):
     c=staff_client

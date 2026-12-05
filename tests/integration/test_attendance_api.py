@@ -45,6 +45,13 @@ async def test_attendance_api_rest_workflow(staff_client):
     assert start_resp.status_code == 200
     assert start_resp.json()["status"] == "ACTIVE"
 
+    details = await staff_client.get(f"/api/v1/attendance/sessions/{session_id}")
+    assert details.status_code == 200
+    assert details.json()["status"] == "ACTIVE"
+    presence = await staff_client.get(f"/api/v1/attendance/sessions/{session_id}/presence")
+    assert presence.status_code == 200
+    assert presence.json() == []
+
     # 5. Mark Attendance
     mark_payload = {
         "student_id": student_id,
@@ -126,3 +133,34 @@ async def test_batch_failure_leaves_no_marks_and_retry_respects_zero_grace(staff
     retry = await staff_client.post(route + "/batch-mark", json={"records": [mark]})
     assert retry.json()[0]["id"] == second["id"]
     assert len((await staff_client.get(route + "/records")).json()) == 1
+
+
+@pytest.mark.asyncio
+async def test_session_pages_preserve_distinct_sessions_with_the_same_start_time(staff_client, test_db_session):
+    from datetime import time
+    from backend.app.models.entities import AttendanceSession
+
+    same_start = [
+        AttendanceSession(
+            session_code=f"PAGE-QA-{index}", class_name="QA Class", subject="Synthetic course", room="QA Room",
+            scheduled_date=date(2026, 12, 2), start_time=time(9), end_time=time(10),
+        )
+        for index in range(3)
+    ]
+    other_class = AttendanceSession(
+        session_code="PAGE-QA-OTHER", class_name="Other Class", subject="Synthetic course", room="QA Room",
+        scheduled_date=date(2026, 12, 2), start_time=time(9), end_time=time(10),
+    )
+    test_db_session.add_all([*same_start, other_class])
+    await test_db_session.commit()
+
+    actual = []
+    for page in range(1, 4):
+        response = await staff_client.get("/api/v1/attendance/sessions", params={
+            "page": page, "page_size": 1, "class_name": "QA Class", "scheduled_date": "2026-12-02",
+        })
+        assert response.status_code == 200
+        assert len(response.json()) == 1
+        actual.append(response.json()[0]["id"])
+
+    assert actual == sorted((session.id for session in same_start), reverse=True)

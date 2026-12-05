@@ -3,6 +3,7 @@ import pytest
 from sqlalchemy import select,func
 from backend.app.models.entities import AttendanceRecord,FaceProfile,User
 
+@pytest.mark.face_photo
 @pytest.mark.asyncio
 @pytest.mark.parametrize("photo", [False, True])
 async def test_analyze_frame_is_read_only_with_real_image(staff_client,test_db_session,photo):
