@@ -1,4 +1,5 @@
-from typing import List, Optional, Tuple
+from collections import defaultdict
+from typing import List, Optional
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -91,6 +92,8 @@ class SubjectService:
         semester: Optional[int] = None,
         status: Optional[str] = None,
         search: Optional[str] = None,
+        page: int = 1,
+        page_size: int | None = None,
     ) -> List[SubjectResponse]:
         """Lists subjects with optional filtering and search."""
         query = select(Subject)
@@ -115,14 +118,10 @@ class SubjectService:
             query = query.where(and_(*filters))
 
         query = query.order_by(Subject.code.asc())
-        result = await db.execute(query)
-        subjects = result.scalars().all()
-
-        responses = []
-        for s in subjects:
-            resp = await cls._serialize_subject(db, s)
-            responses.append(resp)
-        return responses
+        if page_size is not None:
+            query = query.offset((page - 1) * page_size).limit(page_size)
+        subjects = (await db.scalars(query)).all()
+        return await cls._serialize_subjects(db, subjects)
 
     @classmethod
     async def update_subject(cls, db: AsyncSession, subject_id: str, update_in: SubjectUpdate) -> SubjectResponse:
@@ -182,19 +181,38 @@ class SubjectService:
         logger.info(f"Deleted subject '{subject.code}' (ID: {subject_id})")
         return True
 
+    @classmethod
+    async def _serialize_subject(cls, db: AsyncSession, subject: Subject) -> SubjectResponse:
+        return (await cls._serialize_subjects(db, [subject]))[0]
+
     @staticmethod
-    async def _serialize_subject(db: AsyncSession, subject: Subject) -> SubjectResponse:
-        sessions_q = select(func.count(AttendanceSession.id)).where(AttendanceSession.subject_id == subject.id)
-        session_count = (await db.execute(sessions_q)).scalar_one()
+    async def _serialize_subjects(db: AsyncSession, subjects) -> list[SubjectResponse]:
+        if not subjects:
+            return []
 
-        # Fetch assigned class names
-        classes_q = (
-            select(ClassSection.name)
-            .join(ClassSubject, ClassSubject.class_id == ClassSection.id)
-            .where(ClassSubject.subject_id == subject.id)
-        )
-        assigned_classes = (await db.execute(classes_q)).scalars().all()
+        subject_ids = [subject.id for subject in subjects]
+        counts = dict((await db.execute(
+            select(AttendanceSession.subject_id, func.count(AttendanceSession.id))
+            .where(AttendanceSession.subject_id.in_(subject_ids))
+            .group_by(AttendanceSession.subject_id)
+        )).all())
 
+        class_names = defaultdict(list)
+        for subject_id, name in await db.execute(
+            select(ClassSubject.subject_id, ClassSection.name)
+            .join(ClassSection, ClassSubject.class_id == ClassSection.id)
+            .where(ClassSubject.subject_id.in_(subject_ids))
+            .order_by(ClassSection.name)
+        ):
+            class_names[subject_id].append(name)
+
+        return [
+            SubjectService._response(subject, class_names[subject.id], counts.get(subject.id, 0))
+            for subject in subjects
+        ]
+
+    @staticmethod
+    def _response(subject: Subject, assigned_classes: list[str], session_count: int) -> SubjectResponse:
         return SubjectResponse(
             id=subject.id,
             code=subject.code,

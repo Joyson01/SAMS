@@ -73,3 +73,29 @@ async def test_subject_and_class_api_workflow(staff_client):
     assert get_subj.status_code == 200
     assert get_subj.json()["status"] == "INACTIVE"
 
+
+
+@pytest.mark.asyncio
+async def test_subject_pages_revalidate_after_writes(staff_client):
+    path = "/api/v1/subjects?page_size=1"
+    subject = {"department": "Computer Science", "name": "Synthetic Subject"}
+    for code in ("CS402", "CS401"):
+        created = await staff_client.post("/api/v1/subjects", json={**subject, "code": code})
+        assert created.status_code == 201, created.text
+
+    first = await staff_client.get(path)
+    second = await staff_client.get(path + "&page=2")
+    assert [item["code"] for item in first.json()] == ["CS401"]
+    assert [item["code"] for item in second.json()] == ["CS402"]
+    assert first.headers["Cache-Control"] == "private, no-cache"
+    validator = {"If-None-Match": first.headers["ETag"]}
+    unchanged = await staff_client.get(path, headers=validator)
+    assert unchanged.status_code == 304
+    assert unchanged.content == b""
+
+    subject_id = first.json()[0]["id"]
+    changed = await staff_client.put(f"/api/v1/subjects/{subject_id}", json={"name": "Renamed Synthetic Subject"})
+    assert changed.status_code == 200
+    fresh = await staff_client.get(path, headers=validator)
+    assert fresh.status_code == 200
+    assert fresh.json()[0]["name"] == "Renamed Synthetic Subject"

@@ -1,10 +1,12 @@
 from datetime import date
 from typing import List, Optional
-from fastapi import APIRouter, Depends, Query, status
-from backend.app.core.security import require_roles, get_current_user
+
+from fastapi import APIRouter, Depends, Query, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.core.exceptions import SAMSException
+from backend.app.core.http_cache import revalidate_reference_data
+from backend.app.core.security import get_current_user, require_roles
 from backend.app.core.teacher_access import require_class_access
 from backend.app.database.session import get_db
 from backend.app.models.entities import User
@@ -63,24 +65,31 @@ async def list_classes(
 @router.get(
     "/timetable/entries",
     response_model=List[TimetableEntryResponse],
+    responses={304: {"description": "Timetable unchanged"}},
     summary="List All Timetable Entries",
 )
 async def list_all_timetable_entries(
+    request: Request,
     class_id: Optional[str] = Query(None),
     day_of_week: Optional[str] = Query(None),
     scheduled_date: Optional[date] = Query(None, description="Calendar date for day-of-week and conflict detection"),
+    page: int = Query(1, ge=1),
+    page_size: int | None = Query(None, ge=1, le=100, description="Opt in to paged results"),
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
-) -> List[TimetableEntryResponse]:
+):
     if class_id is not None:
         await require_class_access(db, user, class_id)
-    return await ClassService.list_timetable_entries(
+    entries = await ClassService.list_timetable_entries(
         db=db,
         class_id=class_id,
         day_of_week=day_of_week,
         scheduled_date=scheduled_date,
+        page=page,
+        page_size=page_size or (50 if page > 1 else None),
         teacher_id=user.id if user.role == "FACULTY" else None,
     )
+    return revalidate_reference_data(request, entries) if scheduled_date is None else entries
 
 
 @router.put(
@@ -147,23 +156,30 @@ async def get_class(
 @router.get(
     "/{class_id}/timetable",
     response_model=List[TimetableEntryResponse],
+    responses={304: {"description": "Timetable unchanged"}},
     summary="Get Class Timetable",
 )
 async def get_class_timetable(
+    request: Request,
     class_id: str,
     day_of_week: Optional[str] = Query(None),
     scheduled_date: Optional[date] = Query(None, description="Calendar date for day-of-week and conflict detection"),
+    page: int = Query(1, ge=1),
+    page_size: int | None = Query(None, ge=1, le=100, description="Opt in to paged results"),
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
-) -> List[TimetableEntryResponse]:
+):
     await require_class_access(db, user, class_id)
-    return await ClassService.list_timetable_entries(
+    entries = await ClassService.list_timetable_entries(
         db=db,
         class_id=class_id,
         day_of_week=day_of_week,
         scheduled_date=scheduled_date,
+        page=page,
+        page_size=page_size or (50 if page > 1 else None),
         teacher_id=user.id if user.role == "FACULTY" else None,
     )
+    return revalidate_reference_data(request, entries) if scheduled_date is None else entries
 
 
 @router.post(

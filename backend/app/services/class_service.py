@@ -1,3 +1,4 @@
+from collections import defaultdict
 import re
 from datetime import date, datetime, time
 from typing import List, Optional
@@ -179,58 +180,68 @@ class ClassService:
         day_of_week: Optional[str] = None,
         scheduled_date: Optional[date] = None,
         teacher_id: str | None = None,
+        page: int = 1,
+        page_size: int | None = None,
     ) -> List[TimetableEntryResponse]:
         """Lists timetable schedule entries for a class, day, or specific calendar date."""
         target_day = day_of_week or (scheduled_date.strftime("%A") if scheduled_date else None)
-        query = select(TimetableEntry, ClassSection).join(ClassSection, TimetableEntry.class_id == ClassSection.id)
-        filters = []
+        query = (
+            select(TimetableEntry, ClassSection, Subject.code, Subject.name)
+            .join(TimetableEntry.class_section)
+            .outerjoin(TimetableEntry.subject)
+        )
         if teacher_id is not None:
-            filters.append(TimetableEntry.class_id.in_(assigned_classes(teacher_id)))
+            query = query.where(TimetableEntry.class_id.in_(assigned_classes(teacher_id)))
         if class_id:
-            filters.append(TimetableEntry.class_id == class_id)
+            query = query.where(TimetableEntry.class_id == class_id)
         if target_day:
-            filters.append(TimetableEntry.day_of_week.ilike(target_day))
+            query = query.where(TimetableEntry.day_of_week.ilike(target_day))
 
-        if filters:
-            query = query.where(and_(*filters))
-
-        query = query.order_by(TimetableEntry.day_of_week.asc(), TimetableEntry.start_time.asc())
-        result = await db.execute(query)
-        responses = []
-        for e, section in result.all():
-            if scheduled_date and any(
-                start and start > scheduled_date
-                for start in (cls._effective_date(section.effective_from), cls._effective_date(e.effective_from))
-            ):
-                continue
-            class_name = section.name
-
-            subj_code = None
-            subj_name = None
-            if e.subject_id:
-                s = await db.get(Subject, e.subject_id)
-                if s:
-                    subj_code = s.code
-                    subj_name = s.name
-
-            has_session = False
-            existing_session_id = None
-
-            if scheduled_date and class_name:
-                # Check for existing scheduled/active session on this date
-                sq = select(AttendanceSession).where(
-                    and_(
-                        AttendanceSession.class_name == class_name,
-                        AttendanceSession.scheduled_date == scheduled_date,
-                        AttendanceSession.status.in_(["SCHEDULED", "ACTIVE"]),
-                        AttendanceSession.start_time <= time.fromisoformat(e.start_time if len(e.start_time) == 5 else f"0{e.start_time}"),
-                        AttendanceSession.end_time >= time.fromisoformat(e.end_time if len(e.end_time) == 5 else f"0{e.end_time}"),
+        query = query.order_by(TimetableEntry.day_of_week, TimetableEntry.start_time, TimetableEntry.id)
+        offset = (page - 1) * page_size if page_size is not None else 0
+        if page_size is not None and scheduled_date is None:
+            query = query.offset(offset).limit(page_size)
+        entries = (await db.execute(query)).all()
+        sessions = defaultdict(list)
+        if scheduled_date and entries:
+            entries = [
+                (entry, section, code, name)
+                for entry, section, code, name in entries
+                if all(
+                    effective is None or effective <= scheduled_date
+                    for effective in (
+                        cls._effective_date(section.effective_from),
+                        cls._effective_date(entry.effective_from),
                     )
                 )
-                existing_sess = (await db.execute(sq)).scalars().first()
-                if existing_sess:
-                    has_session = True
-                    existing_session_id = existing_sess.id
+            ]
+            if page_size is not None:
+                entries = entries[offset:offset + page_size]
+        if scheduled_date and entries:
+            for name, start, end, session_id in await db.execute(
+                select(AttendanceSession.class_name, AttendanceSession.start_time,
+                       AttendanceSession.end_time, AttendanceSession.id)
+                .where(
+                    AttendanceSession.class_name.in_({section.name for _, section, _, _ in entries}),
+                    AttendanceSession.scheduled_date == scheduled_date,
+                    AttendanceSession.status.in_(["SCHEDULED", "ACTIVE"]),
+                )
+                .order_by(AttendanceSession.start_time, AttendanceSession.id)
+            ):
+                sessions[name].append((start, end, session_id))
+
+        responses = []
+        for e, section, subj_code, subj_name in entries:
+            class_name = section.name
+            existing_session_id = None
+            if sessions[class_name]:
+                start_time = time.fromisoformat(e.start_time.zfill(5))
+                end_time = time.fromisoformat(e.end_time.zfill(5))
+                existing_session_id = next(
+                    (session_id for start, end, session_id in sessions[class_name]
+                     if start <= start_time and end >= end_time),
+                    None,
+                )
 
             responses.append(
                 TimetableEntryResponse(
@@ -251,7 +262,7 @@ class ClassService:
                     room=e.room,
                     effective_from=e.effective_from,
                     status=e.status,
-                    has_existing_session=has_session,
+                    has_existing_session=existing_session_id is not None,
                     existing_session_id=existing_session_id,
                     created_at=e.created_at,
                     updated_at=e.updated_at,

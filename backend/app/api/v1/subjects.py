@@ -1,5 +1,6 @@
 from typing import List, Optional
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Request, status
+from backend.app.core.http_cache import revalidate_reference_data
 from backend.app.core.security import require_roles
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -28,23 +29,30 @@ async def create_subject(
 @router.get(
     "",
     response_model=List[SubjectResponse],
+    responses={304: {"description": "Subject list unchanged"}},
     summary="List Subjects",
     description="Retrieves registered academic subjects with filtering and search.",
 )
 async def list_subjects(
+    request: Request,
     department: Optional[str] = Query(None, description="Filter by department"),
     semester: Optional[int] = Query(None, description="Filter by semester"),
     status: Optional[str] = Query(None, description="Filter by status (ACTIVE, INACTIVE)"),
     search: Optional[str] = Query(None, description="Search query by code or name"),
+    page: int = Query(1, ge=1),
+    page_size: int | None = Query(None, ge=1, le=100, description="Opt in to paged results"),
     db: AsyncSession = Depends(get_db),
-) -> List[SubjectResponse]:
-    return await SubjectService.list_subjects(
+):
+    subjects = await SubjectService.list_subjects(
         db=db,
         department=department,
         semester=semester,
         status=status,
         search=search,
+        page=page,
+        page_size=page_size or (50 if page > 1 else None),
     )
+    return revalidate_reference_data(request, subjects)
 
 
 @router.get(
