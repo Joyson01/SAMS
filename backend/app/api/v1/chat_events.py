@@ -27,6 +27,10 @@ def publish(key, event):
 async def authorize(token, kind, target):
     async with get_session_factory()() as db:
         user = await _resolve_user(token, db)
+        if kind == "group":
+            from backend.app.api.v1.chat_groups import access
+            await access(db, user, target)
+            return channel(kind, target)
         if kind == "private" and user.role == "STUDENT":
             own, peer = await chat_members(db, user, target)
             return channel(kind, own, peer.id)

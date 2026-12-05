@@ -1,3 +1,4 @@
+import { GroupDialog, groupPath, type Room } from './ChatGroups';
 import { StudentAvatar } from './ui/StudentAvatar';
 import { FormEvent, Fragment, useEffect, useRef, useState } from 'react';
 import { apiClient, getAccessToken } from '../services/api';
@@ -21,7 +22,7 @@ type Section = typeof sections[number]['id'];
 type Message = { id: string; body: string; mine: boolean; created_at: string; filename?: string; author?: string };
 const name = (peer: Peer) => peer.first_name + ' ' + peer.last_name;
 
-function Chat({ title, conversation, peer, close, favorite, toggleFavorite }: { title: string; conversation: string; peer?: Peer; close: () => void; favorite: boolean; toggleFavorite: () => void }) {
+function Chat({ room, manage, title, conversation, peer, close, favorite, toggleFavorite }: { room?: Room; manage?: () => void; title: string; conversation: string; peer?: Peer; close: () => void; favorite: boolean; toggleFavorite: () => void }) {
   const group = !peer;
   const [classOpen, setClassOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>();
@@ -49,7 +50,7 @@ function Chat({ title, conversation, peer, close, favorite, toggleFavorite }: { 
       if (!token || stopped) return;
       const base = new URL(apiClient.defaults.baseURL || '/api/v1', location.origin);
       base.protocol = base.protocol === 'https:' ? 'wss:' : 'ws:';
-      base.pathname += '/whatscat/live/' + (group ? 'class' : 'private') + '/' + conversation.split('/').pop();
+      base.pathname += '/whatscat/live/' + (conversation.startsWith(groupPath) ? 'group' : group ? 'class' : 'private') + '/' + conversation.split('/').pop();
       const connection = new WebSocket(base);
       socket = connection;
       connection.onopen = () => connection.send(token);
@@ -205,14 +206,15 @@ function Chat({ title, conversation, peer, close, favorite, toggleFavorite }: { 
       {group ? <Initials label={title} /> : <StudentAvatar name={title} avatarUrl={peer?.avatar_url} size="lg" />}
       <div className="min-w-0 flex-1">
         <h2 className="truncate font-semibold">{title}</h2>
-        <p className="text-sm text-text-muted">{peer ? 'Private chat · Roll ' + peer.roll_number : 'Visible to everyone in your class'}</p>
+        <p className="text-sm text-text-muted">{peer ? 'Private chat · Roll ' + peer.roll_number : room?.kind ? room.kind + ' group' : 'Visible to everyone in your class'}</p>
       </div>
       <Button variant="secondary" aria-label={favorite ? 'Remove from favorites' : 'Add to favorites'} aria-pressed={favorite}
         className="min-h-11 !w-11 shrink-0 !px-0" onClick={toggleFavorite}><Star size={18} fill={favorite ? 'currentColor' : 'none'} /></Button>
       <Button variant="secondary" aria-label="Search messages" aria-expanded={messageSearch !== null}
         className="min-h-11 !w-11 shrink-0 !px-0" onClick={() => setMessageSearch(messageSearch === null ? '' : null)}><Search size={18} /></Button>
     </header>
-    {group && <div className="border-b border-border px-3 py-1">
+    {room?.kind && <Button variant="ghost" onClick={manage}>Group details</Button>}
+    {group && !room?.kind && <div className="border-b border-border px-3 py-1">
       <Button variant="ghost" onClick={() => setClassOpen(true)}><BookOpen size={16} /> Class posts and assignments</Button>
       {classOpen && <Modal isOpen title={title} maxWidth="2xl" onClose={() => setClassOpen(false)}>
         <ClassroomBoard classId={conversation.split('/').pop()} />
@@ -258,7 +260,7 @@ function Chat({ title, conversation, peer, close, favorite, toggleFavorite }: { 
       })}
       </div>
     </div>
-    <form onSubmit={send} className="whatscat-composer border-t border-border bg-surface p-2 sm:px-4 sm:py-3">
+    {room?.restricted && !room.admin ? <p className="p-3 text-center text-sm text-text-muted">Only admins can send messages. Administrators can review messages.</p> : <form onSubmit={send} className="whatscat-composer border-t border-border bg-surface p-2 sm:px-4 sm:py-3">
       {actionError && <p role="alert" className="mb-2 text-sm text-danger">{actionError}</p>}
       <div className="flex items-end gap-2">
         {!group && <><input ref={attachmentInput} hidden multiple type="file" onChange={event => {
@@ -285,7 +287,7 @@ function Chat({ title, conversation, peer, close, favorite, toggleFavorite }: { 
       {!!retryFiles.length && <Button type="button" variant="secondary" disabled={sending} onClick={() => void attach(retryFiles)}>Retry failed uploads</Button>}
       {sending && !upload && <p role="status" className="mt-2 text-sm text-text-muted">Sending…</p>}
       <p className="mt-2 text-xs text-text-muted">Administrators can review messages.</p>
-    </form>
+    </form>}
     {editor && <Modal isOpen title={/\.docx$/i.test(editor.message.filename ?? '') ? "Edit Word file" : /\.xlsx$/i.test(editor.message.filename ?? '') ? "Edit Excel workbook" : "Edit an Office copy"} subtitle={editor.message.filename}
       onClose={() => { if (!officeBusy) setEditor(undefined); }}>
       <form onSubmit={saveOffice} className="space-y-3">
@@ -314,7 +316,10 @@ export function Classmates({ role, accountId, selection, onSelectionHandled }: {
   const [groups, setGroups] = useState<{ id: string; name: string }[]>();
   const [groupError, setGroupError] = useState('');
   const [groupAttempt, retryGroups] = useState(0);
-  const [group, setGroup] = useState<{ id: string; name: string }>();
+  const [group, setGroup] = useState<Room>();
+  const [custom, setCustom] = useState<Room[]>([]);
+  const [dialog, setDialog] = useState<"new" | "manage">();
+  const [revision, reload] = useState(0);
   const [inbox, setInbox] = useState<InboxItem[]>([]);
   const [directory, setDirectory] = useState<Directory | null>(null);
   const [error, setError] = useState('');
@@ -398,6 +403,33 @@ export function Classmates({ role, accountId, selection, onSelectionHandled }: {
     onSelectionHandled?.();
   }, [selection, directory, onSelectionHandled]);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    let timer: number;
+    async function load() {
+      try {
+        const { data } = await apiClient.get<Room[]>(groupPath, { signal: controller.signal });
+        if (controller.signal.aborted) return;
+        setCustom(data);
+        setGroup(previous => previous?.kind ? data.find(item => item.id === previous.id) : previous);
+      } catch {
+        if (!controller.signal.aborted) setGroupError('Could not load custom groups.');
+      }
+      if (!controller.signal.aborted) timer = window.setTimeout(load, 10000);
+    }
+    void load();
+    return () => { controller.abort(); window.clearTimeout(timer); };
+  }, [revision]);
+
+  useEffect(() => {
+    if (!location.hash.startsWith('#join/')) return;
+    const code = location.hash.slice(6);
+    history.replaceState(null, '', location.pathname + location.search);
+    if (confirm('Join this WhatsCat group?')) apiClient.post<Room>(groupPath + '/join/' + encodeURIComponent(code))
+      .then(({ data }) => { setGroup(data); reload(n => n + 1); })
+      .catch(reason => setGroupError(formatApiErrorMessage(reason)));
+  }, []);
+
   const previews = new Map<string, InboxItem>();
   for (const message of inbox) if (!previews.has(message.peer_id)) previews.set(message.peer_id, message);
   const recent = [...previews.keys()];
@@ -407,7 +439,8 @@ export function Classmates({ role, accountId, selection, onSelectionHandled }: {
     (filter !== 'Favorites' || favorites.includes('peer:' + student.id)))
     .sort((a, b) => Number(previews.has(b.id)) - Number(previews.has(a.id)) ||
       (previews.has(a.id) && previews.has(b.id) ? recent.indexOf(a.id) - recent.indexOf(b.id) : 0));
-  const matchingGroups = (groups ?? []).filter(item => item.name.toLocaleLowerCase().includes(term) &&
+  const matchingGroups = [...custom, ...(groups ?? [])] as Room[];
+  const shownGroups = matchingGroups.filter(item => item.name.toLocaleLowerCase().includes(term) &&
     (filter !== 'Favorites' || favorites.includes('group:' + item.id)));
   return <section className="mx-auto w-full max-w-[100rem]">
     <div className="whatscat-shell grid min-w-0 overflow-hidden rounded-xl border border-border bg-surface md:grid-cols-[18rem_minmax(0,1fr)] lg:grid-cols-[21rem_minmax(0,1fr)]">
@@ -418,6 +451,7 @@ export function Classmates({ role, accountId, selection, onSelectionHandled }: {
             <div><h1 className="text-lg font-semibold tracking-tight">WhatsCat</h1>
               {directory && <p className="text-xs text-text-muted">{directory.class_name} · Division {directory.section}</p>}</div>
           </div>
+          {groups?.length ? <Button variant="secondary" onClick={() => setDialog('new')}>New group</Button> : null}
           <label className="relative block"><span className="sr-only">Search conversations</span>
             <Search size={16} className="pointer-events-none absolute left-3 top-3.5 text-text-muted" />
             <input ref={searchInput} type="search" value={query} onChange={event => setQuery(event.target.value)}
@@ -432,11 +466,11 @@ export function Classmates({ role, accountId, selection, onSelectionHandled }: {
         <div className="max-h-[64dvh] min-h-0 flex-1 overflow-y-auto p-2 md:max-h-none">
           {groupError && <p role="alert" className="p-2 text-sm">{groupError} <button className="underline" onClick={() => retryGroups(n => n + 1)}>Retry</button></p>}
           {error && filter !== 'Groups' && <div role="alert" className="space-y-2 p-2 text-sm"><p>{error}</p><Button onClick={() => setAttempt(value => value + 1)}>Retry</Button></div>}
-          {matchingGroups.map(item => <button type="button" key={item.id} aria-pressed={group?.id === item.id}
+          {shownGroups.map(item => <button type="button" key={item.id} aria-pressed={group?.id === item.id}
               className={`flex min-h-14 w-full items-center gap-3 rounded-lg px-2 text-left hover:bg-surface-muted ${group?.id === item.id ? 'bg-primary/10' : ''}`}
               onClick={() => { setPeer(undefined); setGroup(item); }}>
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><Users size={18} /></span>
-              <span className="min-w-0 flex-1"><strong className="block truncate text-sm font-medium">{item.name}</strong><span className="block text-xs text-text-muted">Class group</span></span>
+              <span className="min-w-0 flex-1"><strong className="block truncate text-sm font-medium">{item.name}</strong><span className="block text-xs text-text-muted">{item.kind ? item.kind + ' group' : 'Class group'}</span></span>
               {favorites.includes('group:' + item.id) && <Star aria-label="Favorite" size={14} className="shrink-0 text-primary" />}
             </button>)}
           {filter !== 'Groups' && students.map(student => {
@@ -452,12 +486,15 @@ export function Classmates({ role, accountId, selection, onSelectionHandled }: {
               {preview && <time dateTime={preview.created_at} className="shrink-0 text-xs text-text-muted">{new Date(preview.created_at).toLocaleDateString([], { month: 'short', day: 'numeric' })}</time>}
             </button>;
           })}
-          {!matchingGroups.length && (filter === 'Groups' || !students.length) && !groupError && !error &&
+          {!shownGroups.length && (filter === 'Groups' || !students.length) && !groupError && !error &&
             <p className="px-2 py-3 text-sm text-text-muted">{!groups || (role === 'STUDENT' && !directory && filter !== 'Groups')
               ? 'Loading conversations…' : term ? 'No matching conversations' : filter === 'Favorites' ? 'Open a conversation and select the star to save it here.' : 'No conversations available'}</p>}
         </div>
       </aside>
-      {group ? <Chat key={group.id} title={group.name + ' group chat'} conversation={'/classroom/' + group.id} favorite={favorites.includes('group:' + group.id)} toggleFavorite={() => toggleFavorite('group:' + group.id)} close={() => setGroup(undefined)} />
+      {dialog && (dialog === 'new' || group?.kind) && <GroupDialog classes={groups ?? []} role={role} account={accountId}
+        room={dialog === 'manage' ? group : undefined} close={() => setDialog(undefined)}
+        changed={created => { setDialog(undefined); if (created) { setPeer(undefined); setGroup(created); } reload(n => n + 1); }} />}
+      {group ? <Chat room={group} manage={() => setDialog('manage')} key={group.id} title={group.name + ' group chat'} conversation={(group.kind ? groupPath + '/' : '/classroom/') + group.id} favorite={favorites.includes('group:' + group.id)} toggleFavorite={() => toggleFavorite('group:' + group.id)} close={() => setGroup(undefined)} />
         : peer ? <Chat key={peer.id} title={name(peer)} conversation={'/student-portal/classmates/' + peer.id} peer={peer} favorite={favorites.includes('peer:' + peer.id)} toggleFavorite={() => toggleFavorite('peer:' + peer.id)} close={() => setPeer(undefined)} />
         : <div className="whatscat-transcript hidden min-h-40 place-content-center gap-2 border-t border-border p-6 text-center md:grid md:border-t-0">
           <MessageCircle size={26} className="mx-auto text-primary" aria-hidden="true" />

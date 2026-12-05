@@ -499,3 +499,13 @@ Run the setup above for each change. These are working subsets of the planned ph
 | 6 | frontend/src/components/Classmates.tsx and README.md | Press Ctrl+K to focus conversation search on desktop. |
 
 Run the focused backend checks with `python -m pytest tests/integration/test_classmates.py tests/test_classroom.py`.
+
+### Custom WhatsCat groups
+
+Apply Alembic revision 20261205_chat_groups before serving the new routes. Under WhatsCat choose New group, select a class and invite linked classmates. Open Group details to rename, add or remove members, change posting permissions or copy the class invite. Removing a member rotates the invite. The last admin must promote a successor before leaving.
+
+The group API lives under /api/v1/whatscat/groups and uses the group WebSocket channel. The migration, chat_group model, chat_groups routes, ChatGroups dialog and Classmates view implement this flow. For the synthetic preview with Mira Demo and Arjun Demo, run the following with Playwright and Chrome installed. The test creates a uniquely named group and exercises the restricted composer and server checks.
+
+```sh
+SAMS_DEMO_URL=http://127.0.0.1:5058 python tests/e2e/whatscat_groups.py
+```
