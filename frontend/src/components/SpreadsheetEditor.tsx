@@ -1,6 +1,6 @@
+import { EditorHeader } from './EditorHeader';
 import {FormatBar, appearance, type Formats} from './FormatBar';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Sheet, X } from 'lucide-react';
 import type { OfficeField } from './ChatAttachment';
 import './spreadsheet.css';
 
@@ -91,10 +91,8 @@ export default function SpreadsheetEditor({ fields, filename, busy, error, onSav
   const selected = lookup(active);
   return <dialog ref={dialog} className="sheet-editor" aria-label="Edit Excel workbook" onCancel={event => { event.preventDefault(); close(); }}>
     <div className="sheet-layout">
-      <header><Sheet size={22} /><b>CatSheets</b><strong>{filename}</strong>
-        <button className="sheet-save" disabled={busy || !count || count > 500} onClick={() => onSave(changes, formats)}>{busy ? 'Sending…' : 'Send edited copy'}</button>
-        <button aria-label="Close editor" onClick={close}><X size={20} /></button>
-      </header>
+      <EditorHeader kind="sheet" filename={filename} busy={busy} count={count}
+        onSave={() => onSave(changes, formats)} onClose={close} />
       <FormatBar target={selected.key} base={fields[Number(selected.key)]?.format} formats={formats} set={setFormats} disabled={busy || !selected.editable} />
       <div className="sheet-formula">
         <form onSubmit={event => {
@@ -106,11 +104,11 @@ export default function SpreadsheetEditor({ fields, filename, busy, error, onSav
         }}>
           <input key={sheet + active} aria-label="Go to cell" name="address" defaultValue={active} />
         </form>
-        <i>fx</i>
-        <input aria-label="Cell value" value={valueAt(active)} maxLength={10000} readOnly={!selected.editable || busy}
+        <span aria-hidden="true">fx</span>
+        <input aria-label="Cell value" value={valueAt(active)} maxLength={10000} placeholder={selected.editable ? 'Enter a value' : 'Read-only cell'} readOnly={!selected.editable || busy}
           onChange={event => change(active, event.target.value)} />
       </div>
-      {(warning || error || count > 500) && <p role="alert">{warning || error || 'Save up to 500 changes at once.'}</p>}
+      {(warning || error || count > 500) && <p className="office-error" role="alert">{warning || error || 'Save up to 500 changes at once.'}</p>}
       <div className="sheet-grid" ref={grid} onScroll={event => {
         const panel = event.currentTarget;
         const row = Math.floor(panel.scrollTop / 32), col = Math.floor(panel.scrollLeft / 132);
@@ -141,10 +139,10 @@ export default function SpreadsheetEditor({ fields, filename, busy, error, onSav
           }))}
         </div>
       </div>
-      <footer>{sheets.map((name, index) => <button key={name} aria-pressed={sheet === index} onClick={() => {
+      <footer aria-label="Worksheets">{sheets.map((name, index) => <button key={name} aria-pressed={sheet === index} onClick={() => {
         setSheet(index); setActive('A1'); grid.current?.scrollTo(0, 0); scroll({ row: 0, col: 0 });
       }}>{name}</button>)}</footer>
-      <small>{count} changed · {selected.editable ? 'Values only · Formulas are read-only' : 'Read-only cell'} · First 500 populated cells loaded</small>
+      <small className="sheet-status">{selected.editable ? 'Formulas are read-only' : active + ' is read-only'} · First 500 populated cells loaded</small>
     </div>
   </dialog>;
 }

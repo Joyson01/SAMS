@@ -1,0 +1,72 @@
+.office-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  padding: 10px clamp(8px, 2vw, 24px);
+  border-bottom: 1px solid #dfe6e1;
+  background: #fff;
+  color: #20332d;
+  font-size: 14px;
+  line-height: 1.3;
+}
+.office-back,
+.office-toolbar button,
+.word-tools button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 6px;
+}
+.office-back:hover,
+.office-toolbar button:hover:not(:disabled),
+.word-tools button:hover:not(:disabled) { background: #e8f0eb; }
+.office-file-icon { color: #267257; flex: none; }
+.office-file { flex: 1; min-width: 0; }
+.office-file strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.office-file span { font-size: 12px; color: #54675e; }
+.office-send {
+  flex: none;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 7px;
+  background: #186347;
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+}
+.office-send:hover:not(:disabled) { background: #124c36; }
+.office-send:disabled { background: #e9eeeb; color: #53635b; }
+.office-toolbar { flex: none; background: #f7f9f7; border-bottom: 1px solid #dfe6e1; }
+.office-toolbar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px clamp(8px, 2vw, 24px); }
+.office-toolbar-extra { border-top: 1px solid #dfe6e1; }
+.office-toolbar button[aria-pressed=true] { background: #dbeee2; color: #145039; }
+.office-toolbar button:disabled, .word-tools button:disabled { opacity: .45; }
+.office-toolbar label { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; }
+.office-toolbar select, .office-toolbar input[type=search] {
+  min-height: 38px;
+  max-width: 100%;
+  border: 1px solid #c8d5cd;
+  border-radius: 6px;
+  background: #fff;
+  padding: 0 8px;
+  color: #20332d;
+}
+.office-toolbar input[type=color] { width: 32px; height: 36px; cursor: pointer; }
+.office-toolbar .office-more { gap: 4px; padding: 0 8px; font-size: 13px; }
+.office-toolbar .office-command-result { padding: 0 8px; font-size: 13px; }
+.office-header :focus-visible, .office-toolbar :focus-visible, .word-tools :focus-visible { outline: 2px solid #186347; outline-offset: 2px; }
+.office-error { padding: 8px 14px; color: #902c21; background: #fff2ef; font-size: 13px; }
+@media (max-width: 520px) {
+  .office-header { gap: 6px; padding-block: 6px; }
+  .office-file-icon { display: none; }
+  .office-send { padding-inline: 8px; }
+}

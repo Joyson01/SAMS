@@ -13,13 +13,7 @@
   color-scheme: light;
 }
 .word-workspace { display: flex; flex-direction: column; height: 100%; }
-.word-workspace header, .word-tools { display: flex; align-items: center; gap: 8px; padding: 8px 16px; }
-.word-workspace header { background: #184e3c; color: white; font-size: 14px; }
-.word-workspace button { display: grid; place-items: center; min-width: 40px; min-height: 40px; border-radius: 6px; }
-.word-workspace button:disabled { opacity: .55; }
-.word-workspace .word-send { background: white; color: #184e3c; font-weight: 600; padding: 0 12px; }
-.word-tools { font-size: 13px; padding-block: 2px; background: #fff; border-bottom: 1px solid #ccd6d0; }
-.word-tools button:hover { background: #edf4f0; }
+.word-tools { display: flex; align-items: center; flex: none; gap: 4px; padding: 2px 12px; font-size: 13px; background: #fff; border-top: 1px solid #dfe6e1; }
 .word-scroll { overflow: auto; flex: 1; padding: 24px; overscroll-behavior: contain; }
 .word-paper { margin: auto; background: white; max-width: 816px; min-height: 100%; padding: clamp(20px, 6vw, 80px); box-shadow: 0 1px 5px #1b322319; }
 .word-block { margin-bottom: .65em; }
@@ -37,9 +31,7 @@
   border-radius: 0;
   box-shadow: none;
 }
-.word-paper .word-block textarea:focus { outline: none; outline: 1px solid #94bfae; outline-offset: 4px; }
+.word-paper .word-block textarea:focus { outline: 1px solid #94bfae; outline-offset: 4px; }
 @media (max-width: 600px) {
   .word-scroll { padding: 8px; }
-  .word-workspace header { padding: 6px 8px; }
-  .word-workspace header > svg { display: none; }
 }

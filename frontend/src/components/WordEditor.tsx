@@ -1,6 +1,7 @@
+import { EditorHeader } from './EditorHeader';
 import {FormatBar, appearance, type Formats} from './FormatBar';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { FileText, Minus, Plus, X } from 'lucide-react';
+import { Minus, Plus } from 'lucide-react';
 import type { OfficeField } from './ChatAttachment';
 import './word-editor.css';
 
@@ -52,22 +53,10 @@ export default function WordEditor({ filename, fields, busy, error, onSave, onCl
   return <dialog className="word-editor" aria-label="Edit Word file" ref={dialog}
     onCancel={event => { event.preventDefault(); close(); }}>
     <div className="word-workspace">
-      <header>
-        <FileText aria-hidden="true" size={21} /><b>CatDocs</b>
-        <strong className="min-w-0 flex-1 truncate" title={filename}>{filename}</strong>
-        <button className="word-send" disabled={busy || !count} onClick={() => onSave(changes, formats)}>
-          {busy ? 'Sending…' : 'Send edited copy'}
-        </button>
-        <button aria-label="Close editor" disabled={busy} onClick={close}><X size={20} /></button>
-      </header>
+      <EditorHeader kind="word" filename={filename} busy={busy} count={count}
+        onSave={() => onSave(changes, formats)} onClose={close} />
       <FormatBar target={String(active)} base={fields[Number(String(active))]?.format} formats={formats} set={setFormats} disabled={busy || active < 0} />
-      <div className="word-tools">
-        <span className="flex-1">{words} {words === 1 ? 'word' : 'words'}{count > 0 && ' · Unsaved'}</span>
-        <button aria-label="Zoom out" disabled={zoom <= 80} onClick={() => setZoom(zoom - 10)}><Minus size={16} /></button>
-        <button aria-label="Reset zoom" onClick={() => setZoom(100)}>{zoom}%</button>
-        <button aria-label="Zoom in" disabled={zoom >= 180} onClick={() => setZoom(zoom + 10)}><Plus size={16} /></button>
-      </div>
-      {error && <p role="alert" className="bg-red-50 p-3 text-red-800">{error}</p>}
+      {(error || count > 500) && <p className="office-error" role="alert">{error || 'Send up to 500 changes at once.'}</p>}
       <div className="word-scroll">
         <div className="word-paper" ref={paper} style={{ fontSize: 16 * zoom / 100 }}>
           {fields.map((field, index) => {
@@ -110,6 +99,12 @@ export default function WordEditor({ filename, fields, busy, error, onSave, onCl
           })}
         </div>
       </div>
+      <footer className="word-tools">
+        <span className="flex-1">{words} {words === 1 ? 'word' : 'words'}</span>
+        <button aria-label="Zoom out" disabled={zoom <= 80} onClick={() => setZoom(zoom - 10)}><Minus size={16} /></button>
+        <button aria-label="Reset zoom" onClick={() => setZoom(100)}>{zoom}%</button>
+        <button aria-label="Zoom in" disabled={zoom >= 180} onClick={() => setZoom(zoom + 10)}><Plus size={16} /></button>
+      </footer>
     </div>
   </dialog>;
 }
