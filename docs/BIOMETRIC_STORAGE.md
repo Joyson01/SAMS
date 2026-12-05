@@ -1,6 +1,6 @@
 # Biometric storage and enrollment
 
-Students may use manual attendance. Self-enrollment requires explicit consent and an administrator-maintained birth date showing that the student is at least 18. For minors or unknown dates of birth, the office must verify the appropriate guardian authorization under institutional policy, then record it under **Students → Student profile → Biometric authorization**. The audit event identifies the staff member and time. The application does not independently verify a guardian’s identity.
+Students may use manual attendance. Self-enrollment requires explicit consent from the linked student account. The app records who gave consent and when. Administrators can also record verified voluntary consent under **Students → Student profile → Biometric authorization**. Birth-date edits do not clear an existing consent record.
 
 The guided camera checks image quality, pose and the configured passive texture-based liveness detector. Automatic capture is opt-in. No presentation-attack resistance has been established. The profile recognition test does not create attendance records. The registration path stores an encrypted numeric template and an image digest. It does not persist the submitted photograph. Profile pictures are a separate, optional, private upload.
 

@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from io import BytesIO
 
 import pytest
@@ -30,9 +31,16 @@ async def test_profile_permissions_consent_and_private_picture(staff_client, tes
     saved = await c.patch(me,headers=headers,json={"alternate_email":"alt@example.edu","mobile_number":"+919999999999"})
     assert saved.status_code == 200 and saved.json()["alternate_email"] == "alt@example.edu"
     assert not {"profile_picture","embedding_data"} & saved.json().keys()
-    assert (await c.post(me+"/consent",headers=headers,json={"accepted":True})).status_code == 403
-    assert (await c.patch(base+student.id,json={"birth_date":"2001-01-20","joined_on":"2023-09-01"})).status_code == 200
-    assert (await c.post(me+"/consent",headers=headers,json={"accepted":True})).status_code == 200
+    assert (await c.post(me + "/consent", headers=headers, json={"accepted": False})).status_code == 422
+    consent = await c.post(me + "/consent", headers=headers, json={"accepted": True})
+    assert consent.status_code == 200, consent.text
+    recorded_at = consent.json()["biometric_consent_at"]
+    assert recorded_at
+    assert consent.json()["birth_date"] is None
+    updated = await c.patch(base + student.id, json={"birth_date": "2001-01-20", "joined_on": "2023-09-01"})
+    assert updated.status_code == 200
+    stored_at = datetime.fromisoformat(updated.json()["biometric_consent_at"]).replace(tzinfo=timezone.utc)
+    assert stored_at == datetime.fromisoformat(recorded_at)
     data=BytesIO()
     Image.new("RGB",(640,320)).save(data,"PNG")
     files={"file":("image.png",data.getvalue(),"image/png")}

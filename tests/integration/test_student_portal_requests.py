@@ -1,4 +1,4 @@
-from datetime import time
+from datetime import date, time, timedelta
 from types import MethodType, SimpleNamespace
 
 import numpy as np
@@ -120,8 +120,10 @@ async def test_student_requests_require_admin_and_keep_data_linked(staff_client,
     update_payload = {"reason": "The camera struggles to recognize me."}
     assert (await client.post(update_url, headers=student_headers, json=update_payload)).status_code == 409
     assert (await submit_face()).status_code == 403
-    assert (await client.post("/api/v1/student-profiles/me/consent", headers=student_headers, json={"accepted":True})).status_code == 403
-    assert (await client.post(f"/api/v1/student-profiles/{own.id}/consent", json={"accepted":True})).status_code == 200
+    birth_date = (date.today() - timedelta(days=16 * 365)).isoformat()
+    assert (await client.patch(f"/api/v1/student-profiles/{own.id}", json={"birth_date": birth_date})).status_code == 200
+    consent = await client.post("/api/v1/student-profiles/me/consent", headers=student_headers, json={"accepted": True})
+    assert consent.status_code == 200, consent.text
     registered = await submit_face()
     assert registered.status_code == 201, registered.text
     assert registered.json()["completed_poses"] == ["FRONT"]

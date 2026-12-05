@@ -88,8 +88,6 @@ async def change(db, sid, actor, payload, picture_data=None):
     if picture_data is not None:
         ext.profile_picture = picture_data
         record_activity(db, actor, "UPDATE_PROFILE_PICTURE", "Student", sid)
-    if "birth_date" in changes:
-        ext.biometric_consent_at = ext.biometric_consent_by = None
     db.add_all([ext, details])
     record_activity(db, actor, "EDIT_STUDENT_PROFILE", "Student", sid, metadata={"fields": ",".join(sorted(changes))})
     await db.commit()
@@ -130,11 +128,6 @@ async def consent(sid: str, payload: Consent, db: AsyncSession = Depends(get_db)
             raise HTTPException(403, "You can only consent for your own profile.")
         sid = await linked_student(db, actor)
     student, ext, details = await records(db, sid, lock=True)
-    today = date.today()
-    dob = ext.birth_date
-    adult = dob and today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day)) >= 18
-    if actor.role == "STUDENT" and not adult and not ext.biometric_consent_at:
-        raise HTTPException(403, "Ask the college office to verify the required guardian authorization before enrollment.")
     if not ext.biometric_consent_at:
         ext.biometric_consent_at = datetime.now(timezone.utc)
         ext.biometric_consent_by = actor.id

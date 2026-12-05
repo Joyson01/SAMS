@@ -208,7 +208,6 @@ export function FaceRequests({ state, onSaved }: { state: RequestState; onSaved:
 
   if (!consented) return <div className="space-y-4 text-sm">
     <p>Face registration stores encrypted templates for attendance and recognition. You can withdraw consent and remove them from your profile. Ask your teacher for manual attendance at any time.</p>
-    <p>If you are under 18, or your birth date is unconfirmed, the college must verify guardian authorization first.</p>
     {error && <p role="alert" className="text-danger">{error}</p>}
     <Button loading={busy} onClick={async()=>{setBusy(true);setError('');try{await apiClient.post('/student-profiles/me/consent',{accepted:true});setConsented(true);onSaved();}catch(e){setError(formatApiErrorMessage(e,'Unable to record consent.'));}finally{setBusy(false);}}}>I consent and wish to continue</Button>
   </div>;
