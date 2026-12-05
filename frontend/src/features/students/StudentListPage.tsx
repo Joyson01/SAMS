@@ -25,7 +25,6 @@ import {
   Download,
   ArrowRight,
 } from 'lucide-react';
-import QRCode from 'qrcode';
 import {
   Student,
   StudentCreatePayload,
@@ -132,7 +131,8 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
   const [attendanceMap, setAttendanceMap] = useState<Record<string, StudentAttendanceHistoryResponse>>({});
 
   // Search & Filter State
-  const [search, setSearch] = useState<string>('');
+  const [searchInput, setSearchInput] = useState('');
+  const [search, setSearch] = useState('');
   const [isFilterOpen, setIsFilterOpen] = useState<boolean>(false);
   const [filterClass, setFilterClass] = useState<string>('');
   const [filterSection, setFilterSection] = useState<string>('');
@@ -205,42 +205,58 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
   });
 
   const [loadError, setLoadError] = useState('');
-  // Load students list
+  const listRequest = useRef<AbortController>();
+  useEffect(() => {
+    const next = searchInput.trim();
+    if (next === search) return;
+    const timer = window.setTimeout(() => {
+      setSearch(next);
+      setPage(1);
+    }, 240);
+    return () => window.clearTimeout(timer);
+  }, [searchInput, search]);
+
   const loadData = useCallback(async () => {
+    listRequest.current?.abort();
+    const controller = new AbortController();
+    listRequest.current = controller;
+    const { signal } = controller;
     setLoading(true);
     setLoadError('');
     try {
       const res = await fetchStudents({
-        search: search.trim() || undefined,
+        search: search || undefined,
         class_name: filterClass || undefined,
         section: filterSection || undefined,
         enrollment_status: filterEnrollment || undefined,
         page,
         limit,
-      });
-      setStudents(res.items || []);
+      }, signal);
+      if (signal.aborted) return;
+      const items = res.items || [];
+      setStudents(items);
       setTotal(res.total || 0);
       setTotalPages(res.total_pages || Math.ceil((res.total || 0) / limit) || 1);
+      setAttendanceMap({});
 
-      // Fetch attendance history for each student asynchronously
-      const idsToFetch = (res.items || []).map((s) => s.id);
-      idsToFetch.forEach(async (id) => {
-        try {
-          const hist = await fetchStudentAttendanceHistory(id);
-          setAttendanceMap((prev) => ({ ...prev, [id]: hist }));
-        } catch {
-          // ignore error for table row summary
-        }
-      });
+      void Promise.allSettled(items.map(student => fetchStudentAttendanceHistory(student.id, signal)))
+        .then(results => {
+          if (!signal.aborted) {
+            setAttendanceMap(Object.fromEntries(results.flatMap((result, index) =>
+              result.status === 'fulfilled' ? [[items[index].id, result.value]] : [],
+            )));
+          }
+        });
     } catch (err) {
-      setLoadError(formatApiErrorMessage(err, 'Unable to load students. Please try again.'));
+      if (!signal.aborted) setLoadError(formatApiErrorMessage(err, 'Unable to load students. Please try again.'));
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
   }, [search, filterClass, filterSection, filterEnrollment, page, limit]);
 
   useEffect(() => {
-    loadData();
+    void loadData();
+    return () => listRequest.current?.abort();
   }, [loadData]);
 
   // Click outside to close row action menu
@@ -689,6 +705,7 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
 
     setMobileEnrollLink(url);
     try {
+      const { default: QRCode } = await import('qrcode');
       const qr = await QRCode.toDataURL(url, { width: 240, margin: 2 });
       setQrCodeUrl(qr);
       setIsQrModalOpen(true);
@@ -812,11 +829,8 @@ export const StudentListPage: React.FC<StudentListPageProps> = ({ onNavigate, ca
           <Search className="w-3.5 h-3.5 text-text-muted absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
+            value={searchInput}
+            onChange={event => setSearchInput(event.target.value)}
             aria-label="Search students"
             placeholder="Search students by name, roll number, or email..."
             className="w-full bg-surface border border-border rounded-lg pl-8 pr-3 py-1.5 text-xs text-text placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-indigo-500 shadow-xs"

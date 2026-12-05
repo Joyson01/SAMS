@@ -18,8 +18,8 @@ export interface StudentFilterParams {
   limit?: number;
 }
 
-export const fetchStudents = async (params: StudentFilterParams = {}): Promise<StudentListResponse> => {
-  const response = await apiClient.get<StudentListResponse>('/students', { params });
+export const fetchStudents = async (params: StudentFilterParams = {}, signal?: AbortSignal): Promise<StudentListResponse> => {
+  const response = await apiClient.get<StudentListResponse>('/students', { params, signal });
   return response.data;
 };
 
@@ -81,10 +81,11 @@ export interface StudentAttendanceHistoryResponse {
 }
 
 export const fetchStudentAttendanceHistory = async (
-  studentId: string
+  studentId: string,
+  signal?: AbortSignal,
 ): Promise<StudentAttendanceHistoryResponse> => {
   const response = await apiClient.get<StudentAttendanceHistoryResponse>(
-    `/attendance/students/${studentId}`
+    `/attendance/students/${studentId}`, { signal },
   );
   return response.data;
 };
