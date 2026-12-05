@@ -82,7 +82,7 @@ export function Sidebar({ role = '', userName = '', onLogout, activeTab, setActi
     {mobileOpen && <div className="fixed inset-0 z-50 lg:hidden">
       <div className="absolute inset-0 bg-scrim/50" onClick={onCloseMobile}/>
       <div ref={mobileRef} role="dialog" aria-modal="true" aria-label="Navigation" tabIndex={-1}
-        className="shell-drawer relative mt-[var(--safe-top)] ms-[var(--safe-start)] flex h-[calc(100%-var(--safe-top)-var(--safe-bottom))] w-[min(310px,90vw)] flex-col bg-surface shadow-xl">{content(false, true)}</div>
+        className="shell-drawer relative mt-[var(--safe-top)] ms-[var(--safe-start)] flex h-[calc(100%-var(--safe-top)-var(--safe-bottom))] w-[min(310px,90vw)] flex-col sams-glass-panel shadow-xl">{content(false, true)}</div>
     </div>}
     <ConfirmDialog isOpen={signOut} onClose={() => setSignOut(false)} onConfirm={() => { setSignOut(false); onLogout?.(); }} title="Sign out?" description="You can sign back in to continue managing attendance." confirmLabel="Sign out"/>
   </>;

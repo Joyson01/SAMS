@@ -36,6 +36,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   const student = role === 'STUDENT';
   const isLiveView = activeTab === 'live';
   const isChat = activeTab === 'messages';
+  const activeShortcut = studentShortcuts.findIndex(({ id }) => id === activeTab);
 
   return (
     <div className={`flex min-h-screen bg-background text-text font-sans ${student ? 'student-shell' : ''}`}>
@@ -78,9 +79,10 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
         >
           <React.Suspense fallback={<PageSkeleton label="Loading page" />}><div key={activeTab} className="route-enter">{children}</div></React.Suspense>
         </main>
-        {student && <nav aria-label="Student shortcuts" className="student-dock lg:hidden">
+        {student && <nav aria-label="Student shortcuts" className="sams-glass student-dock lg:hidden" data-active={activeShortcut >= 0 || undefined}
+          style={{ '--dock-index': Math.max(0, activeShortcut) } as React.CSSProperties}>
           {studentShortcuts.map(({id, label, icon: Icon}) => <button
-            key={id} type="button" aria-current={activeTab === id ? 'page' : undefined}
+            key={id} type="button" className="ui-press" aria-current={activeTab === id ? 'page' : undefined}
             onClick={() => { setActiveTab(id); setMobileMenuOpen(false); }}>
             <Icon aria-hidden="true" size={20} />
             <span>{label}</span>

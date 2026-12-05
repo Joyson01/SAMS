@@ -11,11 +11,13 @@
  ::selection { background: rgb(var(--primary-border)); }
 }
 @layer utilities {
- .route-enter { animation: route-enter var(--motion-fast) var(--ease-out); }
+ @media (prefers-reduced-motion: no-preference) {
+  .route-enter { animation: route-enter var(--motion-panel) var(--ease-out); }
+ }
 }
 @media (min-width: 768px) { .sidebar-nav button { min-height: var(--control-height); } }
 .lucide { stroke-width: 1.5; }
-@keyframes route-enter { from { opacity: .8; } to { opacity: 1; } }
+@keyframes route-enter { from { opacity: .72; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
 ::-webkit-scrollbar { width: 7px; height: 7px; }
 ::-webkit-scrollbar-thumb { background: rgb(var(--border)); border-radius: var(--radius-pill); }
@@ -36,8 +38,32 @@
  background-image: radial-gradient(ellipse at 12% 20%, rgb(var(--primary-soft) / .7), transparent 55%);
 }
 .dark .auth-screen { background-image: none; }
-.auth-toolbar { background: rgb(var(--chrome)); }
-.auth-card { box-shadow: var(--shadow-card); }
+/* Frost is limited to shared chrome and overlays. Cards use a static edge highlight. */
+.sams-glass {
+ background-color: rgb(var(--chrome));
+ background-image: linear-gradient(156deg, rgb(var(--glass-edge) / calc(var(--glass-glint) * .36)), transparent 58%);
+ box-shadow: inset 0 1px rgb(var(--glass-edge) / var(--glass-glint)), var(--glass-shadow, var(--shadow-card));
+}
+.sams-glass-panel {
+ background-color: rgb(var(--surface));
+ background-image: linear-gradient(138deg, rgb(var(--primary-soft) / .28), transparent 57%);
+ box-shadow: inset 0 1px rgb(var(--glass-edge) / var(--glass-glint)), var(--shadow-card);
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+ .sams-glass {
+   background-color: rgb(var(--chrome) / var(--glass-opacity));
+   -webkit-backdrop-filter: blur(20px) saturate(1.2);
+   backdrop-filter: blur(20px) saturate(1.2);
+ }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+ .sams-glass, .sams-glass-panel {
+   background-image: none;
+   -webkit-backdrop-filter: none;
+   backdrop-filter: none;
+ }
+ .sams-glass { background-color: rgb(var(--chrome)); }
+}
 .auth-display {
  font-size: clamp(2.65rem, 4vw, 4rem);
  line-height: 1.01;
@@ -45,16 +71,21 @@
  font-weight: 660;
 }
 
-.ui-dialog { animation: dialog-in var(--motion-panel) var(--ease-out); }
-.ui-drawer { animation: drawer-in var(--motion-panel) var(--ease-out); }
-@keyframes dialog-in { from { opacity: 0; transform: translateY(8px); } }
-@keyframes drawer-in { from { transform: translateX(24px); opacity: 0; } }
 @media (prefers-reduced-motion: no-preference) {
- /* Sakuga Spring(0, 1100, 50), sampled at 12.5ms for compositor-only playback. */
- .ui-press { transition: transform 200ms var(--ease-out), background-color var(--motion-fast);
-   transition-timing-function: linear(0,.114,.294,.481,.643,.771,.864,.928,.968,.992,1.004,1.009,1.011,1.01,1.008,1.006,1), ease; }
- .ui-press:active:not(:disabled) { transform: scale(1.0246,.976); transition-duration: 70ms; }
+ .ui-dialog { animation: dialog-in var(--motion-panel) var(--ease-settle) both; }
+ .ui-drawer { animation: drawer-in var(--motion-panel) var(--ease-out) both; }
+ .ui-press {
+   transition: transform var(--motion-fast) var(--ease-settle), background-color var(--motion-fast), color var(--motion-fast);
+ }
+ .ui-press:active:not(:disabled) {
+   transform: scale(.97);
+   transition-duration: 90ms;
+ }
 }
+.ui-drawer { --drawer-entry-offset: 24px; }
+[dir="rtl"] .ui-drawer { --drawer-entry-offset: -24px; }
+@keyframes dialog-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+@keyframes drawer-in { from { transform: translateX(var(--drawer-entry-offset)); opacity: 0; } }
 @media (max-width: 639px) {
  .ui-table td { min-width: 0; overflow-wrap: anywhere; }
  .ui-table td::before { flex-shrink: 0; max-width: 48%; }

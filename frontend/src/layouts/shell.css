@@ -4,15 +4,6 @@
   height: 100dvh;
   background: rgb(var(--chrome));
 }
-.shell-toolbar {
-  background: rgb(var(--chrome));
-}
-@supports (backdrop-filter: blur(16px)) {
-  .shell-toolbar {
-    background: rgb(var(--chrome) / .9);
-    backdrop-filter: blur(16px);
-  }
-}
 .shell-sidebar.is-compact { width: var(--shell-rail); }
 .shell-nav-group + .shell-nav-group { margin-top: calc(var(--space-unit) * 4); }
 .shell-nav-item {
@@ -37,12 +28,14 @@
 }
 .shell-nav-item.is-compact { justify-content: center; }
 @media (prefers-reduced-motion: no-preference) {
-  .shell-sidebar { transition: width var(--motion-fast) var(--ease-out); }
   .shell-nav-item { transition: background-color var(--motion-fast), color var(--motion-fast); }
-  .shell-nav-item:active svg { transform: scale(.94); }
+  .shell-nav-item svg { transition: transform var(--motion-fast) var(--ease-settle); }
+  .shell-nav-item:active svg { transform: scale(.9); }
   .shell-drawer { animation: shell-drawer-in var(--motion-fast) var(--ease-out); }
-  @keyframes shell-drawer-in { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+  @keyframes shell-drawer-in { from { transform: translateX(var(--sidebar-entry-offset, -100%)); } }
 }
+
+[dir="rtl"] .shell-drawer { --sidebar-entry-offset: 100%; }
 
 .student-welcome {
   display: flex;
@@ -57,7 +50,6 @@
   letter-spacing: -.045em;
   font-weight: 660;
 }
-.campus-panel { box-shadow: var(--shadow-card); }
 .attendance-summary { background: rgb(var(--primary-soft) / .62); }
 .student-register .class-agenda { border: 0; border-radius: var(--radius-xl); }
 .student-register .agenda-period + .agenda-period { border-top-color: rgb(var(--border) / .75); }
@@ -84,20 +76,33 @@
     inset-inline: max(.65rem, var(--safe-start)) max(.65rem, var(--safe-end));
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: .25rem;
-    padding: .35rem;
-    background: rgb(var(--chrome));
+    gap: var(--dock-gap);
+    padding: var(--dock-padding);
     border: 1px solid rgb(var(--border));
     border-radius: var(--radius-3xl);
-    box-shadow: var(--shadow-dock);
+    --glass-shadow: var(--shadow-dock);
+    --dock-gap: .25rem;
+    --dock-padding: .35rem;
   }
-  @supports (backdrop-filter: blur(16px)) {
-    .student-dock {
-      background: rgb(var(--chrome) / .92);
-      backdrop-filter: blur(16px);
-    }
+  .student-dock::before {
+    content: "";
+    position: absolute;
+    inset-block: var(--dock-padding);
+    inset-inline-start: var(--dock-padding);
+    width: calc((100% - 2 * var(--dock-padding) - 3 * var(--dock-gap)) / 4);
+    border-radius: var(--radius-xl);
+    background: rgb(var(--primary-soft));
+    box-shadow: inset 0 1px rgb(var(--glass-edge) / var(--glass-glint));
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(calc(var(--dock-index, 0) * (100% + var(--dock-gap))));
+  }
+  .student-dock[data-active]::before { opacity: 1; }
+  [dir="rtl"] .student-dock::before {
+    transform: translateX(calc(-1 * var(--dock-index, 0) * (100% + var(--dock-gap))));
   }
   .student-dock button {
+    position: relative;
     display: grid;
     justify-items: center;
     align-content: center;
@@ -110,12 +115,13 @@
   }
   .student-dock button[aria-current="page"] {
     color: rgb(var(--primary));
-    background: rgb(var(--primary-soft));
     font-weight: 650;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .student-dock button { transition: color var(--motion-fast) ease, background-color var(--motion-fast) ease; }
+  .student-dock::before {
+    transition: transform var(--motion-panel) var(--ease-settle), opacity var(--motion-fast) ease;
+  }
 
 }
 

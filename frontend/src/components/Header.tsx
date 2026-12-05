@@ -79,7 +79,7 @@ export const Header: React.FC<HeaderProps> = ({
   useEffect(() => { document.title = pageTitle + ' · SAMS'; }, [pageTitle]);
 
   return (
-    <header className="shell-toolbar sticky top-[var(--safe-top)] z-[45] flex min-h-16 items-center justify-between gap-2 border-b border-border px-3 text-text sm:gap-4 sm:px-6">
+    <header className="sams-glass sticky top-[var(--safe-top)] z-[45] flex min-h-16 items-center justify-between gap-2 border-b border-border px-3 text-text sm:gap-4 sm:px-6">
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         {onToggleMobileMenu && <button type="button" onClick={onToggleMobileMenu}
           className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-text-muted hover:bg-surface-muted lg:hidden"
@@ -106,7 +106,7 @@ export const Header: React.FC<HeaderProps> = ({
             <span title={userName || 'Profile'} className="hidden max-w-32 truncate text-sm font-semibold sm:inline">{userName || 'Profile'}</span>
             <ChevronDown size={14} className="hidden text-text-muted sm:block" aria-hidden="true" />
           </summary>
-          <div className="absolute end-0 top-full mt-2 w-48 rounded-xl border border-border bg-surface p-1.5 shadow-lg">
+          <div className="absolute end-0 top-full mt-2 w-48 rounded-xl border border-border sams-glass p-1.5 shadow-lg">
             <button type="button" className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm hover:bg-surface-muted" onClick={() => {
               if (profileMenu.current) profileMenu.current.open = false;
               profileTrigger.current?.focus();

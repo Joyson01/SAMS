@@ -47,7 +47,7 @@ export function AuthPage({ onLogin }: { onLogin: (user: AuthUser) => void }) {
   }
 
   return <main className="auth-screen flex min-h-screen flex-col bg-background text-text">
-    <header className="auth-toolbar flex items-center justify-between border-b border-border px-5 py-3 sm:px-10">
+    <header className="sams-glass flex items-center justify-between border-b border-border px-5 py-3 sm:px-10">
       <div className="flex items-center gap-2.5">
         <img src="/assets/student-avatars/cat.webp" alt="" width="40" height="40" className="h-10 w-10 rounded-xl bg-auth-brand"/>
         <span className="text-lg font-semibold tracking-tight">SAMS</span>
@@ -60,7 +60,7 @@ export function AuthPage({ onLogin }: { onLogin: (user: AuthUser) => void }) {
         <p className="auth-display">College attendance portal</p>
         <p className="mt-4 max-w-xs text-sm leading-6 text-text-muted">Access your attendance records and classroom tools with your college account.</p>
       </aside>
-      <section className="auth-card mx-auto w-full max-w-lg rounded-3xl border border-border bg-surface p-5 sm:p-9">
+      <section className="sams-glass-panel mx-auto w-full max-w-lg rounded-3xl border border-border p-5 sm:p-9">
         <h1 className="text-3xl font-semibold tracking-tight">{titles[mode]}</h1>
         <p className="mb-7 mt-2 text-sm leading-6 text-text-muted">{mode === 'login' ? 'Enter your college account details to continue.' : mode === 'setup' ? 'Production setup requires a bootstrap token.' : 'Enter your details to register a student account.'}</p>
         <form onSubmit={submit} className="space-y-4">

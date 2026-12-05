@@ -3,6 +3,9 @@
   --background: 250 247 242;
   --surface: 255 255 255;
   --chrome: 253 250 246;
+  --glass-opacity: .78;
+  --glass-edge: 255 255 255;
+  --glass-glint: .65;
   --surface-muted: 246 239 232;
   --surface-strong: 237 225 214;
   --border: 229 218 208;
@@ -105,6 +108,7 @@
   --motion-fast: 150ms;
   --motion-panel: 220ms;
   --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --ease-settle: cubic-bezier(.24, 1.22, .4, 1);
   --z-header: 30;
   --z-dialog: 50;
   --z-toast: 60;
@@ -126,6 +130,9 @@
   --background: 0 0 0;
   --surface: 25 25 25;
   --chrome: 15 15 15;
+  --glass-opacity: .84;
+  --glass-edge: 255 224 196;
+  --glass-glint: .16;
   --surface-muted: 34 31 29;
   --surface-strong: 48 43 39;
   --border: 60 53 49;

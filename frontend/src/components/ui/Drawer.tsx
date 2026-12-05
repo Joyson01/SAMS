@@ -43,7 +43,7 @@ export const Drawer: React.FC<DrawerProps> = ({
 
       <div className="ui-drawer-position fixed flex sm:ps-10">
         <div
-          className={`ui-drawer w-screen ${widthClasses} bg-surface border-s border-border shadow-2xl flex flex-col`}
+          className={`ui-drawer w-screen ${widthClasses} sams-glass-panel border-s border-border shadow-2xl flex flex-col`}
           ref={dialogRef}
           tabIndex={-1}
           aria-labelledby={titleId}
@@ -51,7 +51,7 @@ export const Drawer: React.FC<DrawerProps> = ({
           aria-modal="true"
         >
           {/* Header */}
-          <div className="flex items-center justify-between gap-2 px-5 py-4 border-b border-border bg-surface">
+          <div className="flex items-center justify-between gap-2 px-5 py-4 border-b border-border">
             <div className="min-w-0 pe-3">
               <h3 id={titleId} className="text-base font-semibold text-text tracking-tight break-words">
                 {title}
