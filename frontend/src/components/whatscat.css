@@ -1,13 +1,22 @@
 .whatscat-shell {
-  --chat-canvas: #eef0e9;
-  --chat-sent: #e0efdf;
-  --chat-line: #46644121;
-}
-
-.dark .whatscat-shell {
-  --chat-canvas: #191e20;
-  --chat-sent: #243e35;
+  color-scheme: dark;
+  --background: 20 20 20;
+  --surface: 24 24 24;
+  --surface-muted: 36 36 36;
+  --border: 54 54 54;
+  --control-border: 119 119 119;
+  --text: 245 245 245;
+  --text-muted: 180 180 180;
+  --primary: 157 226 184;
+  --primary-foreground: 14 55 36;
+  --danger: 253 164 175;
+  --success: 110 231 183;
+  --warning: 252 211 77;
+  --info: 147 197 253;
+  --chat-canvas: #141414;
+  --chat-sent: #20362c;
   --chat-line: #ffffff17;
+  color: rgb(var(--text));
 }
 
 .whatscat-transcript {
@@ -122,8 +131,7 @@ button.chat-file-open:hover { background: rgb(var(--border) / .4); }
   background: rgb(var(--primary) / .13);
 }
 
-.chat-file-icon-pdf { color: #a43e4b; background: #b5435124; }
-.dark .chat-file-icon-pdf { color: #ffb5bd; }
+.chat-file-icon-pdf { color: #ffb5bd; background: #b5435124; }
 
 .file-viewer {
   position: fixed;
@@ -136,10 +144,10 @@ button.chat-file-open:hover { background: rgb(var(--border) / .4); }
   border: 0;
   padding: 0;
   color: #edf2f1;
-  background: #202628;
+  background: #141414;
   color-scheme: dark;
 }
-.file-viewer::backdrop { background: #111718; }
+.file-viewer::backdrop { background: #101010; }
 .file-viewer-shell { height: 100%; display: flex; flex-direction: column; }
 .file-viewer-toolbar {
   display: flex;
@@ -147,8 +155,8 @@ button.chat-file-open:hover { background: rgb(var(--border) / .4); }
   gap: 8px;
   min-height: 68px;
   padding: 8px clamp(10px, 2vw, 28px);
-  border-bottom: 1px solid #394244;
-  background: #141b1d;
+  border-bottom: 1px solid #333;
+  background: #181818;
 }
 .file-viewer-symbol {
   display: grid;
@@ -163,7 +171,7 @@ button.chat-file-open:hover { background: rgb(var(--border) / .4); }
 .file-viewer-title { flex: 1; min-width: 0; }
 .file-viewer-title h2 { font-size: 15px; font-weight: 620; }
 .file-viewer-title h2, .file-viewer-title p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.file-viewer-title p, .file-viewer-note { color: #b3c1c2; font-size: 12px; }
+.file-viewer-title p, .file-viewer-note { color: #b4b4b4; font-size: 12px; }
 .file-viewer-toolbar button, .file-pdf-controls button {
   display: inline-flex;
   align-items: center;
@@ -174,9 +182,9 @@ button.chat-file-open:hover { background: rgb(var(--border) / .4); }
   gap: 8px;
   border-radius: 8px;
 }
-.file-viewer-toolbar button:hover, .file-pdf-controls button:not(:disabled):hover { background: #344244; }
+.file-viewer-toolbar button:hover, .file-pdf-controls button:not(:disabled):hover { background: #2b2b2b; }
 .file-viewer button:focus-visible, .file-viewer input:focus-visible { outline: 2px solid #9ce7c2; outline-offset: -2px; }
-.file-viewer-edit { padding: 0 12px; border: 1px solid #465657; }
+.file-viewer-edit { padding: 0 12px; border: 1px solid #474747; }
 .file-stage {
   flex: 1;
   min-height: 0;
@@ -198,14 +206,14 @@ button.chat-file-open:hover { background: rgb(var(--border) / .4); }
   align-items: center;
   gap: 2px;
   padding: 6px;
-  border: 1px solid #465657;
+  border: 1px solid #474747;
   border-radius: 12px;
-  background: #182124;
+  background: #202020;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 .file-pdf-controls form { display: flex; flex-direction: column; align-items: center; gap: 3px; padding-bottom: 6px; }
-.file-pdf-controls input { width: 44px; min-height: 32px; border: 1px solid #465657; border-radius: 6px; text-align: center; appearance: textfield; }
+.file-pdf-controls input { width: 44px; min-height: 32px; border: 1px solid #474747; border-radius: 6px; text-align: center; appearance: textfield; }
 .file-pdf-controls input::-webkit-inner-spin-button, .file-pdf-controls input::-webkit-outer-spin-button { appearance: none; }
 .file-pdf-controls button:disabled { opacity: .4; }
 .file-word-page {

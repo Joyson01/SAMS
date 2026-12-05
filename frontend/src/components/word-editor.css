@@ -8,14 +8,14 @@
   max-height: none;
   padding: 0;
   border: 0;
-  background: #e9edeb;
-  color: #20332c;
-  color-scheme: light;
+  background: var(--office-canvas);
+  color: var(--office-text);
+  color-scheme: dark;
 }
 .word-workspace { display: flex; flex-direction: column; height: 100%; }
-.word-tools { display: flex; align-items: center; flex: none; gap: 4px; padding: 2px 12px; font-size: 13px; background: #fff; border-top: 1px solid #dfe6e1; }
+.word-tools { display: flex; align-items: center; flex: none; gap: 4px; padding: 2px 12px; font-size: 13px; background: var(--office-surface); border-top: 1px solid var(--office-border); }
 .word-scroll { overflow: auto; flex: 1; padding: 24px; overscroll-behavior: contain; }
-.word-paper { margin: auto; background: white; max-width: 816px; min-height: 100%; padding: clamp(20px, 6vw, 80px); box-shadow: 0 1px 5px #1b322319; }
+.word-paper { color-scheme: light; color: #202a31; margin: auto; background: white; max-width: 816px; min-height: 100%; padding: clamp(20px, 6vw, 80px); box-shadow: 0 1px 5px #1b322319; }
 .word-block { margin-bottom: .65em; }
 .word-paper .word-block textarea {
   display: block;
