@@ -352,7 +352,7 @@ export const TimetablePage: React.FC<TimetablePageProps> = ({ onNavigate, canEdi
 
           <button
             onClick={loadData}
-            className="p-2.5 rounded-2xl bg-surface-muted hover:bg-surface-muted text-text-muted transition"
+            className="min-h-11 min-w-11 p-2.5 rounded-2xl bg-surface-muted hover:bg-surface-muted text-text-muted transition"
             title="Refresh Timetable"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />

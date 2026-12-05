@@ -84,6 +84,14 @@
   .whatscat-transcript { min-height: 0; max-height: none; }
 }
 
+@media (max-width: 1023px) {
+  .student-shell .whatscat-open {
+    height: max(26rem, calc(100dvh - 10.5rem - var(--safe-top) - var(--safe-bottom)));
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .student-shell .whatscat-open .whatscat-transcript { min-height: 0; max-height: none; }
+}
+
 .chat-file-row {
   min-height: 62px;
   gap: 2px;
@@ -139,7 +147,8 @@ button.chat-file-open:hover { background: rgb(var(--border) / .4); }
   align-items: center;
   gap: 8px;
   min-height: 68px;
-  padding: 8px clamp(10px, 2vw, 28px);
+  padding-block: max(8px, var(--safe-top)) 8px;
+  padding-inline: max(clamp(10px, 2vw, 28px), var(--safe-start)) max(clamp(10px, 2vw, 28px), var(--safe-end));
   border-bottom: 1px solid var(--office-border);
   background: var(--office-surface);
 }

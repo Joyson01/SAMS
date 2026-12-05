@@ -23,6 +23,7 @@
 }
 .agenda-period[data-next] { border-inline-start-color: rgb(var(--primary)); }
 .agenda-week th[scope="row"] { box-shadow: 1px 0 rgb(var(--border)); }
+[dir="rtl"] .agenda-week th[scope="row"] { box-shadow: -1px 0 rgb(var(--border)); }
 .agenda-week th[scope="row"][aria-current="date"] { background: rgb(var(--primary-soft)); }
 .agenda-week [data-break] { background: rgb(var(--surface-muted)); }
 @media (min-width: 640px) {

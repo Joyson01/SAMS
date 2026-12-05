@@ -45,7 +45,7 @@ export function AttendanceDateInput({ label, value, onChange, optional = false }
       className="min-w-0 flex-1 bg-transparent px-3 tabular-nums"
       onChange={event => { setDraft(event.target.value); setInvalid(false); }}
       onBlur={apply} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur(); } }} />
-      <div className="relative grid w-11 shrink-0 place-items-center border-l border-border text-primary focus-within:ring-2 focus-within:ring-inset focus-within:ring-primary">
+      <div className="relative grid w-12 shrink-0 place-items-center border-s border-border text-primary focus-within:ring-2 focus-within:ring-inset focus-within:ring-primary">
         <CalendarDays size={17} aria-hidden="true" />
         <input type="date" aria-label={`Open calendar for ${label.toLowerCase()}`} value={value}
           className="absolute inset-0 h-full w-full cursor-pointer opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:cursor-pointer"

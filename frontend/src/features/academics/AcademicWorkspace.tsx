@@ -100,7 +100,7 @@ function Panel({
   return (
     <section className="min-w-0 rounded-[var(--radius-card)] border border-border bg-surface p-4 sm:p-5">
       <header className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border pb-2">
-        <h2 className="text-base font-semibold sm:text-lg">{title}</h2>
+        <h2 className="text-base font-semibold [overflow-wrap:anywhere] sm:text-lg">{title}</h2>
         {action && (
           <Button size="sm" variant="ghost" onClick={onOpen}>
             {action} <ChevronRight size={14} className="inline" />

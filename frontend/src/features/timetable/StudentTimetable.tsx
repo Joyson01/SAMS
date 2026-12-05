@@ -90,7 +90,7 @@ export default function StudentTimetable() {
       else groups.push({ key, entries: matches, span: 1 });
     }
     return groups.map(({ entries: matches, span }, index) =>
-      <td key={index} colSpan={span} data-break={matches[0]?.entry_type === 'BREAK' || undefined} className="border-l border-border p-2 align-top">
+      <td key={index} colSpan={span} data-break={matches[0]?.entry_type === 'BREAK' || undefined} className="border-s border-border p-2 align-top">
         {matches.map(entry => <div key={entry.id} className={`rounded-md px-2 py-1.5 ${entry.batch ? 'bg-primary/10' : ''}`}>
           <PeriodDetails label={entry.label} isTeB={schedule?.class_name === 'TE-B'} />
           {(entry.room || entry.batch) && <div className="text-xs text-text-muted">{[entry.batch, entry.room].filter(Boolean).join(' · ')}</div>}
@@ -115,12 +115,13 @@ export default function StudentTimetable() {
           </button>)}
         </div>
         {view === 'week' && periods.length > 0 ? <div tabIndex={0} role="region" aria-label="Weekly timetable, scroll horizontally to see more periods" className="max-w-full overflow-x-auto rounded-lg border border-border">
-          <table className="agenda-week w-full min-w-[var(--agenda-week-width)] table-fixed border-collapse text-left text-sm">
+          <table className="agenda-week w-full table-fixed border-collapse text-start text-sm"
+            style={{ minWidth: `${3.5 + periods.length * 8.25}rem` }}>
             <caption className="sr-only">Weekly class periods</caption>
-            <thead><tr className="bg-surface-muted"><th scope="col" className="sticky left-0 w-14 bg-surface-muted p-2">Day</th>
-              {periods.map(({ start, end }) => <th key={start} scope="col" className="border-l border-border p-2 text-xs tabular-nums"><span className="block">{start}</span><span className="font-normal text-text-muted">{end}</span></th>)}</tr></thead>
+            <thead><tr className="bg-surface-muted"><th scope="col" className="sticky start-0 z-10 w-14 bg-surface-muted p-2">Day</th>
+              {periods.map(({ start, end }) => <th key={start} scope="col" className="border-s border-border p-2 text-xs tabular-nums"><span className="block">{start}</span><span className="font-normal text-text-muted">{end}</span></th>)}</tr></thead>
             <tbody>{days.map(name => <tr key={name} className="border-t border-border">
-              <th scope="row" aria-label={name} aria-current={name === today ? 'date' : undefined} className="sticky left-0 bg-surface p-2">{name.slice(0, 3)}</th>
+              <th scope="row" aria-label={name} aria-current={name === today ? 'date' : undefined} className="sticky start-0 z-10 bg-surface p-2">{name.slice(0, 3)}</th>
               {weeklyCells(name)}
             </tr>)}</tbody>
           </table>

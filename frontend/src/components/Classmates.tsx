@@ -331,10 +331,10 @@ function Chat({ room, manage, title, conversation, peer, close, favorite, toggle
 
   return <section className="whatscat-thread flex min-h-0 min-w-0 flex-col" aria-label={group ? 'Class group chat' : 'Private conversation'}>
     <header className="flex items-center gap-2 border-b border-border bg-surface px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3">
-      <Button variant="secondary" className="min-h-11 !w-11 shrink-0 !px-0 md:hidden" aria-label="Back to messages" onClick={close}><ArrowLeft size={18} /></Button>
+      <Button variant="secondary" className="min-h-11 !w-11 shrink-0 !px-0 md:hidden" aria-label="Back to messages" onClick={close}><ArrowLeft size={18} className="rtl:rotate-180" /></Button>
       {group ? <Initials label={title} /> : <StudentAvatar name={title} avatarUrl={peer?.avatar_url} size="lg" />}
       <div className="min-w-0 flex-1">
-        <h2 className="truncate font-semibold">{title}</h2>
+        <h2 title={title} className="line-clamp-2 font-semibold [overflow-wrap:anywhere] sm:line-clamp-none">{title}</h2>
         <p className="text-sm text-text-muted">{peer ? 'Private chat · Roll ' + peer.roll_number : room?.kind ? room.kind + ' group' : 'Visible to everyone in your class'}</p>
       </div>
       <Button variant="secondary" aria-label={favorite ? 'Remove from favorites' : 'Add to favorites'} aria-pressed={favorite}
@@ -384,7 +384,7 @@ function Chat({ room, manage, title, conversation, peer, close, favorite, toggle
         </label>
         <Button type="submit" className="min-h-11 !w-11 shrink-0 !rounded-full !px-0" aria-label="Send message" disabled={sending || !draft.trim()}><Send size={18} /></Button>
       </div>
-      {upload && <div className="flex items-center gap-2 text-sm"><span role="status" className="min-w-0 flex-1 truncate">{upload}</span>
+      {upload && <div className="flex items-center gap-2 text-sm"><span role="status" title={upload} className="min-w-0 flex-1 truncate">{upload}</span>
         <Button type="button" variant="ghost" onClick={() => uploadController.current?.abort()}>Cancel</Button></div>}
       {!!retryFiles.length && <Button type="button" variant="secondary" disabled={sending} onClick={() => void attach(retryFiles)}>Retry failed uploads</Button>}
       {sending && !upload && <p role="status" className="mt-2 text-sm text-text-muted">Sending…</p>}
@@ -570,7 +570,7 @@ export function Classmates({ role, accountId, selection, onSelectionHandled }: {
   const visibleRows = directoryRows.getVirtualItems();
   useEffect(() => { directoryPanel.current?.scrollTo({ top: 0 }); }, [filter, term]);
   return <section className="mx-auto w-full max-w-[100rem]">
-    <div className="whatscat-shell grid min-w-0 overflow-hidden rounded-xl border border-border bg-surface md:grid-cols-[18rem_minmax(0,1fr)] lg:grid-cols-[21rem_minmax(0,1fr)]">
+    <div className={`whatscat-shell grid min-w-0 overflow-hidden rounded-xl border border-border bg-surface md:grid-cols-[18rem_minmax(0,1fr)] lg:grid-cols-[21rem_minmax(0,1fr)] ${peer || group ? 'whatscat-open' : ''}`}>
       <aside aria-label="Conversations" className={`min-h-0 min-w-0 flex-col border-border md:flex md:border-r ${peer || group ? 'hidden' : 'flex'}`}>
         <div className="space-y-3 border-b border-border p-4">
           <div className="flex items-center gap-2">
@@ -603,19 +603,20 @@ export function Classmates({ role, accountId, selection, onSelectionHandled }: {
               className={`flex min-h-14 w-full items-center gap-3 rounded-lg px-2 text-left hover:bg-surface-muted ${group?.id === item.id ? 'bg-primary/10' : ''}`}
               onClick={() => { setPeer(undefined); setGroup(item); }}>
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><Users size={18} /></span>
-              <span className="min-w-0 flex-1"><strong className="block truncate text-sm font-medium">{item.name}</strong><span className="block text-xs text-text-muted">{item.kind ? item.kind + ' group' : 'Class group'}</span></span>
+              <span className="min-w-0 flex-1"><strong title={item.name} className="block truncate text-sm font-medium">{item.name}</strong><span className="block text-xs text-text-muted">{item.kind ? item.kind + ' group' : 'Class group'}</span></span>
               {favorites.includes('group:' + item.id) && <Star aria-label="Favorite" size={14} className="shrink-0 text-primary" />}
             </button>;
             }
             const student = entry.student;
             const preview = previews.get(student.id);
+            const previewText = preview?.filename ? 'File · ' + preview.filename
+              : preview?.body || `Roll ${student.roll_number}${student.can_chat ? '' : ' · Chat unavailable'}`;
             return <button type="button" key={entry.key} data-index={index} ref={measure} disabled={!student.can_chat} aria-pressed={peer?.id === student.id}
               onClick={() => { setGroup(undefined); setPeer(student); }}
               className={`flex min-h-14 w-full items-center gap-3 rounded-lg px-2 text-left hover:bg-surface-muted disabled:opacity-65 ${peer?.id === student.id ? 'bg-primary/10' : ''}`}>
               <StudentAvatar name={name(student)} avatarUrl={student.avatar_url} size="lg" />
-              <span className="min-w-0 flex-1"><strong className="block truncate text-sm font-medium">{name(student)}</strong>
-                <span className="block truncate text-xs text-text-muted">{preview?.filename
-                  ? 'File · ' + preview.filename : preview?.body || `Roll ${student.roll_number}${student.can_chat ? '' : ' · Chat unavailable'}`}</span></span>
+              <span className="min-w-0 flex-1"><strong title={name(student)} className="block truncate text-sm font-medium">{name(student)}</strong>
+                <span title={previewText} className="block truncate text-xs text-text-muted">{previewText}</span></span>
               {favorites.includes('peer:' + student.id) && <Star aria-label="Favorite" size={14} className="shrink-0 text-primary" />}
               {preview && <time dateTime={preview.created_at} className="shrink-0 text-xs text-text-muted">{new Date(preview.created_at).toLocaleDateString([], { month: 'short', day: 'numeric' })}</time>}
             </button>;

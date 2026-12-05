@@ -65,8 +65,8 @@ export function StudentProfileCard({ studentId, onSaved }: { studentId?: string;
   return <section className="space-y-4 rounded-xl border border-border bg-surface p-4 sm:p-5">
     <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Student profile</h2>
       {profile && !editing && <Button size="sm" variant="secondary" onClick={()=>{setEditing(true);setDraft({});setUpload(undefined);setNotice('');}}>Edit profile</Button>}</div>
-    {profile && <div className="flex items-center gap-3">{picture ? <img src={picture} alt="Student profile" className="h-14 w-14 rounded-full object-cover"/> : <StudentAvatar name={String(profile.full_name)} avatarUrl={String(profile.avatar_url||'')} size="lg"/>}
-      <div><h3 className="font-semibold">{profile.full_name}</h3><p className="text-sm text-text-muted">{[profile.class_name,profile.division,profile.status].filter(Boolean).join(' · ')}</p></div></div>}
+    {profile && <div className="flex items-center gap-3">{picture ? <img src={picture} alt="Student profile" className="h-14 w-14 shrink-0 rounded-full object-cover"/> : <StudentAvatar name={String(profile.full_name)} avatarUrl={String(profile.avatar_url||'')} size="lg"/>}
+      <div className="min-w-0 [overflow-wrap:anywhere]"><h3 className="font-semibold">{profile.full_name}</h3><p className="text-sm text-text-muted">{[profile.class_name,profile.division,profile.status].filter(Boolean).join(' · ')}</p></div></div>}
     {error && <p role="alert" className="text-sm text-danger">{error} {!profile && <Button variant="secondary" onClick={()=>void load()}>Retry</Button>}</p>}
     {notice && <p role="status" className="text-sm text-success">{notice}</p>}
     {!profile ? !error && <PageSkeleton label="Loading profile" rows={3} /> : editing ?
@@ -90,7 +90,7 @@ export function StudentProfileCard({ studentId, onSaved }: { studentId?: string;
         <dl className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{keys.map(k=><div key={k} className="min-w-0"><dt className="text-xs text-text-muted">{labels[k]}</dt><dd className="break-words text-sm font-medium">{profile[k] || 'Not on file'}</dd></div>)}</dl></div>)}</>}
     {studentId && profile && !editing && <div className="space-y-2 border-t border-border pt-3"><h3 className="text-sm font-semibold">Biometric authorization</h3>
       {profile.biometric_consent_at ? <p className="text-sm">Recorded {new Date(profile.biometric_consent_at).toLocaleDateString()}.</p> :
-        <><label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-1" checked={verified} onChange={e=>setVerified(e.target.checked)}/>I verified voluntary consent and the required parent or guardian authorization for a minor or student whose age is unconfirmed.</label>
+        <><label className="flex min-h-11 items-start gap-3 text-sm"><input type="checkbox" className="mt-1" checked={verified} onChange={e=>setVerified(e.target.checked)}/>I verified voluntary consent and the required parent or guardian authorization for a minor or student whose age is unconfirmed.</label>
           <Button disabled={!verified || busy} onClick={()=>void save(true)}>Record authorization</Button></>}</div>}
   </section>;
 }

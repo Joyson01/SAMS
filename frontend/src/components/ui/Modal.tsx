@@ -36,9 +36,9 @@ export const Modal: React.FC<ModalProps> = ({
   }[maxWidth];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim/50">
+    <div className="ui-dialog-viewport fixed inset-0 z-50 flex items-center justify-center bg-scrim/50">
       <div
-        className={`bg-surface border border-border ui-dialog rounded-xl shadow-xl w-full ${maxWidthClasses} overflow-hidden flex flex-col max-h-[calc(100dvh-2rem)]`}
+        className={`bg-surface border border-border ui-dialog rounded-xl shadow-xl w-full ${maxWidthClasses} overflow-hidden flex flex-col`}
         ref={dialogRef}
           tabIndex={-1}
           aria-labelledby={titleId}

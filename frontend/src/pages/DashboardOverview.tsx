@@ -461,7 +461,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ onNavigate
                         {isReview ? '?' : '✓'}
                       </div>
                       <div className="min-w-0">
-                        <div className="font-semibold text-text truncate">
+                        <div className="font-semibold text-text truncate" title={item.name}>
                           {item.name}
                         </div>
                         <div className="text-xs text-text-muted">{item.timeAgo}</div>

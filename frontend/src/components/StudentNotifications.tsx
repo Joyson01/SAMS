@@ -93,7 +93,7 @@ export function StudentNotifications({ openChat }: { openChat?: (peer: string) =
       <Bell size={17} aria-hidden="true" />
       {hasNew && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-primary" />}
     </summary>
-    <div className="fixed right-2 top-16 mt-1 max-h-96 w-[min(20rem,calc(100vw-1rem))] sm:absolute sm:right-0 sm:top-full overflow-auto rounded-xl border border-border bg-surface p-3 text-text shadow-lg">
+    <div className="fixed end-[max(.5rem,var(--safe-end))] top-[calc(4rem+var(--safe-top))] mt-1 max-h-96 w-[min(20rem,calc(100vw-1rem))] sm:absolute sm:end-0 sm:top-full overflow-auto rounded-xl border border-border bg-surface p-3 text-text shadow-lg">
       <h2 className="text-sm font-semibold">Academic updates</h2>
       {events.map(event=><p key={event.id} className="my-2 text-sm"><strong>{event.title}</strong><br/>{event.start_date} · {event.status === 'CANCELLED' ? 'Cancelled' : 'Published'}{event.location && ' · '+event.location}</p>)}
       {eventError ? <p className="text-sm text-text-muted">Event updates unavailable.</p> : !events.length && <p className="text-sm text-text-muted">No upcoming event updates.</p>}
@@ -107,8 +107,8 @@ export function StudentNotifications({ openChat }: { openChat?: (peer: string) =
           if (panel.current) panel.current.open = false;
           openChat?.(notice.peer_id);
         }}>
-        <strong className="block truncate">{notice.sender}</strong>
-        <span className="block truncate text-text-muted">{notice.filename ? 'File · ' + notice.filename : notice.body}</span>
+        <strong className="block truncate" title={notice.sender}>{notice.sender}</strong>
+        <span className="block truncate text-text-muted" title={notice.filename ? 'File · ' + notice.filename : notice.body}>{notice.filename ? 'File · ' + notice.filename : notice.body}</span>
       </button>)}
     </div>
   </details>;

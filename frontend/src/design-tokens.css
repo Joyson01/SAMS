@@ -107,6 +107,10 @@
   --z-header: 30;
   --z-dialog: 50;
   --z-toast: 60;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-start: env(safe-area-inset-left, 0px);
+  --safe-end: env(safe-area-inset-right, 0px);
   --shell-sidebar: 14.5rem;
   --shell-rail: 4.5rem;
   --shell-content: 96rem;
@@ -114,7 +118,6 @@
   --shell-live: 107.5rem;
   --agenda-time: 4.75rem;
   --agenda-time-wide: 5.5rem;
-  --agenda-week-width: 78rem;
 }
 
 .dark {
@@ -147,4 +150,9 @@
   --chat-canvas: 20 20 20;
   --chat-sent: 32 69 51;
   --chat-line: 56 60 58;
+}
+
+[dir="rtl"] {
+  --safe-start: env(safe-area-inset-right, 0px);
+  --safe-end: env(safe-area-inset-left, 0px);
 }

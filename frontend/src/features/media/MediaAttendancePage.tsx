@@ -352,7 +352,7 @@ export const MediaAttendancePage: React.FC<MediaAttendancePageProps> = ({ onNavi
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center gap-3 lg:w-1/2">
             {loadingSessions ? (
               <div className="flex items-center gap-2 text-xs text-text-muted">
                 <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -366,7 +366,7 @@ export const MediaAttendancePage: React.FC<MediaAttendancePageProps> = ({ onNavi
                   setSelectedSessionId(e.target.value);
                   setErrorMessage(null);
                 }}
-                className="min-h-11 min-w-0 max-w-full bg-surface-muted border border-border rounded-lg px-3 py-2.5 text-xs font-bold text-text focus:bg-surface focus:outline-none focus:border-info shadow-xs"
+                className="min-h-11 w-full min-w-0 bg-surface-muted border border-border rounded-lg px-3 py-2.5 text-xs font-bold text-text focus:bg-surface focus:outline-none focus:border-info shadow-xs"
               >
                 {!sessions.length && <option value="">No sessions available</option>}
                 {sessions.map((s) => (

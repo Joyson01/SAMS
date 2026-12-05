@@ -71,7 +71,8 @@
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: .25rem;
-    padding: .35rem .5rem max(.35rem, env(safe-area-inset-bottom));
+    padding-block: .35rem max(.35rem, var(--safe-bottom));
+    padding-inline: max(.5rem, var(--safe-start)) max(.5rem, var(--safe-end));
     background: rgb(var(--surface));
     border-top: 1px solid rgb(var(--border));
     box-shadow: var(--shadow-dock);
@@ -107,5 +108,9 @@
 }
 @media (max-width: 639px) {
   .student-shell .student-dock button { min-height: 50px; }
-  .student-shell .student-dock { padding-inline: max(.5rem, env(safe-area-inset-left)); }
+
+}
+
+@media (width < 1024px) {
+  .student-shell #main-content { padding-bottom: calc(var(--space-unit) * 24 + var(--safe-bottom)); }
 }

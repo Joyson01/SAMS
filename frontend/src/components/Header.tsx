@@ -59,7 +59,7 @@ export const Header: React.FC<HeaderProps> = ({
   useEffect(() => { document.title = pageTitle + ' · SAMS'; }, [pageTitle]);
 
   return (
-    <header className="sticky top-0 z-[45] flex min-h-16 items-center justify-between gap-2 border-b border-border bg-surface px-3 text-text sm:gap-4 sm:px-6">
+    <header className="sticky top-[var(--safe-top)] z-[45] flex min-h-16 items-center justify-between gap-2 border-b border-border bg-surface px-3 text-text sm:gap-4 sm:px-6">
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         {onToggleMobileMenu && <button type="button" onClick={onToggleMobileMenu}
           className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-text-muted hover:bg-surface-muted lg:hidden"
@@ -68,7 +68,7 @@ export const Header: React.FC<HeaderProps> = ({
           <div className="flex min-w-0 items-center gap-2">
             <span className="hidden shrink-0 text-sm text-text-muted sm:inline">{page?.group}</span>
             <ChevronRight size={14} className="hidden shrink-0 text-text-muted sm:block" aria-hidden="true" />
-            <span className="truncate text-sm font-semibold sm:text-base">{pageTitle}</span>
+            <span className="min-w-0 [overflow-wrap:anywhere] text-sm font-semibold leading-snug sm:text-base">{pageTitle}</span>
           </div>
           <p className="mt-0.5 text-xs text-text-muted lg:hidden">{weekday}, {dateLabel}</p>
         </div>
@@ -83,10 +83,10 @@ export const Header: React.FC<HeaderProps> = ({
           <summary ref={profileTrigger} aria-label={userName ? userName + ', profile menu' : 'Profile menu'} title="Profile menu"
             className="flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center gap-2 rounded-xl border border-border px-1.5 hover:bg-surface-muted sm:px-2 [&::-webkit-details-marker]:hidden">
             <StudentAvatar name={userName || 'Student'} avatarUrl={avatarUrl} />
-            <span className="hidden max-w-32 truncate text-sm font-semibold sm:inline">{userName || 'Profile'}</span>
+            <span title={userName || 'Profile'} className="hidden max-w-32 truncate text-sm font-semibold sm:inline">{userName || 'Profile'}</span>
             <ChevronDown size={14} className="hidden text-text-muted sm:block" aria-hidden="true" />
           </summary>
-          <div className="absolute right-0 top-full mt-2 w-48 rounded-xl border border-border bg-surface p-1.5 shadow-lg">
+          <div className="absolute end-0 top-full mt-2 w-48 rounded-xl border border-border bg-surface p-1.5 shadow-lg">
             <button type="button" className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm hover:bg-surface-muted" onClick={() => {
               if (profileMenu.current) profileMenu.current.open = false;
               profileTrigger.current?.focus();
@@ -100,7 +100,7 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
         </details> : <div className="ml-1 flex items-center gap-2 border-l border-border pl-2">
           <UserRound size={18} className="text-text-muted" aria-hidden="true" />
-          <span className="hidden max-w-32 truncate text-sm font-medium xl:inline">{userName}</span>
+          <span title={userName} className="hidden max-w-32 truncate text-sm font-medium xl:inline">{userName}</span>
         </div>}
       </div>
       <ConfirmDialog isOpen={showSignOut} onClose={() => setShowSignOut(false)} onConfirm={() => {

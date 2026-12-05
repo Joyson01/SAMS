@@ -48,3 +48,27 @@
  .ui-table td { min-width: 0; overflow-wrap: anywhere; }
  .ui-table td::before { flex-shrink: 0; max-width: 48%; }
 }
+
+/* Keep full-bleed chrome behind device insets and interactive content inside them. */
+#root {
+ padding-block-start: var(--safe-top);
+ padding-inline: var(--safe-start) var(--safe-end);
+}
+html { scroll-padding-block: calc(4.5rem + var(--safe-top)) calc(4.5rem + var(--safe-bottom)); }
+.ui-dialog-viewport {
+ padding-block: max(1rem, var(--safe-top)) max(1rem, var(--safe-bottom));
+ padding-inline: max(1rem, var(--safe-start)) max(1rem, var(--safe-end));
+}
+.ui-dialog { max-height: calc(100dvh - max(1rem, var(--safe-top)) - max(1rem, var(--safe-bottom))); }
+.ui-drawer-position {
+ inset-block: var(--safe-top) var(--safe-bottom);
+ inset-inline-end: var(--safe-end);
+ max-width: calc(100vw - var(--safe-start) - var(--safe-end));
+}
+
+@media (max-width: 767px) {
+  #root :where(button, summary) {
+    min-inline-size: var(--control-height);
+    min-block-size: var(--control-height);
+  }
+}

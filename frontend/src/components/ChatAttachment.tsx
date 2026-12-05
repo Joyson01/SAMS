@@ -38,7 +38,7 @@ function FileViewer({ filename, details, onClose, onDownload, onEdit, children }
         <span className="file-viewer-symbol" aria-hidden="true"><FileText size={22} /></span>
         <div className="file-viewer-title">
           <h2 title={filename}>{filename}</h2>
-          <p>{details}</p>
+          <p title={details}>{details}</p>
         </div>
         {onEdit && <button type="button" className="file-viewer-edit" aria-label="Edit a copy" title="Edit a copy" onClick={onEdit}>
           <Pencil size={18} /><span>Edit a copy</span>
@@ -284,12 +284,12 @@ export default function ChatAttachment({ filename, path, details, onDownload, on
         aria-label={`Preview ${filename}`} onClick={open}>
         <span aria-hidden="true" className={`chat-file-icon ${pdf ? 'chat-file-icon-pdf' : ''}`}><FileText size={19} /></span>
         <span className="min-w-0">
-          <span className="block break-words font-medium">{filename}</span>
+          <span title={filename} className="line-clamp-2 [overflow-wrap:anywhere] font-medium">{filename}</span>
           <span className="block text-xs text-text-muted">{officeType || 'PDF'}</span>
         </span>
       </button> : <div className="chat-file-open">
         <span className="chat-file-icon" aria-hidden="true"><FileText size={19} /></span>
-        <span className="min-w-0 break-words font-medium">{filename}</span>
+        <span title={filename} className="min-w-0 line-clamp-2 [overflow-wrap:anywhere] font-medium">{filename}</span>
       </div>}
       <Button variant="ghost" className="!w-11 shrink-0 !px-0" aria-label={`Download ${filename}`} onClick={onDownload}><Download size={18} /></Button>
     </div>

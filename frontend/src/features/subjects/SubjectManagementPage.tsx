@@ -458,7 +458,7 @@ export const SubjectManagementPage: React.FC<SubjectManagementPageProps> = ({ on
 
               <button
                 onClick={loadSubjects}
-                className="p-2 rounded-xl bg-surface-muted hover:bg-surface-muted text-text-muted transition"
+                className="min-h-11 min-w-11 p-2 rounded-xl bg-surface-muted hover:bg-surface-muted text-text-muted transition"
                 title="Refresh Courses"
               >
                 <RefreshCw className="w-3.5 h-3.5" />

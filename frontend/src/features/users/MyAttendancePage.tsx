@@ -272,7 +272,7 @@ export function MyAttendancePage({ profileView = false }: { profileView?: boolea
 
   return <div className="mx-auto max-w-5xl space-y-5">
     <header className="overflow-hidden border-b border-border pb-5 text-text">
-      {!profileView && <p className="text-sm font-medium text-primary">{displayName ? [displayName, data?.profile?.class_name, data?.profile?.section, data?.profile?.status].filter(Boolean).join(' · ') : 'Student portal'}</p>}
+      {!profileView && <p className="text-sm font-medium text-primary [overflow-wrap:anywhere]">{displayName ? [displayName, data?.profile?.class_name, data?.profile?.section, data?.profile?.status].filter(Boolean).join(' · ') : 'Student portal'}</p>}
       <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-3xl">{profileView ? 'My profile' : 'My attendance'}</h1>
       {profileView && data?.profile && <p className="mt-2 text-sm text-text-muted">Sign-in ID · {data.profile.student_id}{data.profile.academic_year_range && ' · Cohort ' + data.profile.academic_year_range}</p>}
       {!profileView && linked && <dl className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">

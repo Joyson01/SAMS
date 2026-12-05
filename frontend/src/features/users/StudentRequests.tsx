@@ -252,7 +252,7 @@ export function FaceRequests({ state, onSaved }: { state: RequestState; onSaved:
             <Suspense fallback={<PageSkeleton label="Loading camera controls" rows={3} />}>
               <WebcamPanel compact captureBusy={busy}
             secondaryAction={photoInput}
-            cameraOptions={<label className="flex items-center gap-2 text-sm">
+            cameraOptions={<label className="flex min-h-11 items-center gap-2 text-sm">
               <input type="checkbox" className="h-5 w-5 accent-primary" checked={automatic}
                 disabled={busy}
                 onChange={event => {

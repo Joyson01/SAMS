@@ -65,7 +65,7 @@ export function Sidebar({ role = '', userName = '', onLogout, activeTab, setActi
       <div className="shrink-0 border-t border-border px-3 py-2">
         <div className="flex items-center justify-center gap-2">
           {!compact && <><Avatar name={userName}/><div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold">{userName}</p>
+            <p title={userName} className="truncate text-sm font-semibold">{userName}</p>
             <p className="text-xs text-text-muted">{role === 'HOD' ? 'Head of department' : role.charAt(0) + role.slice(1).toLowerCase()}</p>
           </div></>}
           <IconButton label="Sign out" onClick={() => { if (mobile) onCloseMobile?.(); setSignOut(true); }}><LogOut size={17}/></IconButton>
@@ -83,7 +83,7 @@ export function Sidebar({ role = '', userName = '', onLogout, activeTab, setActi
     {mobileOpen && <div className="fixed inset-0 z-50 lg:hidden">
       <div className="absolute inset-0 bg-scrim/50" onClick={onCloseMobile}/>
       <div ref={mobileRef} role="dialog" aria-modal="true" aria-label="Navigation" tabIndex={-1}
-        className="shell-drawer relative flex h-full w-[min(310px,90vw)] flex-col bg-surface shadow-xl">{content(false, true)}</div>
+        className="shell-drawer relative mt-[var(--safe-top)] ms-[var(--safe-start)] flex h-[calc(100%-var(--safe-top)-var(--safe-bottom))] w-[min(310px,90vw)] flex-col bg-surface shadow-xl">{content(false, true)}</div>
     </div>}
     <ConfirmDialog isOpen={signOut} onClose={() => setSignOut(false)} onConfirm={() => { setSignOut(false); onLogout?.(); }} title="Sign out?" description="You can sign back in to continue managing attendance." confirmLabel="Sign out"/>
   </>;
