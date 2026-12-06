@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.api.v1.student_portal import linked_student
 from backend.app.core.security import require_roles
 from backend.app.database.session import get_db
-from backend.app.models.entities import Student, StudentPortalDetails, User
+from backend.app.models.entities import Batch, Student, StudentPortalDetails, User
 from backend.app.models.student_profile import StudentProfileExtension
 from backend.app.services.audit_service import record_activity
 from backend.app.services.enrollment_service import remove_face_data
@@ -40,6 +40,7 @@ class AdministrativeChanges(PersonalChanges):
     birth_date: date | None = None
     joined_on: date | None = None
     admission_number: str | None = Field(None, max_length=64)
+    prn: str | None = Field(None, max_length=64)
     admission_academic_year: int | None = Field(None, ge=1900, le=2200)
 
     @field_validator("birth_date", "joined_on")
@@ -64,14 +65,17 @@ async def records(db, sid, *, lock=False):
     return student, ext, details
 
 
-def view(student, ext, details):
-    return dict(full_name=f"{student.first_name} {student.last_name}".strip(), avatar_url=student.avatar_url,
+async def view(db, student, ext, details):
+    batch = await db.get(Batch, student.batch_id) if student.batch_id else None
+    display_name = " ".join(f"{student.first_name} {student.last_name}".split())
+    full_name = " ".join((details.roster_name or "").split()) or display_name
+    return dict(display_name=display_name, full_name=full_name, avatar_url=student.avatar_url,
                 has_picture=bool(ext.profile_picture), student_id=student.student_code, primary_email=details.college_email or student.email,
                 alternate_email=ext.alternate_email, gender=ext.gender, birth_date=ext.birth_date,
                 mobile_number=details.mobile_number, residence_address=ext.residence_address,
-                class_name=student.class_name, division=student.section, roll_number=student.roll_number,
+                class_name=student.class_name, division=student.section, batch=batch.name if batch else None, roll_number=student.roll_number,
                 department=student.department, branch=details.branch, semester=details.current_semester, discipline=details.discipline,
-                admission_number=ext.admission_number, admission_academic_year=details.admission_academic_year,
+                admission_number=ext.admission_number, prn=ext.prn, admission_academic_year=details.admission_academic_year,
                 joined_on=ext.joined_on, status=student.status, biometric_consent_at=ext.biometric_consent_at)
 
 
@@ -91,12 +95,12 @@ async def change(db, sid, actor, payload, picture_data=None):
     db.add_all([ext, details])
     record_activity(db, actor, "EDIT_STUDENT_PROFILE", "Student", sid, metadata={"fields": ",".join(sorted(changes))})
     await db.commit()
-    return view(student, ext, details)
+    return await view(db, student, ext, details)
 
 
 @router.get("/me")
 async def own(db: AsyncSession = Depends(get_db), actor: User = Depends(student_only)):
-    return view(*await records(db, await linked_student(db, actor)))
+    return await view(db, *await records(db, await linked_student(db, actor)))
 
 
 @router.patch("/me")
@@ -111,7 +115,7 @@ async def withdraw(db: AsyncSession = Depends(get_db), actor: User = Depends(stu
 
 @router.get("/{sid}")
 async def administrative(sid: str, db: AsyncSession = Depends(get_db), actor: User = Depends(admin_only)):
-    return view(*await records(db, sid))
+    return await view(db, *await records(db, sid))
 
 
 @router.patch("/{sid}")
@@ -134,7 +138,7 @@ async def consent(sid: str, payload: Consent, db: AsyncSession = Depends(get_db)
         db.add(ext)
         record_activity(db, actor, "VERIFY_BIOMETRIC_AUTHORIZATION" if actor.role == "ADMIN" else "CONSENT_TO_BIOMETRICS", "Student", sid)
         await db.commit()
-    return view(student, ext, details)
+    return await view(db, student, ext, details)
 
 
 @router.get("/{sid}/picture")

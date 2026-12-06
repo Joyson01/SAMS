@@ -16,6 +16,7 @@ class StudentProfileExtension(Base):
     birth_date: Mapped[date | None] = mapped_column(Date)
     residence_address: Mapped[str | None] = mapped_column(String(500))
     admission_number: Mapped[str | None] = mapped_column(String(64))
+    prn: Mapped[str | None] = mapped_column(String(64))
     joined_on: Mapped[date | None] = mapped_column(Date)
     biometric_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     biometric_consent_by: Mapped[str | None] = mapped_column(GUID, ForeignKey("users.id", ondelete="SET NULL"))

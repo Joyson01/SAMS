@@ -5,7 +5,7 @@ import pytest
 from PIL import Image
 from sqlalchemy import JSON, select, text, type_coerce
 
-from backend.app.models.entities import AuditLog, FaceProfile, Student, UserStudentLink
+from backend.app.models.entities import AuditLog, FaceProfile, Student, StudentPortalDetails, UserStudentLink
 from scripts.encrypt_biometric_templates import archive_cache, encrypt_rows
 
 
@@ -24,7 +24,14 @@ async def test_profile_permissions_consent_and_private_picture(staff_client, tes
     await test_db_session.commit()
     base = "/api/v1/student-profiles/"
     me = base+"me"
+    assert (await c.get(me, headers=headers)).json()["full_name"] == "Profile Owner"
+    test_db_session.add(StudentPortalDetails(student_id=student.id, roster_name="Owner  Profile Sample Example"))
+    await test_db_session.commit()
+    profile = (await c.get(me, headers=headers)).json()
+    assert profile["display_name"] == "Profile Owner"
+    assert profile["full_name"] == "Owner Profile Sample Example"
     assert (await c.patch(me, headers=headers, json={"birth_date":"2000-01-20"})).status_code == 422
+    assert (await c.patch(me, headers=headers, json={"prn":"001234567"})).status_code == 422
     assert (await c.patch(me, headers=headers, json={"alternate_email":"invalid"})).status_code == 422
     assert (await c.patch(me, headers=headers, json={"mobile_number":"invalid"})).status_code == 422
     assert (await c.get(base+student.id, headers=headers)).status_code == 403
@@ -37,8 +44,10 @@ async def test_profile_permissions_consent_and_private_picture(staff_client, tes
     recorded_at = consent.json()["biometric_consent_at"]
     assert recorded_at
     assert consent.json()["birth_date"] is None
-    updated = await c.patch(base + student.id, json={"birth_date": "2001-01-20", "joined_on": "2023-09-01"})
+    updated = await c.patch(base + student.id, json={"birth_date": "2001-01-20", "joined_on": "2023-09-01", "prn": "001234567"})
     assert updated.status_code == 200
+    assert updated.json()["prn"] == "001234567"
+    assert (await c.get(me, headers=headers)).json()["prn"] == "001234567"
     stored_at = datetime.fromisoformat(updated.json()["biometric_consent_at"]).replace(tzinfo=timezone.utc)
     assert stored_at == datetime.fromisoformat(recorded_at)
     data=BytesIO()
