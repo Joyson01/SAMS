@@ -79,24 +79,25 @@ export default function StudentTimetable() {
   const periods = boundaries.slice(0, -1).map((start, index) => ({ start, end: boundaries[index + 1] }))
     .filter(({ start, end }) => weekEntries.some(entry => entry.start_time <= start && entry.end_time >= end));
 
-  function weeklyCells(name: string) {
+  const weeklyColumns = view === 'week' ? days.map(name => {
     const dayEntries = weekEntries.filter(entry => entry.day_of_week === name);
-    const groups: { key: string; entries: typeof dayEntries; span: number }[] = [];
+    const cells: ({ entries: Entry[]; span: number } | null)[] = [];
+    let previous: { entries: Entry[]; span: number } | undefined;
+    let previousKey = '';
     for (const { start, end } of periods) {
       const matches = dayEntries.filter(entry => entry.start_time <= start && entry.end_time >= end);
       const key = matches.map(entry => entry.id).join(',');
-      const previous = groups[groups.length - 1];
-      if (key && previous?.key === key) previous.span++;
-      else groups.push({ key, entries: matches, span: 1 });
+      if (previous && key && previousKey === key) {
+        previous.span++;
+        cells.push(null);
+      } else {
+        previous = { entries: matches, span: 1 };
+        previousKey = key;
+        cells.push(previous);
+      }
     }
-    return groups.map(({ entries: matches, span }, index) =>
-      <td key={index} colSpan={span} data-break={matches[0]?.entry_type === 'BREAK' || undefined} className="border-s border-border p-2 align-top">
-        {matches.map(entry => <div key={entry.id} className={`rounded-md px-2 py-1.5 ${entry.batch ? 'bg-primary/10' : ''}`}>
-          <PeriodDetails label={entry.label} isTeB={schedule?.class_name === 'TE-B'} />
-          {(entry.room || entry.batch) && <div className="text-xs text-text-muted">{[entry.batch, entry.room].filter(Boolean).join(' · ')}</div>}
-        </div>)}
-      </td>);
-  }
+    return { name, cells };
+  }) : [];
 
   return <section className="mx-auto max-w-6xl min-w-0 space-y-5">
     <header className="border-b border-border pb-4 text-text">
@@ -114,16 +115,37 @@ export default function StudentTimetable() {
             {mode === 'day' ? 'Day view' : 'Full week'}
           </button>)}
         </div>
-        {view === 'week' && periods.length > 0 ? <div tabIndex={0} role="region" aria-label="Weekly timetable, scroll horizontally to see more periods" className="max-w-full overflow-x-auto rounded-lg border border-border">
+        {view === 'week' && periods.length > 0 ? <div tabIndex={0} role="region" aria-label="Weekly timetable, scroll horizontally to see more days" className="max-w-full overflow-x-auto rounded-lg border border-border">
           <table className="agenda-week w-full table-fixed border-collapse text-start text-sm"
-            style={{ minWidth: `${3.5 + periods.length * 8.25}rem` }}>
+            style={{ minWidth: `${5 + days.length * 9.25}rem` }}>
             <caption className="sr-only">Weekly class periods</caption>
-            <thead><tr className="bg-surface-muted"><th scope="col" className="sticky start-0 z-10 w-14 bg-surface-muted p-2">Day</th>
-              {periods.map(({ start, end }) => <th key={start} scope="col" className="border-s border-border p-2 text-xs tabular-nums"><span className="block">{start}</span><span className="font-normal text-text-muted">{end}</span></th>)}</tr></thead>
-            <tbody>{days.map(name => <tr key={name} className="border-t border-border">
-              <th scope="row" aria-label={name} aria-current={name === today ? 'date' : undefined} className="sticky start-0 z-10 bg-surface p-2">{name.slice(0, 3)}</th>
-              {weeklyCells(name)}
-            </tr>)}</tbody>
+            <thead>
+              <tr className="bg-surface-muted">
+                <th scope="col" className="sticky start-0 z-10 w-20 bg-surface-muted p-2 text-center">Time</th>
+                {days.map(name => <th key={name} scope="col" aria-label={name}
+                  aria-current={name === today ? 'date' : undefined}
+                  className="border-s border-border p-2 text-center">{name.slice(0, 3)}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {periods.map(({ start, end }, index) => <tr key={start} className="border-t border-border">
+                <th scope="row" className="sticky start-0 z-10 bg-surface p-2 text-center text-xs tabular-nums">
+                  <time className="block" dateTime={start}>{start}</time>
+                  <time className="font-normal text-text-muted" dateTime={end}>{end}</time>
+                </th>
+                {weeklyColumns.map(({ name, cells }) => {
+                  const cell = cells[index];
+                  if (!cell) return null;
+                  return <td key={name} rowSpan={cell.span} data-break={cell.entries[0]?.entry_type === 'BREAK' || undefined}
+                    className="border-s border-border p-2 align-top">
+                    {cell.entries.map(entry => <div key={entry.id} className={`rounded-md px-2 py-1.5 ${entry.batch ? 'bg-primary/10' : ''}`}>
+                      <PeriodDetails label={entry.label} isTeB={schedule.class_name === 'TE-B'} />
+                      {(entry.room || entry.batch) && <div className="text-xs text-text-muted">{[entry.batch, entry.room].filter(Boolean).join(' · ')}</div>}
+                    </div>)}
+                  </td>;
+                })}
+              </tr>)}
+            </tbody>
           </table>
         </div> : <>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Choose a day">

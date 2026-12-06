@@ -1,3 +1,4 @@
+import { attendanceKindLabel, type AttendanceKind } from '../../utils/attendanceKind';
 import { PeriodDetails } from '../timetable/StudentTimetable';
 import { formatCalendarDate } from '../../utils/formatDate';
 import { StudentAvatar } from '../../components/ui/StudentAvatar';
@@ -55,7 +56,7 @@ type Summary = {
     entry_type?: string;
     batch?: string | null;
   }[];
-  subjects: { name: string; attended: number; recorded: number }[];
+  subjects: { name: string; session_type?: AttendanceKind; attended: number; recorded: number }[];
   announcements: { id: string; title: string }[];
 };
 
@@ -216,8 +217,11 @@ function StudentSummary({ data, onNavigate }: { data: Summary; onNavigate: Navig
             </thead>
             <tbody className="divide-y divide-border">
               {data.subjects.map(row => (
-                <tr key={row.name}>
-                  <th scope="row" className="py-2.5 pe-3 text-start font-medium [overflow-wrap:anywhere]">{row.name}</th>
+                <tr key={JSON.stringify([row.name, row.session_type])}>
+                  <th scope="row" className="py-2.5 pe-3 text-start font-medium [overflow-wrap:anywhere]">
+                    {row.name}
+                    {row.session_type && row.session_type !== 'activity' && <span className="block text-xs font-normal text-text-muted">{attendanceKindLabel[row.session_type]}</span>}
+                  </th>
                   <td className="whitespace-nowrap py-2.5 text-right tabular-nums">
                     <strong>{row.recorded ? `${((100 * row.attended) / row.recorded).toFixed(1)}%` : '—'}</strong>
                     <span className="block text-xs text-text-muted">{row.attended} / {row.recorded}</span>

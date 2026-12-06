@@ -1,11 +1,11 @@
 import { PageSkeleton } from '../../components/ui/Skeleton';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useVirtualizer } from '@tanstack/react-virtual';
-import { ClipboardList, ScanFace } from 'lucide-react';
+import { ChevronDown, Download, ScanFace, SlidersHorizontal } from 'lucide-react';
 import { Button, EmptyState, Modal, Skeleton, StatusBadge } from '../../components/ui';
 import { apiClient } from '../../services/api';
 import { formatApiErrorMessage } from '../../utils/apiError';
 import { formatCalendarDate } from '../../utils/formatDate';
+import { attendanceKindLabel, type AttendanceKind } from '../../utils/attendanceKind';
 import { AttendanceDateInput } from './AttendanceDateInput';
 import { PeriodCalendar, type PeriodRecord } from './PeriodCalendar';
 import { CorrectionForm, FaceMatchPanel, FaceRequests, FaceUpdateForm, fieldClass, type RequestState } from './StudentRequests';
@@ -41,14 +41,26 @@ function attendanceSubject(label: string): string {
   return name.replace(/(?:\s*\(SL\)|\s+SL)$/i, '').trimEnd() || name;
 }
 
+function attendanceCourse(row: AttendanceItem) {
+  const name = attendanceSubject(row.subject_name || row.subject);
+  const kind = row.session_type ?? 'theory';
+  return { name, kind, key: JSON.stringify([name, kind]) };
+}
+
+const subjectGroups: { kind: AttendanceKind; heading: string; totalLabel: string }[] = [
+  { kind: 'theory', heading: 'Theory', totalLabel: 'Total lectures' },
+  { kind: 'practical', heading: 'Practical / Tutorial', totalLabel: 'Total practicals' },
+  { kind: 'activity', heading: 'Other activities', totalLabel: 'Total sessions' },
+];
+
 function downloadAttendance(items: AttendanceItem[]) {
   const escapeCell = (value: string) => {
     const safe = /^[\s]*[=+@-]|^[\t\r\n]/.test(value) ? "'" + value : value;
     return '"' + safe.replace(/"/g, '""') + '"';
   };
   const rows = [
-    ['Date', 'Start', 'End', 'Subject', 'Status'],
-    ...items.map(row => [formatCalendarDate(row.date), row.start_time || '', row.end_time || '', row.subject, row.status]),
+    ['Date', 'Start', 'End', 'Subject', 'Status', 'Session type'],
+    ...items.map(row => [formatCalendarDate(row.date), row.start_time || '', row.end_time || '', row.subject, row.status, attendanceKindLabel[attendanceCourse(row).kind]]),
   ];
   const csv = rows.map(row => row.map(escapeCell).join(',')).join('\r\n');
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
@@ -64,11 +76,16 @@ const AttendanceDashboard = memo(function AttendanceDashboard({ items, requests,
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [target, setTarget] = useState('75');
-  const subjects = useMemo(() =>
-    [...new Set(items.map(row => attendanceSubject(row.subject_name || row.subject)))].sort(), [items]);
+  const subjects = useMemo(() => {
+    const courses = new Map(items.map(row => {
+      const course = attendanceCourse(row);
+      return [course.key, course] as const;
+    }));
+    return [...courses.values()].sort((a, b) => a.name.localeCompare(b.name) || a.kind.localeCompare(b.kind));
+  }, [items]);
   const datesValid = !from || !to || from <= to;
   const filtered = useMemo(() => datesValid ? items.filter(row =>
-    (!subject || attendanceSubject(row.subject_name || row.subject) === subject) && (!from || row.date >= from) && (!to || row.date <= to)
+    (!subject || attendanceCourse(row).key === subject) && (!from || row.date >= from) && (!to || row.date <= to)
   ) : noAttendance, [datesValid, from, items, subject, to]);
   const attended = filtered.filter(row => presenceStatuses.has(row.status)).length;
   const total = filtered.length;
@@ -79,140 +96,185 @@ const AttendanceDashboard = memo(function AttendanceDashboard({ items, requests,
     ? Math.max(0, Math.ceil((targetPercent * total - 100 * attended) / (100 - targetPercent)))
     : null;
 
-  if (!items.length) {
-    return <EmptyState title="No attendance recorded yet" description="Your attendance history will appear after your first recorded session." />;
+  const missing = filtered.filter(row => row.status === 'ABSENT' || row.status === 'MANUAL_ABSENT').length;
+  const activeFilters = [subject, from, to].filter(Boolean).length;
+  const bySubject = new Map<string, { attended: number; total: number }>();
+  for (const row of filtered) {
+    const { key } = attendanceCourse(row);
+    const summary = bySubject.get(key) ?? { attended: 0, total: 0 };
+    summary.total++;
+    if (presenceStatuses.has(row.status)) summary.attended++;
+    bySubject.set(key, summary);
   }
 
   return <>
-    <section className="space-y-5 rounded-xl border border-border bg-surface p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-semibold">Attendance overview</h2>
-        <Button variant="secondary" disabled={!total} onClick={() => downloadAttendance(filtered)}>Download CSV</Button>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-3">
-        <label className="block text-sm font-medium">Subject
-          <select className={fieldClass} value={subject} onChange={event => setSubject(event.target.value)}>
-            <option value="">All subjects</option>
-            {subjects.map(name => <option key={name}>{name}</option>)}
-          </select>
-        </label>
-        <AttendanceDateInput label="From" value={from} onChange={setFrom} optional />
-        <AttendanceDateInput label="To" value={to} onChange={setTo} optional />
-      </div>
-      {!datesValid && <p role="alert" className="text-sm text-danger">Choose an end date on or after the start date.</p>}
-      {datesValid && total === 0 && <p className="text-sm text-text-muted">No sessions match these filters.</p>}
-      {total > 0 && <>
-        <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
-          <div className="flex items-baseline justify-between gap-3">
-            <p className="text-sm font-medium">Attendance rate</p>
-            <p className="text-2xl font-semibold tabular-nums">{percentage}%</p>
+    <section aria-labelledby="subject-attendance-heading" className="space-y-3 rounded-xl border border-border bg-surface p-4 sm:p-5">
+      <h2 id="subject-attendance-heading" className="font-semibold">Subject-wise attendance</h2>
+      {items.length > 0 && (
+        <details className="group">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-medium [&::-webkit-details-marker]:hidden">
+            <SlidersHorizontal size={16} aria-hidden="true" /> Filters
+            {activeFilters > 0 && <span className="text-primary">{activeFilters} active</span>}
+            <ChevronDown size={16} className="ms-auto shrink-0 group-open:rotate-180" aria-hidden="true" />
+          </summary>
+          <div className="grid gap-3 pb-3 sm:grid-cols-3">
+            <label className="block min-w-0 text-sm font-medium">Subject
+              <select className={fieldClass} value={subject} onChange={event => setSubject(event.target.value)}>
+                <option value="">All subjects</option>
+                {subjects.map(course => <option key={course.key} value={course.key}>{course.name} · {attendanceKindLabel[course.kind]}</option>)}
+              </select>
+            </label>
+            <AttendanceDateInput label="From" value={from} onChange={setFrom} optional />
+            <AttendanceDateInput label="To" value={to} onChange={setTo} optional />
+            {activeFilters > 0 && <Button variant="ghost" className="justify-self-start" onClick={() => {
+              setSubject(''); setFrom(''); setTo('');
+            }}>Clear filters</Button>}
           </div>
-          <div role="meter" aria-label="Attendance rate" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Number(percentage)}
-            className="mt-3 h-2 overflow-hidden rounded-full bg-surface-muted">
-            <div className="h-full rounded-full bg-primary" style={{ width: percentage + '%' }} />
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {[
-            { label: 'Sessions attended', value: attended },
-            { label: 'Absences', value: filtered.filter(row => row.status === 'ABSENT' || row.status === 'MANUAL_ABSENT').length },
-            { label: 'Recorded sessions', value: total },
-          ].map(metric => <div key={metric.label} className="rounded-xl bg-surface-muted p-3">
-            <p className="text-xs font-medium text-text-muted">{metric.label}</p>
-            <p className="mt-1 text-xl font-semibold">{metric.value}</p>
-          </div>)}
-        </div>
-        {attended * 100 < 75 * total && (
-          <p className="rounded-lg border border-warning-border bg-warning-soft p-3 text-sm font-medium text-warning">
-            Attendance in this view is below 75%. Review the sessions below and request a correction if a mark is incorrect.
-          </p>
-        )}
-        <div className="space-y-2">
-          <h3 className="font-semibold">Subject-wise attendance</h3>
-          {subjects.map(name => {
-            const records = filtered.filter(row => attendanceSubject(row.subject_name || row.subject) === name);
-            if (!records.length) return null;
-            const count = records.filter(row => presenceStatuses.has(row.status)).length;
-            const rate = (count * 100 / records.length).toFixed(1);
-            return <div key={name} className="space-y-2 rounded-xl border border-border p-3">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="break-words text-sm font-medium">{name}</p>
-                  <p className="mt-1 text-xs text-text-muted">{count} of {records.length} sessions attended</p>
-                </div>
-                <p className="shrink-0 text-base font-semibold tabular-nums">{rate}%</p>
-              </div>
-              <div role="meter" aria-label={name + ' attendance'} aria-valuemin={0} aria-valuemax={100}
-                aria-valuenow={Number(rate)} className="h-2 overflow-hidden rounded-full bg-surface-muted">
-                <div className="h-full rounded-full bg-primary" style={{ width: rate + '%' }} />
-              </div>
-            </div>;
-          })}
-        </div>
-        <p className="text-xs text-text-muted">Present, late, and manual-present marks count as attendance.</p>
-        <div className="space-y-2 border-t border-border pt-4">
-          <label className="block max-w-40 text-sm font-medium">Attendance target (%)
-            <input className={fieldClass} type="number" min="1" max="100" step="1" value={target}
-              onChange={event => setTarget(event.target.value)} />
-          </label>
-          <p className="text-sm" aria-live="polite">
-            {!targetValid ? 'Enter a whole percentage from 1 to 100.'
-              : 100 * attended >= targetPercent * total ? 'You’ve reached this target.'
-              : needed === null ? 'A 100% target is out of reach with the current records.'
-              : `Attend the next ${needed} consecutive ${needed === 1 ? 'session' : 'sessions'} to reach this target.`}
-          </p>
-          <p className="text-xs text-text-muted">The estimate uses the filtered records.</p>
-        </div>
-      </>}
+        </details>
+      )}
+      {!datesValid ? <p role="alert" className="text-sm text-danger">Choose an end date on or after the start date.</p>
+        : !total && <p className="text-sm text-text-muted">{items.length ? 'No sessions match these filters.' : 'No attendance recorded yet.'}</p>}
+      {subjectGroups.map(({ kind, heading, totalLabel }) => {
+        const courses = subjects.filter(course => course.kind === kind && bySubject.has(course.key));
+        if (!courses.length) return null;
+        return <div key={kind}>
+          <h3 className="mb-2 text-sm font-semibold text-text-muted">{heading}</h3>
+          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {courses.map(course => {
+              const summary = bySubject.get(course.key)!;
+              const rate = (summary.attended * 100 / summary.total).toFixed(1);
+              return <li key={course.key} className="flex min-w-0 flex-col justify-between gap-3 rounded-xl border border-border bg-surface-muted/30 p-3">
+                <p className="text-sm font-semibold [overflow-wrap:anywhere]">{course.name}</p>
+                <dl className="grid grid-cols-3 gap-2 border-t border-border pt-2">
+                  <div className="min-w-0"><dt className="text-xs text-text-muted">{totalLabel}</dt><dd className="font-semibold tabular-nums">{summary.total}</dd></div>
+                  <div className="min-w-0"><dt className="text-xs text-text-muted">Attended</dt><dd className="font-semibold tabular-nums">{summary.attended}</dd></div>
+                  <div className="min-w-0 text-end"><dt className="text-xs text-text-muted">Attendance %</dt><dd className="font-semibold tabular-nums">{rate}%</dd></div>
+                </dl>
+              </li>;
+            })}
+          </ul>
+        </div>;
+      })}
     </section>
-    {total > 0 && <AttendanceHistory rows={filtered} requests={requests} onSaved={onSaved} />}
+
+    <section aria-labelledby="attendance-overview-heading" className="rounded-xl border border-border bg-surface p-4 sm:p-5">
+      <h2 id="attendance-overview-heading" className="font-semibold">Attendance overview</h2>
+      {total > 0 ? <div className="mt-3 rounded-lg bg-surface-muted p-3 sm:p-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <p className="text-3xl font-semibold tabular-nums">{percentage}%</p>
+          <p className="text-sm text-text-muted">{attended} of {total} sessions attended</p>
+        </div>
+        <progress aria-label="Attendance rate" value={Number(percentage)} max={100}
+          className="mt-2 block h-1.5 w-full accent-primary" />
+        <div className="mt-2 flex flex-wrap justify-between gap-x-3 text-sm text-text-muted">
+          <span>{missing} {missing === 1 ? 'absence' : 'absences'}</span>
+          {attended * 100 < 75 * total && <span className="font-medium text-warning">Below 75%</span>}
+        </div>
+      </div> : <p className="mt-3 text-sm text-text-muted">{items.length ? 'No sessions match these filters.' : 'No attendance recorded yet.'}</p>}
+
+      {items.length > 0 && <div className="mt-3 border-t border-border">
+        {total > 0 && <details className="group">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-medium [&::-webkit-details-marker]:hidden">
+            Attendance target
+            <ChevronDown size={16} className="ms-auto shrink-0 group-open:rotate-180" aria-hidden="true" />
+          </summary>
+          <div className="space-y-2 pb-2">
+            <label className="block max-w-40 text-sm font-medium">Target percentage
+              <input className={fieldClass} type="number" min="1" max="100" step="1" value={target}
+                onChange={event => setTarget(event.target.value)} />
+            </label>
+            <p className="text-sm" aria-live="polite">
+              {!targetValid ? 'Enter a whole percentage from 1 to 100.'
+                : 100 * attended >= targetPercent * total ? 'You’ve reached this target.'
+                : needed === null ? 'A 100% target is out of reach with the current records.'
+                : `Attend the next ${needed} consecutive ${needed === 1 ? 'session' : 'sessions'} to reach this target.`}
+            </p>
+            <p className="text-xs text-text-muted">Based on the records in this view.</p>
+          </div>
+        </details>}
+      </div>}
+    </section>
+
+    <PeriodCalendar records={items} />
+
+    {total > 0 && <AttendanceHistory key={JSON.stringify([subject, from, to])} rows={filtered} requests={requests} onSaved={onSaved} />}
   </>;
 });
+
+const historyPageSize = 12;
 
 const AttendanceHistory = memo(function AttendanceHistory({ rows, requests, onSaved }: {
   rows: AttendanceItem[];
   requests: RequestState | null;
   onSaved: () => void;
 }) {
-  const scroller = useRef<HTMLDivElement>(null);
-  const windowed = rows.length > 24;
-  const virtual = useVirtualizer({
-    count: rows.length,
-    getScrollElement: () => scroller.current,
-    getItemKey: index => rows[index].id,
-    estimateSize: () => 100,
-    overscan: 6,
-    enabled: windowed,
-  });
-  const visible = virtual.getVirtualItems();
+  const [page, setPage] = useState(0);
+  const historyHeading = useRef<HTMLHeadingElement>(null);
+  const sorted = useMemo(() => [...rows].sort((a, b) =>
+    b.date.localeCompare(a.date) || (b.start_time || '').localeCompare(a.start_time || '')), [rows]);
+  const lastPage = Math.ceil(sorted.length / historyPageSize) - 1;
+  const currentPage = Math.min(page, lastPage);
+  const start = currentPage * historyPageSize;
+  const visible = sorted.slice(start, start + historyPageSize);
   const corrections = useMemo(() => {
-    const byRecord = new Map<string, NonNullable<RequestState['items'][number]>>();
+    const byRecord = new Map<string, RequestState['items'][number]>();
     for (const request of requests?.items ?? []) {
       if (request.record_id && !byRecord.has(request.record_id)) byRecord.set(request.record_id, request);
     }
     return byRecord;
   }, [requests]);
-  useEffect(() => { scroller.current?.scrollTo({ top: 0 }); }, [rows]);
 
-  return <section className="rounded-xl border border-border bg-surface">
-    <h2 className="border-b border-border p-5 font-semibold">Session history</h2>
-    <div ref={scroller} tabIndex={windowed ? 0 : undefined} aria-label="Session history records"
-      className={windowed ? 'max-h-[34rem] overflow-y-auto [overflow-anchor:none]' : undefined}>
-      {windowed && <div aria-hidden="true" style={{ height: visible[0]?.start ?? 0 }} />}
-      {(windowed ? visible.map(item => item.index) : rows.map((_, index) => index)).map(index => {
-        const row = rows[index];
-        return <article key={row.id} data-index={index} ref={windowed ? virtual.measureElement : undefined}
-          className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-5 last:border-b-0">
-          <div>
-            <h3 className="text-sm font-medium">{row.subject}</h3>
-            <p className="text-xs text-text-muted"><time dateTime={row.date}>{formatCalendarDate(row.date)}</time>{row.start_time && row.end_time ? ' · ' + row.start_time.slice(0, 5) + '–' + row.end_time.slice(0, 5) : ''}{row.remarks ? ` · ${row.remarks}` : ''}</p>
-          </div>
-          <StatusBadge status={row.status} category="attendance" />
-          {requests && <CorrectionForm record={row} request={corrections.get(row.id)} onSaved={onSaved} />}
-        </article>;
+  function goToPage(next: number) {
+    setPage(next);
+    historyHeading.current?.focus({ preventScroll: true });
+    historyHeading.current?.scrollIntoView({ block: 'start' });
+  }
+
+  return <section aria-labelledby="attendance-history-heading" className="rounded-xl border border-border bg-surface">
+    <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3 sm:px-5">
+      <h2 ref={historyHeading} tabIndex={-1} id="attendance-history-heading" className="font-semibold">Session history</h2>
+      <Button variant="secondary" size="sm" icon={<Download size={15} aria-hidden="true" />} onClick={() => downloadAttendance(rows)}>Download CSV</Button>
+    </header>
+    <div aria-label="Session history records" className="divide-y divide-border">
+      {visible.map((row, index) => {
+        const newDay = index === 0 || visible[index - 1].date !== row.date;
+        const course = row.subject_name || row.subject;
+        const selfLearning = attendanceSubject(row.subject) !== row.subject.trim()
+          && attendanceSubject(course) === course.trim();
+        return <div key={row.id}>
+          {newDay && <h3 className="bg-surface-muted px-4 py-2 text-sm font-semibold text-text-muted sm:px-5">
+            <time dateTime={row.date}>{formatCalendarDate(row.date)}</time>
+          </h3>}
+          <details className="group">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-3 sm:px-5 [&::-webkit-details-marker]:hidden">
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium [overflow-wrap:anywhere]">{course}{selfLearning ? ' (SL)' : ''}</span>
+                <span className="block text-xs tabular-nums text-text-muted">
+                  {row.session_type && attendanceKindLabel[row.session_type]}
+                  {row.start_time && row.end_time && `${row.session_type ? ' · ' : ''}${row.start_time.slice(0, 5)}–${row.end_time.slice(0, 5)}`}
+                  {row.session_type === 'practical' && row.room && ` · ${row.room}`}
+                </span>
+              </span>
+              <StatusBadge status={row.status} category="attendance" className="shrink-0" />
+              <ChevronDown size={15} className="shrink-0 text-text-muted group-open:rotate-180" aria-hidden="true" />
+            </summary>
+            <div className="space-y-2 px-4 pb-3 sm:px-5">
+              {course !== row.subject && <p className="text-xs text-text-muted">{row.subject}</p>}
+              {row.remarks && <p className="text-sm text-text-muted [overflow-wrap:anywhere]">{row.remarks}</p>}
+              {requests ? <CorrectionForm record={row} request={corrections.get(row.id)} onSaved={onSaved} />
+                : !row.remarks && <p className="text-sm text-text-muted">No additional details.</p>}
+            </div>
+          </details>
+        </div>;
       })}
-      {windowed && <div aria-hidden="true" style={{ height: virtual.getTotalSize() - (visible.at(-1)?.end ?? 0) }} />}
     </div>
+    {lastPage > 0 && <nav aria-label="Session history pages" className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3 sm:px-5">
+      <span className="text-xs tabular-nums text-text-muted" aria-live="polite">{start + 1}–{start + visible.length} of {sorted.length}</span>
+      <div className="flex gap-2">
+        <Button size="sm" variant="secondary" disabled={currentPage === 0} onClick={() => goToPage(currentPage - 1)}>Previous</Button>
+        <Button size="sm" variant="secondary" disabled={currentPage === lastPage} onClick={() => goToPage(currentPage + 1)}>Next</Button>
+      </div>
+    </nav>}
   </section>;
 });
 
@@ -248,9 +310,6 @@ export function MyAttendancePage({ profileView = false }: { profileView?: boolea
   useEffect(() => { if (linked) void loadRequests(); }, [linked, loadRequests]);
 
   const items = data?.items ?? noAttendance;
-  const attended = items.filter(item => presenceStatuses.has(item.status)).length;
-  const absent = items.filter(item => ['ABSENT', 'MANUAL_ABSENT'].includes(item.status)).length;
-  const rate = items.length ? Math.round(attended / items.length * 100) : null;
   const displayName = data?.profile?.display_name || data?.profile?.name;
   const hasFaceSamples = Boolean(requests?.existing_poses.length);
   const faceActions: { id: FacePanel; title: string }[] = [];
@@ -275,16 +334,6 @@ export function MyAttendancePage({ profileView = false }: { profileView?: boolea
       {!profileView && <p className="text-sm font-medium text-primary [overflow-wrap:anywhere]">{displayName ? [displayName, data?.profile?.class_name, data?.profile?.section, data?.profile?.status].filter(Boolean).join(' · ') : 'Student portal'}</p>}
       <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-3xl">{profileView ? 'My profile' : 'My attendance'}</h1>
       {profileView && data?.profile && <p className="mt-2 text-sm text-text-muted">Sign-in ID · {data.profile.student_id}{data.profile.academic_year_range && ' · Cohort ' + data.profile.academic_year_range}</p>}
-      {!profileView && linked && <dl className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
-        {[
-          { label: 'Attendance', value: rate === null ? '—' : rate + '%' },
-          { label: 'Attended', value: attended },
-          { label: 'Absent', value: absent },
-        ].map(metric => <div key={metric.label} className="min-w-0 rounded-xl border border-border bg-surface px-2 py-3 sm:p-4">
-          <dt className="text-xs font-medium text-text-muted sm:text-sm">{metric.label}</dt>
-          <dd className="mt-1 text-2xl font-semibold tabular-nums sm:text-3xl">{metric.value}</dd>
-        </div>)}
-      </dl>}
     </header>
     {error ? <EmptyState title="Student record unavailable" description={error} actionLabel="Retry" onAction={() => void load()} />
       : !data ? <div role="status"><span className="sr-only">Loading student record…</span><Skeleton className="h-48" /></div>
@@ -309,7 +358,7 @@ export function MyAttendancePage({ profileView = false }: { profileView?: boolea
                 onClick={() => setFacePanel(current => current === id ? null : id)}>{title}</Button>
             ))}
           </div>
-          <Modal isOpen={!!facePanel} onClose={()=>{if(!removing)setFacePanel(null);}} title={facePanel==='remove'?'Remove your face data?':facePanel==='setup'?'Guided face registration':facePanel==='check'?'Test recognition':'Request face update'} maxWidth="2xl">
+          <Modal isOpen={!!facePanel} onClose={()=>{if(!removing)setFacePanel(null);}} title={facePanel==='remove'?'Remove your face data?':facePanel==='setup'?'Register your face':facePanel==='check'?'Test recognition':'Request face update'} maxWidth={facePanel === 'check' ? '4xl' : '2xl'} align={facePanel === 'check' ? 'top' : 'center'}>
             {facePanel==='remove' && <div className="space-y-3"><p>Your saved templates will be deleted and consent withdrawn. Your teacher can continue marking attendance manually.</p>{removalError && <p role="alert">{removalError}</p>}<Button variant="danger" loading={removing} onClick={async()=>{setRemoving(true);setRemovalError('');try{await apiClient.delete('/student-profiles/me/biometric');await loadRequests();setFacePanel(null);}catch(e){setRemovalError(formatApiErrorMessage(e,'Unable to remove face data.'));}finally{setRemoving(false);}}}>Remove face data</Button></div>}
             {facePanel === 'setup' && <FaceRequests state={requests} onSaved={() => void loadRequests()} />}
             {facePanel === 'check' && <FaceMatchPanel />}
@@ -317,15 +366,7 @@ export function MyAttendancePage({ profileView = false }: { profileView?: boolea
           </Modal>
         </section>}
         {!requests && !requestError && <PageSkeleton label="Loading face setup" rows={3} />}
-      </> : <>
-        {!items.length && <section className="flex items-start gap-4 rounded-2xl border border-border bg-surface p-5">
-          <ClipboardList className="mt-0.5 shrink-0 text-primary" size={24} />
-          <div><h2 className="font-semibold">No attendance recorded yet</h2>
-            <p className="mt-1 text-sm text-text-muted">Your attendance will appear here after a teacher records your first session.</p></div>
-        </section>}
-        <PeriodCalendar records={items} />
-        {items.length > 0 && <AttendanceDashboard items={items} requests={requests} onSaved={refreshRequests} />}
-      </>}
+      </> : <AttendanceDashboard items={items} requests={requests} onSaved={refreshRequests} />}
     {requestError && <EmptyState title="Student requests unavailable" description={requestError} actionLabel="Retry" onAction={() => void loadRequests()} />}
 
   </div>;

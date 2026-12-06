@@ -32,6 +32,7 @@ from backend.app.models.entities import (
     UserStudentLink,
 )
 from backend.app.services.audit_service import record_activity
+from backend.app.services.attendance_session_kind import attendance_session_kind
 
 router = APIRouter(prefix="/academic-workspace", tags=["Academic workspace"])
 
@@ -54,20 +55,23 @@ async def overview(
     if student.status != "ACTIVE":
         raise HTTPException(403, "An active student record is required.")
     subject_name = func.coalesce(Subject.name, AttendanceSession.subject)
+    grouping = (subject_name, AttendanceRecord.status, AttendanceSession.room, TimetableEntry.room, TimetableEntry.entry_type)
     counts = await db.execute(
-        select(subject_name, AttendanceRecord.status, func.count())
+        select(*grouping, func.count())
         .select_from(AttendanceRecord)
         .join(AttendanceSession, AttendanceRecord.session_id == AttendanceSession.id)
         .outerjoin(Subject, Subject.id == AttendanceSession.subject_id)
+        .outerjoin(TimetableEntry, TimetableEntry.id == AttendanceSession.timetable_entry_id)
         .where(AttendanceRecord.student_id == student.id)
-        .group_by(subject_name, AttendanceRecord.status)
+        .group_by(*grouping)
         .order_by(subject_name)
     )
     subjects = defaultdict(lambda: {"attended": 0, "recorded": 0})
-    for subject, status, count in counts:
-        subjects[subject]["recorded"] += count
+    for subject, status, room, timetable_room, timetable_type, count in counts:
+        key = (subject, attendance_session_kind(room, timetable_room, timetable_type))
+        subjects[key]["recorded"] += count
         if status in {"PRESENT", "MANUAL_PRESENT", "LATE"}:
-            subjects[subject]["attended"] += count
+            subjects[key]["attended"] += count
     try:
         timetable = await student_timetable(db, user)
         entries = [
@@ -187,7 +191,10 @@ async def overview(
         "date": today,
         "schedule": entries,
         "schedule_error": schedule_error,
-        "subjects": [{"name": name, **totals} for name, totals in subjects.items()],
+        "subjects": [
+            {"name": name, "session_type": kind, **totals}
+            for (name, kind), totals in sorted(subjects.items())
+        ],
         "announcements": announcements,
         "face_complete": bool(required) and required <= poses,
         "face_legacy": student.enrollment_status == "LEGACY_ENROLLED",
