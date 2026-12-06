@@ -80,7 +80,7 @@ def load_and_orient_image(image_input: Any) -> Optional[np.ndarray]:
         bgr_arr = cv2.cvtColor(rgb_arr, cv2.COLOR_RGB2BGR)
         return bgr_arr
     except Exception as e:
-        logger.warning(f"PIL EXIF transpose notice: {e}. Falling back to OpenCV decode.")
+        logger.warning("EXIF correction failed (%s). Using OpenCV to decode.", type(e).__name__)
         nparr = np.frombuffer(image_bytes, np.uint8)
         return cv2.imdecode(nparr, cv2.IMREAD_COLOR)
 

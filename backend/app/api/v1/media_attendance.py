@@ -48,7 +48,7 @@ async def validate_session_biometrics(
     except SessionNotFoundError as err:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(err))
     except Exception as exc:
-        logger.error(f"Error validating session {session_id}: {exc}", exc_info=True)
+        logger.error("Could not validate the attendance session (%s)", type(exc).__name__)
         traceback.print_exc()
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Failed to validate session biometrics: {exc}")
 
@@ -90,7 +90,7 @@ async def diagnose_image(
             "results": res["results"],
         }
     except Exception as exc:
-        logger.error(f"Error diagnosing image: {exc}", exc_info=True)
+        logger.error("Could not analyze image (%s)", type(exc).__name__)
         traceback.print_exc()
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Diagnostic image processing failed.")
 
@@ -240,7 +240,7 @@ async def process_video_attendance(
     except ValueError as v_err:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(v_err))
     except Exception as exc:
-        logger.error(f"Failed to initialize video processing: {exc}", exc_info=True)
+        logger.error("Could not initialize video processing (%s)", type(exc).__name__)
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to initialize video processing.") from exc
 
 

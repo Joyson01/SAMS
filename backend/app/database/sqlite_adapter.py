@@ -67,7 +67,7 @@ def get_all_students() -> Dict[str, str]:
             if s_code:
                 mapping[s_code] = full_name
     except Exception as e:
-        logger.warning(f"Error querying student list from SQLite: {e}")
+        logger.warning("Could not query the SQLite student list (%s)", type(e).__name__)
 
     return mapping
 
@@ -94,7 +94,7 @@ def get_student_details(identifier: str) -> Optional[Dict[str, Any]]:
                 "class_name": str(row["class_name"]),
             }
     except Exception as e:
-        logger.warning(f"Error fetching student details for '{identifier}': {e}")
+        logger.warning("Could not fetch student details from SQLite (%s)", type(e).__name__)
 
     return None
 
@@ -124,7 +124,7 @@ def is_marked_present(student_id: str, session_id: str) -> bool:
             "PRESENT", "MANUAL_PRESENT", "LATE", "MANUAL_LATE", "EXCUSED", "MANUAL_EXCUSED", "REVIEW_REQUIRED"
         ]
     except Exception as e:
-        logger.warning(f"Error checking attendance presence: {e}")
+        logger.warning("Could not check attendance from SQLite (%s)", type(e).__name__)
         return False
 
 
@@ -222,6 +222,6 @@ def mark_attendance(
             "status": status if is_marked else (prev_status or status),
         }
     except Exception as e:
-        logger.error(f"Error marking attendance: {e}", exc_info=True)
+        logger.error("Could not mark attendance in SQLite (%s)", type(e).__name__)
         return {"success": False, "error": str(e)}
 

@@ -1,10 +1,20 @@
 .env
-.env.local
+.env.*
+!.env.example
+!.env.*.example
 .venv/
 __pycache__/
 .pytest_cache/
 *.py[cod]
 data/
+*.sqlite3
+*.sqlite3-*
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+uploads/
+.insightface/
 models/
 !backend/app/models/
 

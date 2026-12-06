@@ -123,7 +123,7 @@ async def check_database_connection(*, allow_fallback: bool = True) -> Tuple[boo
         return True, _active_db_type, round(latency_ms, 2)
     except Exception as exc:
         latency_ms = (time.perf_counter() - start_time) * 1000.0
-        logger.warning(f"Primary database connection check failed: {exc}")
+        logger.warning("Primary database connection check failed (%s)", type(exc).__name__)
 
         # If PostgreSQL fails and fallback is enabled, attempt SQLite
         if (
@@ -152,9 +152,9 @@ async def check_database_connection(*, allow_fallback: bool = True) -> Tuple[boo
                 )
                 return True, "sqlite_fallback", round(latency_ms, 2)
             except Exception as fallback_exc:
-                logger.error(f"Fallback SQLite check also failed: {fallback_exc}")
+                logger.error("Fallback SQLite check also failed (%s)", type(fallback_exc).__name__)
 
-        return False, str(exc), round(latency_ms, 2)
+        return False, type(exc).__name__, round(latency_ms, 2)
 
 
 async def init_db_schema() -> None:

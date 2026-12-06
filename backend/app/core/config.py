@@ -1,14 +1,15 @@
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from typing import Any, List, Union
+from urllib.parse import urlsplit
 from pydantic import ValidationInfo, Field
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     PROJECT_NAME: str = "SAMS — Smart Attendance Management System"
     APP_NAME: str = "SAMS — Smart Attendance Management System"
-    VERSION: str = "1.0.0"
+    VERSION: str = "1.1.0"
     API_V1_STR: str = "/api/v1"
     ENVIRONMENT: str = "development"
     INSTITUTION_TIMEZONE: str = "Asia/Kolkata"
@@ -52,7 +53,7 @@ class Settings(BaseSettings):
 
     # Database Settings
     DATABASE_URL: str = "sqlite+aiosqlite:///./data/sams_dev.db"
-    DATABASE_SYNC_URL: str = "postgresql://postgres:postgres@localhost:5432/sams_db"
+    DATABASE_SYNC_URL: str = ""
     DATABASE_FALLBACK_SQLITE: bool = True
     SQLITE_FALLBACK_URL: str = "sqlite+aiosqlite:///./data/sams_dev.db"
 
@@ -131,9 +132,31 @@ class Settings(BaseSettings):
     ONNX_THREADS: int = 4
     AI_PROVIDER: str = "CPUExecutionProvider"
 
+    @model_validator(mode="after")
+    def validate_production_settings(self):
+        if self.ENVIRONMENT != "production":
+            return self
+        if self.DEBUG or self.AUTH_BYPASS:
+            raise ValueError("DEBUG and AUTH_BYPASS must be disabled in production.")
+        if len(set(self.SECRET_KEY)) < 12:
+            raise ValueError("Set a unique SECRET_KEY generated from random bytes in production.")
+        if "DATABASE_URL" not in self.model_fields_set:
+            raise ValueError("Set DATABASE_URL explicitly in production.")
+        self.LOG_FORMAT = "json"
+        if "BACKEND_CORS_ORIGINS" not in self.model_fields_set:
+            self.BACKEND_CORS_ORIGINS = []
+        if len(self.BACKEND_CORS_ORIGINS) > 1:
+            raise ValueError("Configure at most one HTTPS origin in BACKEND_CORS_ORIGINS in production.")
+        for origin in self.BACKEND_CORS_ORIGINS:
+            url = urlsplit(origin)
+            if (
+                url.scheme != "https" or not url.hostname or url.username is not None
+                or "*" in url.netloc or url.path or url.query or url.fragment
+            ):
+                raise ValueError("BACKEND_CORS_ORIGINS must contain a single HTTPS origin without a path.")
+        return self
+
     model_config = SettingsConfigDict(
-        env_file=".env",
-        env_file_encoding="utf-8",
         case_sensitive=True,
         extra="allow",
     )

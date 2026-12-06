@@ -94,7 +94,7 @@ class AuthService:
             await db.rollback()
             raise HTTPException(409, "Username or email is already registered.")
         await db.refresh(user)
-        logger.info("Registered new user: %s (%s)", user.username, user.role)
+        logger.info("Registered new account (role: %s)", user.role)
         return UserResponse.model_validate(user)
 
     @classmethod
@@ -142,7 +142,7 @@ class AuthService:
             await db.commit()
             raise HTTPException(403, "Change the development administrator password before production use.")
         result = await cls._issue_session(db, user, interactive=True)
-        logger.info("User login successful: %s (Role: %s)", user.username, user.role)
+        logger.info("Account login successful (role: %s)", user.role)
         return result
 
     @classmethod

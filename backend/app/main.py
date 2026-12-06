@@ -2,7 +2,6 @@ import asyncio
 import sys
 import time
 import uuid
-import traceback
 from contextlib import asynccontextmanager
 import re
 from pathlib import Path
@@ -43,7 +42,7 @@ async def lifespan(app: FastAPI):
         await asyncio.to_thread(get_pipeline)
         logger.info("InsightFace engine ready.")
     except Exception as exc:
-        logger.error("AI engine unavailable: %s. Run python -m scripts.check_models", exc)
+        logger.error("AI engine unavailable (%s). Run python -m scripts.check_models", type(exc).__name__)
 
     # Verify DB connectivity & initialize development schema if needed
     db_connected, db_info, latency = await check_database_connection()
@@ -54,7 +53,7 @@ async def lifespan(app: FastAPI):
             from scripts.create_admin import seed_development_admin
             await seed_development_admin()
         except Exception as e:
-            logger.warning(f"Auto-schema init skipped or deferred: {e}")
+            logger.warning("Auto-schema init skipped or deferred (%s)", type(e).__name__)
 
         # Pre-warm FaceRecognitionPipeline and vectorize in-memory gallery at startup (eliminates first-frame lag)
         try:
@@ -64,9 +63,9 @@ async def lifespan(app: FastAPI):
                 gallery_cnt = await RecognitionService.sync_gallery_from_db(db)
             logger.info(f"FaceRecognitionPipeline pre-warmed with {gallery_cnt} gallery template(s).")
         except Exception as pipe_err:
-            logger.warning(f"Pipeline pre-warm notice: {pipe_err}")
+            logger.warning("Pipeline pre-warm unavailable (%s)", type(pipe_err).__name__)
     else:
-        logger.warning(f"Database connection offline at startup: {db_info}")
+        logger.warning("Database connection offline at startup")
 
     if db_connected and settings.ENVIRONMENT.lower() in {"production", "prod"}:
         from sqlalchemy import select
@@ -110,6 +109,16 @@ app.add_middleware(
 )
 
 
+def set_production_headers(response: Response) -> None:
+    if settings.ENVIRONMENT != "production":
+        return
+    response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    if response.headers.get("content-type", "").startswith("text/html"):
+        response.headers.setdefault("Content-Security-Policy", "frame-ancestors 'self'; base-uri 'self'; object-src 'none'")
+
+
 # Request Telemetry & Logging Middleware
 @app.middleware("http")
 async def request_logging_middleware(request: Request, call_next):
@@ -126,10 +135,7 @@ async def request_logging_middleware(request: Request, call_next):
         response.headers["X-Request-ID"] = req_id
         response.headers["X-Process-Time-Ms"] = str(elapsed_ms)
 
-        if settings.ENVIRONMENT == "production" and response.headers.get("content-type", "").startswith("text/html"):
-            response.headers.setdefault("Content-Security-Policy", "frame-ancestors 'self'; base-uri 'self'; object-src 'none'")
-            response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
-            response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        set_production_headers(response)
 
         # Skip noisy high-frequency frame polling logs
         if not request.url.path.endswith("/frame") and not request.url.path.endswith("/preview"):
@@ -142,17 +148,17 @@ async def request_logging_middleware(request: Request, call_next):
                 }},
             )
         return response
-    except Exception:
+    except Exception as exc:
         elapsed_ms = round((time.perf_counter() - start_time) * 1000, 2)
         route = getattr(request.scope.get("route"), "path", "unmatched")
-        logger.exception(
-            "[%s] Unhandled error on %s %s (%sms)", req_id, request.method, route, elapsed_ms,
+        logger.error(
+            "[%s] Unhandled %s on %s %s (%sms)", req_id, type(exc).__name__, request.method, route, elapsed_ms,
             extra={"sams_request": {
                 "id": req_id, "method": request.method, "route": route,
                 "status": status.HTTP_500_INTERNAL_SERVER_ERROR, "duration_ms": elapsed_ms,
             }},
         )
-        return JSONResponse(
+        response = JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             content={
                 "success": False,
@@ -164,6 +170,8 @@ async def request_logging_middleware(request: Request, call_next):
             },
             headers={"X-Request-ID": req_id, "X-Process-Time-Ms": str(elapsed_ms)},
         )
+        set_production_headers(response)
+        return response
 
     finally:
         audit_request.reset(request_context)
@@ -247,8 +255,9 @@ async def http_exception_handler(request: Request, exc: HTTPException):
 @app.exception_handler(Exception)
 async def generic_exception_handler(request: Request, exc: Exception):
     req_id = getattr(request.state, "request_id", uuid.uuid4().hex[:8])
-    logger.error(f"[{req_id}] Unexpected 500 error on {request.method} {request.url.path}: {exc}\n{traceback.format_exc()}")
-    return JSONResponse(
+    route = getattr(request.scope.get("route"), "path", "unmatched")
+    logger.error("[%s] Unexpected %s on %s %s", req_id, type(exc).__name__, request.method, route)
+    response = JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         content={
             "success": False,
@@ -261,6 +270,8 @@ async def generic_exception_handler(request: Request, exc: Exception):
         },
         headers={"X-Request-ID": req_id},
     )
+    set_production_headers(response)
+    return response
 
 
 # Include API v1 Router and /api alias

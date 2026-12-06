@@ -5,6 +5,8 @@ PAYLOAD = dict(username='newuser', email='new@example.com', full_name='New User'
 
 @pytest.mark.asyncio
 async def test_public_role_is_ignored(client):
+    spec = (await client.get('/api/v1/openapi.json')).json()
+    assert {} in spec['paths']['/api/v1/auth/register']['post']['security']
     r = await client.post('/api/v1/auth/register', json={**PAYLOAD, 'role': 'ADMIN'})
     assert r.status_code == 201
     assert r.json()['role'] == 'STUDENT'

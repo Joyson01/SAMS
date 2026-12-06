@@ -249,7 +249,7 @@ class StudentService:
         if commit:
             await db.commit()
 
-        logger.info(f"Created student {new_student.first_name} {new_student.last_name} ({new_student.roll_number}) with ID {new_student.id}")
+        logger.info("Created student record")
 
         return StudentResponse(
             id=new_student.id,
@@ -428,9 +428,9 @@ class StudentService:
             from backend.app.services.recognition_service import RecognitionService
             await RecognitionService.sync_gallery_from_db(db)
         except Exception as sync_err:
-            logger.warning(f"Could not auto-sync gallery after deleting student {student_id}: {sync_err}")
+            logger.warning("Could not sync recognition gallery after deleting a student (%s)", type(sync_err).__name__)
 
-        logger.info(f"Deleted student {student_id} ({old_values['name']})")
+        logger.info("Deleted student record")
         return True
 
     @staticmethod
@@ -485,13 +485,13 @@ class StudentService:
         student.enrollment_status = "ENROLLED"
         await db.commit()
         await db.refresh(profile)
-        logger.info(f"Added face profile for student {student.student_code} ({profile.pose_type})")
+        logger.info("Added face profile (pose: %s)", profile.pose_type)
 
         # Invalidate & re-sync in-memory gallery cache so newly enrolled student is immediately recognized
         try:
             from backend.app.services.recognition_service import RecognitionService
             await RecognitionService.sync_gallery_from_db(db)
         except Exception as sync_err:
-            logger.warning(f"Could not auto-sync gallery after face enrollment: {sync_err}")
+            logger.warning("Could not sync recognition gallery after enrollment (%s)", type(sync_err).__name__)
 
         return profile

@@ -23,6 +23,7 @@ router = APIRouter(prefix="/auth", tags=["Authentication & Access Control"])
     response_model=UserResponse,
     status_code=status.HTTP_201_CREATED,
     summary="Register a student or administrator-created account",
+    openapi_extra={"security": [{}]},
 )
 async def register(
     register_in: UserRegisterRequest,
@@ -88,8 +89,9 @@ from sqlalchemy import select, update, text, func
 from sqlalchemy.exc import IntegrityError
 from backend.app.core.config import settings
 from backend.app.core.security import require_roles, hash_password
-from backend.app.models.entities import AuthSession, Student, StudentPortalDetails, UserStudentLink, AttendanceRecord, AttendanceSession, Subject
+from backend.app.models.entities import AuthSession, Student, StudentPortalDetails, UserStudentLink, AttendanceRecord, AttendanceSession, Subject, TimetableEntry
 from backend.app.schemas.auth import BootstrapRequest, UserUpdateRequest, StudentLinkRequest
+from backend.app.services.attendance_session_kind import attendance_session_kind
 
 _setup_lock = asyncio.Lock()
 _COMP_B_ACADEMIC_YEARS = {"124": "2024 - 2028", "224": "2025 - 2028"}
@@ -195,5 +197,33 @@ async def my_attendance(db: AsyncSession = Depends(get_db), user: User = Depends
         "mobile_number": masked_mobile,
         "discipline": details.discipline if details else None,
     }
-    rows = (await db.execute(select(AttendanceRecord, AttendanceSession, Subject.name).select_from(AttendanceRecord).join(AttendanceSession, AttendanceSession.id == AttendanceRecord.session_id).outerjoin(Subject, Subject.id == AttendanceSession.subject_id).where(AttendanceRecord.student_id == link.student_id).order_by(AttendanceSession.scheduled_date.desc()))).all()
-    return {"linked": True, "profile": profile, "items": [{"id": r.id, "date": s.scheduled_date, "subject": s.subject, "subject_name": subject_name, "start_time": s.start_time, "end_time": s.end_time, "status": r.status, "remarks": r.remarks} for r, s, subject_name in rows]}
+    rows = (
+        await db.execute(
+            select(AttendanceRecord, AttendanceSession, Subject.name, TimetableEntry.room, TimetableEntry.entry_type)
+            .select_from(AttendanceRecord)
+            .join(AttendanceSession, AttendanceSession.id == AttendanceRecord.session_id)
+            .outerjoin(Subject, Subject.id == AttendanceSession.subject_id)
+            .outerjoin(TimetableEntry, TimetableEntry.id == AttendanceSession.timetable_entry_id)
+            .where(AttendanceRecord.student_id == link.student_id)
+            .order_by(AttendanceSession.scheduled_date.desc())
+        )
+    ).all()
+    return {
+        "linked": True,
+        "profile": profile,
+        "items": [
+            {
+                "id": record.id,
+                "date": session.scheduled_date,
+                "subject": session.subject,
+                "subject_name": subject_name,
+                "session_type": attendance_session_kind(session.room, timetable_room, timetable_type),
+                "room": session.room,
+                "start_time": session.start_time,
+                "end_time": session.end_time,
+                "status": record.status,
+                "remarks": record.remarks,
+            }
+            for record, session, subject_name, timetable_room, timetable_type in rows
+        ],
+    }

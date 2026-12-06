@@ -61,7 +61,7 @@ def main():
     env.update(AUTH_BYPASS='false',VITE_AUTH_BYPASS='false',BACKEND_PORT=str(backend_port),FRONTEND_PORT=str(frontend_port),PYTHONUNBUFFERED='1')
     children=[]
     try:
-        children.append(subprocess.Popen([str(python),'-m','uvicorn','backend.app.main:app','--host','127.0.0.1','--port',str(backend_port)],env=env,start_new_session=os.name!="nt"))
+        children.append(subprocess.Popen([str(python),'-m','uvicorn','backend.app.main:app','--env-file',str(ROOT/'.env'),'--host','127.0.0.1','--port',str(backend_port)],env=env,start_new_session=os.name!="nt"))
         children.append(subprocess.Popen(npm_cmd+['run','dev','--','--host','127.0.0.1','--port',str(frontend_port),'--strictPort'],cwd=ROOT/'frontend',env=env,start_new_session=os.name!="nt"))
         health=None
         for _ in range(180):
@@ -74,7 +74,7 @@ def main():
         else: raise RuntimeError('Startup timed out. Check model download and database connection. Run python -m scripts.check_models.')
         if health.get("database",{}).get("status") != "connected":
             raise RuntimeError("Database unavailable. Check DATABASE_URL and /health.")
-        print(f'\nAttedDEL ready\nApp: http://localhost:{frontend_port}\nAPI: http://localhost:{backend_port}/api/v1/docs\nAI: {health.get("ai",{}).get("message","unknown")}\nFirst run: development seeds admin / Admin@12345 only when there are zero users.\nUse /setup or python -m scripts.create_admin for manual setup.\nPress Ctrl+C to stop both services.\n',flush=True)
+        print(f'\nAttedDEL ready\nApp: http://localhost:{frontend_port}\nAPI: http://localhost:{backend_port}/api/v1/docs\nAI: {health.get("ai",{}).get("message","unknown")}\nUse /setup or python -m scripts.create_admin for manual setup.\nPress Ctrl+C to stop both services.\n',flush=True)
         if args.check: return
         while all(p.poll() is None for p in children): time.sleep(1)
         raise RuntimeError('A service stopped. See its console output above.')

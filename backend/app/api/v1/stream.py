@@ -171,7 +171,7 @@ async def websocket_live_stream(
                                 )
                             await db.commit()
                     except Exception as e:
-                        logger.error(f"Error in batch attendance marking for session {session_id}: {e}")
+                        logger.error("Could not mark batch attendance (%s)", type(e).__name__)
 
                 # Send telemetry JSON to client
                 telemetry = {
@@ -250,7 +250,7 @@ async def websocket_live_stream(
     except WebSocketDisconnect:
         logger.info(f"WebSocket client disconnected from session '{session_id}'")
     except Exception as exc:
-        logger.error(f"WebSocket stream error for session '{session_id}': {exc}")
+        logger.error("WebSocket stream error (%s)", type(exc).__name__)
     finally:
         is_running = False
         worker_task.cancel()

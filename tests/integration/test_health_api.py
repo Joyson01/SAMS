@@ -1,4 +1,5 @@
 import pytest
+from backend.app.core.config import settings
 
 
 @pytest.mark.asyncio
@@ -7,7 +8,7 @@ async def test_root_endpoint(client):
     assert response.status_code == 200
     data = response.json()
     assert ("AttedDEL" in data["name"] or "SAMS" in data["name"])
-    assert data["version"] == "1.0.0"
+    assert data["version"] == settings.VERSION
     assert "/api/v1/health" in data["health_url"]
 
 
@@ -67,3 +68,6 @@ async def test_production_html_response_headers(client, monkeypatch):
     assert response.status_code == 200
     assert response.headers['X-Content-Type-Options'] == 'nosniff'
     assert "frame-ancestors 'self'" in response.headers['Content-Security-Policy']
+    assert response.headers['Strict-Transport-Security'] == 'max-age=31536000'
+    api_response = await client.get('/api/v1/ping')
+    assert api_response.headers['Strict-Transport-Security'] == 'max-age=31536000'

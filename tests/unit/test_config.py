@@ -1,3 +1,7 @@
+import secrets
+
+import pytest
+
 from backend.app.core.config import Settings
 
 
@@ -23,6 +27,27 @@ def test_production_name_is_normalized_before_secret_validation(monkeypatch):
     monkeypatch.delenv("DEBUG", raising=False)
     with pytest.raises(ValidationError, match="unique SECRET_KEY"):
         Settings(_env_file=None, ENVIRONMENT=" Production ", SECRET_KEY="development-only-change-me-before-deploying")
-    config = Settings(_env_file=None, ENVIRONMENT=" PROD ", SECRET_KEY="x" * 48)
+    config = Settings(_env_file=None, ENVIRONMENT=" PROD ", SECRET_KEY=secrets.token_urlsafe(48))
     assert config.ENVIRONMENT == "production"
     assert config.DEBUG is False
+
+
+@pytest.mark.parametrize("options", [
+    {"DEBUG": True},
+    {"AUTH_BYPASS": True},
+    {"BACKEND_CORS_ORIGINS": ["*"]},
+    {"BACKEND_CORS_ORIGINS": ["http://sams.example.org"]},
+    {"BACKEND_CORS_ORIGINS": ["https://sams.example.org", "https://other.example.org"]},
+])
+def test_production_refuses_unsafe_config(options):
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError):
+        Settings(ENVIRONMENT="production", SECRET_KEY=secrets.token_urlsafe(48), **options)
+
+
+def test_production_allows_configured_https_origin(monkeypatch):
+    monkeypatch.setenv("BACKEND_CORS_ORIGINS", "https://sams.example.org")
+    config = Settings(ENVIRONMENT="production", SECRET_KEY=secrets.token_urlsafe(48))
+    assert config.BACKEND_CORS_ORIGINS == ["https://sams.example.org"]
+    assert config.LOG_FORMAT == "json"

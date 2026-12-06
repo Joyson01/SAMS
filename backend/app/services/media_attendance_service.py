@@ -365,7 +365,7 @@ class MediaAttendanceService:
             logger.info(f"Video job {job_id} completed successfully. Marked {video_result['attendance_marked']} students.")
 
         except Exception as proc_err:
-            logger.error(f"Error during video processing job {job_id}: {proc_err}", exc_info=True)
+            logger.error("Video processing job failed (%s)", type(proc_err).__name__)
             traceback.print_exc()
             async with _get_db() as db:
                 j = await db.get(MediaProcessingJob, job_id)
