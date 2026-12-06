@@ -47,7 +47,6 @@
 .student-welcome-title {
   font-size: clamp(1.65rem, 3vw, 2.25rem);
   line-height: 1.12;
-  letter-spacing: -.045em;
   font-weight: 660;
 }
 .attendance-summary { background: rgb(var(--primary-soft) / .62); }
@@ -147,5 +146,41 @@
     max-width: none;
     padding: 1rem;
     padding-block-end: max(1rem, var(--safe-bottom));
+  }
+}
+
+@media (max-width: 767px) {
+  .workspace-chat-active {
+    height: calc(100dvh - var(--safe-top));
+    min-height: 0;
+  }
+
+  .workspace-chat-active:not(.student-shell) { padding-block-end: var(--safe-bottom); }
+
+  #main-content.workspace-chat {
+    display: flex;
+    min-height: 0;
+    max-width: none;
+    padding: 0;
+  }
+
+  .workspace-chat > .route-enter {
+    display: flex;
+    width: 100%;
+    min-height: 0;
+  }
+
+  .workspace-chat-active .student-dock {
+    position: relative;
+    z-index: auto;
+    inset: auto;
+    flex: none;
+    padding-block: var(--dock-padding) calc(var(--dock-padding) + var(--safe-bottom));
+    border-width: 1px 0 0;
+    border-radius: 0;
+  }
+
+  .workspace-chat-active .student-dock::before {
+    inset-block-end: calc(var(--dock-padding) + var(--safe-bottom));
   }
 }

@@ -85,7 +85,8 @@
   --radius-3xl: 1.5rem;
   --radius-pill: 9999px;
 
-  --font-sans: -apple-system, BlinkMacSystemFont, 'Inter Variable', Inter, system-ui, sans-serif;
+  --font-sans: 'Estilo Interface', 'Rajdhani', -apple-system, BlinkMacSystemFont, 'Inter Variable', Inter, system-ui, sans-serif;
+  --font-display: 'Delta Block', var(--font-sans);
   --font-mono: ui-monospace, 'Liberation Mono', monospace;
   --type-caption: .6875rem;
   --type-xs: .75rem;
@@ -97,6 +98,8 @@
   --type-3xl: 1.875rem;
   --type-4xl: 2.25rem;
   --type-5xl: 3rem;
+  --tracking-copy: .015em;
+  --tracking-heading: .045em;
   --leading-copy: 1.5;
   --leading-heading: 1.2;
 

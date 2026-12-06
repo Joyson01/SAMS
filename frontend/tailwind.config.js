@@ -17,6 +17,7 @@ export default {
   theme: {
     extend: {
       fontFamily: { sans: 'var(--font-sans)', mono: 'var(--font-mono)' },
+      letterSpacing: { tight: 'var(--tracking-heading)' },
       fontSize: Object.fromEntries(sizes.map(size => [
         size, [`var(--type-${size})`, ['caption', 'xs', 'sm', 'base'].includes(size) ? 'var(--leading-copy)' : 'var(--leading-heading)'],
       ])),

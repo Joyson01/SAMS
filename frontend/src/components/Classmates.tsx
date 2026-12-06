@@ -96,6 +96,18 @@ const ChatTranscript = memo(function ChatTranscript({
     return () => window.clearTimeout(settled);
   }, [followLatest, latest, searchTerm, totalSize, visibleMessages]);
 
+  useEffect(() => {
+    const panel = transcript.current;
+    if (!panel || !window.ResizeObserver) return;
+    const observer = new ResizeObserver(() => {
+      if (followLatest.current && !searchTerm && performance.now() > scrollInputUntil.current) {
+        panel.scrollTop = panel.scrollHeight;
+      }
+    });
+    observer.observe(panel);
+    return () => observer.disconnect();
+  }, [followLatest, searchTerm]);
+
   const handleScrollInput = () => { scrollInputUntil.current = performance.now() + 1000; };
 
   return <div ref={transcript} role="log" aria-label="Messages" tabIndex={0}
@@ -330,21 +342,25 @@ function Chat({ room, manage, title, conversation, peer, close, favorite, toggle
   }
 
   return <section className="whatscat-thread flex min-h-0 min-w-0 flex-col" aria-label={group ? 'Class group chat' : 'Private conversation'}>
-    <header className="flex items-center gap-2 border-b border-border bg-surface px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3">
-      <Button variant="secondary" className="min-h-11 !w-11 shrink-0 !px-0 md:hidden" aria-label="Back to messages" onClick={close}><ArrowLeft size={18} className="rtl:rotate-180" /></Button>
-      {group ? <Initials label={title} /> : <StudentAvatar name={title} avatarUrl={peer?.avatar_url} size="lg" />}
+    <header className="whatscat-thread-header flex items-center gap-2 border-b border-border bg-surface px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3">
+      <Button variant="secondary" className="whatscat-thread-action min-h-11 !w-11 shrink-0 !px-0 md:hidden" aria-label="Back to messages" onClick={close}><ArrowLeft size={18} className="rtl:rotate-180" /></Button>
+      <div className="whatscat-thread-avatar shrink-0">
+        {group ? <Initials label={title} /> : <StudentAvatar name={title} avatarUrl={peer?.avatar_url} size="lg" />}
+      </div>
       <div className="min-w-0 flex-1">
-        <h2 title={title} className="line-clamp-2 font-semibold [overflow-wrap:anywhere] sm:line-clamp-none">{title}</h2>
-        <p className="text-sm text-text-muted">{peer ? 'Private chat · Roll ' + peer.roll_number : room?.kind ? room.kind + ' group' : 'Visible to everyone in your class'}</p>
+        <h2 title={title} className="whatscat-thread-title line-clamp-2 font-semibold [overflow-wrap:anywhere] md:line-clamp-none">{title}</h2>
+        <p className="whatscat-thread-context text-sm text-text-muted">{peer ? 'Private chat · Roll ' + peer.roll_number : room?.kind ? room.kind + ' group' : 'Visible to everyone in your class'}</p>
       </div>
       <Button variant="secondary" aria-label={favorite ? 'Remove from favorites' : 'Add to favorites'} aria-pressed={favorite}
-        className="min-h-11 !w-11 shrink-0 !px-0" onClick={toggleFavorite}><Star size={18} fill={favorite ? 'currentColor' : 'none'} /></Button>
+        className="whatscat-thread-action min-h-11 !w-11 shrink-0 !px-0" onClick={toggleFavorite}><Star size={18} fill={favorite ? 'currentColor' : 'none'} /></Button>
       <Button variant="secondary" aria-label="Search messages" aria-expanded={messageSearch !== null}
-        className="min-h-11 !w-11 shrink-0 !px-0" onClick={() => setMessageSearch(messageSearch === null ? '' : null)}><Search size={18} /></Button>
+        className="whatscat-thread-action min-h-11 !w-11 shrink-0 !px-0" onClick={() => setMessageSearch(messageSearch === null ? '' : null)}><Search size={18} /></Button>
     </header>
     {room?.kind && <Button variant="ghost" onClick={manage}>Group details</Button>}
-    {group && !room?.kind && <div className="border-b border-border px-3 py-1">
-      <Button variant="ghost" icon={<BookOpen size={16} aria-hidden="true" />} onClick={() => setClassOpen(true)}>Class posts and assignments</Button>
+    {group && !room?.kind && <div className="whatscat-class-link border-b border-border px-3 py-1">
+      <Button variant="ghost" icon={<BookOpen size={16} aria-hidden="true" />} onClick={() => setClassOpen(true)}>
+        <span className="md:hidden">Class space</span><span className="hidden md:inline">Class posts and assignments</span>
+      </Button>
       {classOpen && <Modal isOpen title={title} maxWidth="2xl" onClose={() => setClassOpen(false)}>
         <Suspense fallback={<p role="status">Loading class posts…</p>}>
           <ClassroomBoard classId={conversation.split('/').pop()} />
@@ -388,7 +404,7 @@ function Chat({ room, manage, title, conversation, peer, close, favorite, toggle
         <Button type="button" variant="ghost" onClick={() => uploadController.current?.abort()}>Cancel</Button></div>}
       {!!retryFiles.length && <Button type="button" variant="secondary" disabled={sending} onClick={() => void attach(retryFiles)}>Retry failed uploads</Button>}
       {sending && !upload && <p role="status" className="mt-2 text-sm text-text-muted">Sending…</p>}
-      <p className="mt-2 text-xs text-text-muted">Administrators can review messages.</p>
+      <p className="whatscat-composer-note mt-2 text-xs text-text-muted">Administrators can review messages.</p>
     </form>}
     {editor && <Suspense fallback={<p role="status" className="p-3 text-sm">Loading editor…</p>}>{editor.fields[0]?.word ? <WordEditor fields={editor.fields} filename={editor.message.filename || 'Document'}
       busy={officeBusy} error={officeError} onSave={sendOffice} onClose={() => setEditor(undefined)} />
@@ -569,7 +585,7 @@ export function Classmates({ role, accountId, selection, onSelectionHandled }: {
   });
   const visibleRows = directoryRows.getVirtualItems();
   useEffect(() => { directoryPanel.current?.scrollTo({ top: 0 }); }, [filter, term]);
-  return <section className="w-full">
+  return <section className="whatscat-workspace w-full">
     <div className={`whatscat-shell grid min-w-0 overflow-hidden rounded-xl border border-border bg-surface md:grid-cols-[18rem_minmax(0,1fr)] lg:grid-cols-[clamp(17rem,22%,20rem)_minmax(0,1fr)] ${peer || group ? 'whatscat-open' : ''}`}>
       <aside aria-label="Conversations" className={`min-h-0 min-w-0 flex-col border-border md:flex md:border-r ${peer || group ? 'hidden' : 'flex'}`}>
         <div className="space-y-3 border-b border-border p-4">

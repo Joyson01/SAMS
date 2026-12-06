@@ -10,7 +10,8 @@ export interface ModalProps {
   subtitle?: React.ReactNode;
   children: React.ReactNode;
   footer?: React.ReactNode;
-  maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl';
+  align?: 'center' | 'top';
+  maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '4xl';
 }
 
 export const Modal: React.FC<ModalProps> = ({
@@ -20,6 +21,7 @@ export const Modal: React.FC<ModalProps> = ({
   subtitle,
   children,
   footer,
+  align = 'center',
   maxWidth = 'md',
 }) => {
   const dialogRef = useDialog(isOpen, onClose);
@@ -33,10 +35,11 @@ export const Modal: React.FC<ModalProps> = ({
     lg: 'max-w-lg',
     xl: 'max-w-xl',
     '2xl': 'max-w-2xl',
+    '4xl': 'max-w-4xl',
   }[maxWidth];
 
   return (
-    <div className="ui-dialog-viewport fixed inset-0 z-50 flex items-center justify-center bg-scrim/50">
+    <div className={`ui-dialog-viewport fixed inset-0 z-50 flex justify-center bg-scrim/50 ${align === 'top' ? 'items-start' : 'items-center'}`}>
       <div
         className={`sams-glass-panel border border-border ui-dialog rounded-xl shadow-xl w-full ${maxWidthClasses} overflow-hidden flex flex-col`}
         ref={dialogRef}

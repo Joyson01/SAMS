@@ -263,66 +263,20 @@ const api = window.SakugaFX = {
 (() => {
   const fx = window.SakugaFX;
 
-  class RecognitionSource extends fx.Base {
-    static css = ':host{display:block;color:inherit;font:inherit}';
-
-    render() {
-      return '<slot></slot>';
-    }
-
-    setup() {
-      this.press = new fx.Spring(1, 420, 18);
-      this.addEventListener('pointerdown', event => {
-        const button = event.target.closest('button');
-        if (button && event.isPrimary && event.button === 0 && !fx.calm) {
-          this.animate(button, 0.94);
-        }
-      });
-      for (const type of ['pointerup', 'pointercancel', 'pointerout', 'focusout']) {
-        this.addEventListener(type, event => {
-          if (type === 'pointerout' && this.button?.contains(event.relatedTarget)) return;
-          this.press.to = 1;
-        });
-      }
+  class RecognitionSource extends HTMLElement {
+    constructor() {
+      super();
       this.addEventListener('click', event => {
-        const button = event.target.closest('button');
+        const button = event.target instanceof Element ? event.target.closest('button') : null;
         if (!button || fx.calm || button.getAttribute('aria-pressed') === 'true') return;
-        this.animate(button, 1);
-        this.press.v += 2.5;
-        const hit = fx.at(button, 0.5, 0);
-        fx.ticks(hit.x, hit.y, { n: 3, r: 9, len: 8, dir: -Math.PI / 2, life: 0.26 });
-        fx.later(55, () => {
-          if (this.isConnected) fx.kira(hit.x + 15, hit.y - 13, { r: 5, life: 0.24 });
+
+        // Wait for React to select the source before positioning the effect.
+        requestAnimationFrame(() => {
+          if (!this.isConnected || fx.calm || button.getAttribute('aria-pressed') !== 'true') return;
+          const hit = fx.at(button, 0.5, 0);
+          fx.kira(hit.x, hit.y, { r: 5, life: 0.2 });
         });
       }, { capture: true });
-    }
-
-    animate(button, target) {
-      if (this.button && this.button !== button) {
-        this.button.style.scale = '';
-        this.press.x = 1;
-        this.press.v = 0;
-      }
-      this.button = button;
-      this.press.to = target;
-    }
-
-    frame(dt) {
-      if (!this.button) return;
-      const scale = this.press.step(dt);
-      if (fx.calm || (this.press.to === 1 && Math.abs(scale - 1) < 0.002 && Math.abs(this.press.v) < 0.02)) {
-        this.button.style.scale = '';
-        this.button = null;
-        this.press.x = this.press.to = 1;
-        this.press.v = 0;
-        return;
-      }
-      this.button.style.scale = `${1 / scale} ${scale}`;
-    }
-
-    disconnectedCallback() {
-      super.disconnectedCallback();
-      if (this.button) this.button.style.scale = '';
     }
   }
 

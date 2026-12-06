@@ -1,7 +1,7 @@
 import { PageSkeleton } from '../../components/ui/Skeleton';
 import { designColor } from '../../utils/designColor';
 import { createElement, lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { Camera, Check, ChevronDown, ImagePlus, ScanFace, ShieldCheck, Upload } from 'lucide-react';
+import { Camera, Check, ChevronDown, ImagePlus, ScanFace, Upload } from 'lucide-react';
 import type { FrameResult } from '../../components/camera/WebcamPanel';
 import { Button } from '../../components/ui';
 import { apiClient } from '../../services/api';
@@ -129,13 +129,15 @@ export function FaceRequests({ state, onSaved }: { state: RequestState; onSaved:
   const [image, setImage] = useState<File | null>(null);
   const [preview, setPreview] = useState('');
   const [busy, setBusy] = useState(false);
+  const [preparingPhoto, setPreparingPhoto] = useState(false);
+  const preparing = useRef(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [savedPoses, setSavedPoses] = useState<string[] | null>(null);
   const [editing, setEditing] = useState(false);
   const [consented,setConsented] = useState(false);
-  const [automatic, setAutomatic] = useState(false);
-  const autoEnabled = useRef(false);
+  const [automatic, setAutomatic] = useState(true);
+  const autoEnabled = useRef(true);
   const saving = useRef(false);
   const stable = useRef<{ pose: string; since: number; lastFrame: number } | null>(null);
   const enrolled = new Set(savedPoses ?? state.existing_poses);
@@ -170,8 +172,25 @@ export function FaceRequests({ state, onSaved }: { state: RequestState; onSaved:
     setError('');
   }
 
+  async function chooseUploadedPhoto(photo: File, targetPose: string) {
+    if (saving.current || preparing.current) return;
+    stable.current = null;
+    preparing.current = true;
+    setPreparingPhoto(true);
+    setError('');
+    try {
+      const prepared = await prepareCameraPhoto(photo, true, { maxBytes: 2 * 1024 * 1024, maxDimension: 1600, jpegOnly: true });
+      if (currentPose.current === targetPose) choosePhoto(prepared);
+    } catch (err) {
+      if (currentPose.current === targetPose) setError(formatApiErrorMessage(err, 'Could not open this photo.'));
+    } finally {
+      preparing.current = false;
+      setPreparingPhoto(false);
+    }
+  }
+
   async function submitPhoto(photo: File, targetPose: string) {
-    if (saving.current || currentPose.current !== targetPose) return;
+    if (saving.current || preparing.current || currentPose.current !== targetPose) return;
     saving.current = true;
     stable.current = null;
     setBusy(true);
@@ -198,59 +217,73 @@ export function FaceRequests({ state, onSaved }: { state: RequestState; onSaved:
   }
 
   const photoInput = <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-border px-3 text-sm font-medium focus-within:outline focus-within:outline-2 focus-within:outline-primary">
-              <Upload size={16} aria-hidden /> {image ? 'Replace photo' : 'Upload a photo'}
-              <input type="file" className="sr-only" accept="image/jpeg" disabled={busy} onChange={event => {
+              <Upload size={16} aria-hidden /> {preparingPhoto ? 'Preparing photo…' : image ? 'Choose another photo' : 'Upload a photo'}
+              <input type="file" className="sr-only" accept={cameraPhotoTypes} disabled={busy || preparingPhoto} onChange={event => {
                 const file = event.target.files?.[0];
-                if (file) choosePhoto(file);
+                if (file && pose) void chooseUploadedPhoto(file, pose);
                 event.target.value = '';
               }} />
             </label>;
 
-  if (!consented) return <div className="space-y-4 text-sm">
+  if (!state.consent_active && !consented) return <div className="space-y-4 text-sm">
     <p>Face registration stores encrypted templates for attendance and recognition. You can withdraw consent and remove them from your profile. Ask your teacher for manual attendance at any time.</p>
     {error && <p role="alert" className="text-danger">{error}</p>}
-    <Button loading={busy} onClick={async()=>{setBusy(true);setError('');try{await apiClient.post('/student-profiles/me/consent',{accepted:true});setConsented(true);onSaved();}catch(e){setError(formatApiErrorMessage(e,'Unable to record consent.'));}finally{setBusy(false);}}}>I consent and wish to continue</Button>
+    <Button loading={busy} onClick={async()=>{setBusy(true);setError('');try{await apiClient.post('/student-profiles/me/consent',{accepted:true});setConsented(true);onSaved();}catch(e){setError(formatApiErrorMessage(e,'Unable to record consent.'));}finally{setBusy(false);}}}>Agree and continue</Button>
   </div>;
-  return <section id="face-registration" className="scroll-mt-24 overflow-hidden rounded-2xl border border-border bg-surface">
-    {complete && <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-6">
-      <h2 className="flex items-center gap-2 font-semibold"><Check size={19} className="text-primary" /> Face registered</h2>
+  return <section id="face-registration" className="space-y-4 scroll-mt-24">
+    {complete && <header className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface-muted p-3">
+      <h2 className="flex items-center gap-2 font-semibold"><Check size={19} className="text-success" aria-hidden="true" /> Face registered</h2>
       {state.can_update_face && <Button variant="secondary" disabled={busy} onClick={() => {
         setEditing(!editing);
         setSelected('');
         setImage(null);
-      }}>{editing ? 'Close editor' : 'Replace saved photos'}</Button>}
+        setError('');
+      }}>{editing ? 'Done replacing photos' : 'Replace a photo'}</Button>}
     </header>}
-    {(!complete || (editing && state.can_update_face)) && <div className="grid gap-4 p-4 lg:grid-cols-[minmax(15rem,1fr)_minmax(0,2fr)] lg:gap-6 sm:p-6">
-      <div className="space-y-4">
-      <div className="space-y-2">
-        <div className="flex items-center justify-between gap-3 text-sm">
-          <span className="font-semibold">Photos saved</span>
-          <span className="tabular-nums text-text-muted">{count} of {state.required_poses.length}</span>
+
+    {editing && state.can_update_face && <label className="block text-sm">Photo to replace
+      <select value={selected} disabled={busy} className={fieldClass} onChange={event => {
+        stable.current = null;
+        setSelected(event.target.value);
+        setImage(null);
+        setError('');
+      }}>
+        <option value="">Choose a pose</option>
+        {state.required_poses.map(item => <option key={item} value={item}>{poseNames[item] ?? label(item)}</option>)}
+      </select>
+    </label>}
+
+    {pose && (!complete || (editing && state.can_update_face)) && <>
+      <div className="space-y-2 rounded-xl border border-border bg-surface-muted/40 p-3" aria-live="polite">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
+          <span className="font-semibold text-primary">{enrolled.has(pose) ? 'Replacing photo' : `Photo ${poseNumber} of ${state.required_poses.length}`}</span>
+          <span className="tabular-nums text-text-muted">{count} saved</span>
         </div>
-        <div role="progressbar" aria-label="Registration photos saved" aria-valuemin={0}
-          aria-valuemax={Math.max(1, state.required_poses.length)} aria-valuenow={count} aria-valuetext={`${count} of ${state.required_poses.length} photos saved`}
-          className="flex gap-1.5">
-          {state.required_poses.map(item => <span key={item} className={`h-2 flex-1 rounded-full ${enrolled.has(item) ? 'bg-primary' : item === pose ? 'bg-primary/35' : 'bg-border'}`} />)}
+        <progress aria-label="Registration photos saved" max={Math.max(1, state.required_poses.length)} value={count}
+          className="register-progress block h-1.5 w-full overflow-hidden rounded-full bg-border" />
+        <h3 className="text-lg font-semibold leading-snug">{poseNames[pose] ?? label(pose)}</h3>
+        {state.hints[pose] && state.hints[pose].trim() !== (poseNames[pose] ?? label(pose)).trim() &&
+          <p className="text-sm text-text-muted">{state.hints[pose]}</p>}
+      </div>
+
+      {image ? <div className="space-y-3">
+        {preview && <img src={preview} alt="Photo selected for this pose"
+          className="block max-h-[38dvh] w-full rounded-xl border border-border bg-background object-contain" />}
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" loading={busy} disabled={preparingPhoto} onClick={() => void submitPhoto(image, pose)}>
+            {enrolled.has(pose) ? 'Save updated photo' : 'Save photo'}
+          </Button>
+          {photoInput}
+          <Button type="button" variant="ghost" disabled={busy || preparingPhoto}
+            onClick={() => { setImage(null); setError(''); }}>Use camera instead</Button>
         </div>
-      </div>
-        {pose && <div className="flex items-start gap-3 rounded-xl border border-primary/20 bg-primary/5 p-3 sm:p-4">
-          <ScanFace size={22} className="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
-          <div>
-            <p className="text-xs font-semibold text-primary">{enrolled.has(pose) ? 'Replacing saved photo' : `Pose ${poseNumber} of ${state.required_poses.length}`}</p>
-            <h3 className="mt-0.5 text-lg font-semibold leading-snug">{poseNames[pose] ?? label(pose)}</h3>
-            {state.hints[pose] && state.hints[pose].trim() !== (poseNames[pose] ?? label(pose)).trim() &&
-              <p className="mt-1 text-sm text-text-muted">{state.hints[pose]}</p>}
-          </div>
-        </div>}
-      </div>
-      <div className="min-w-0 space-y-3">
-        {pose ? <>
-          {image && preview && <div className="overflow-hidden rounded-xl border border-border bg-background">
-            <img src={preview} alt="Photo selected for this pose" className="aspect-video w-full object-contain" />
-          </div>}
-          {!image && <div className="space-y-3">
-            <Suspense fallback={<PageSkeleton label="Loading camera controls" rows={3} />}>
-              <WebcamPanel compact captureBusy={busy}
+      </div> : <div className="space-y-3">
+        {automatic && <p className="text-sm text-text-muted">Start the camera and follow the prompt. It saves each pose when you hold still.</p>}
+        <Suspense fallback={<PageSkeleton label="Loading camera controls" rows={3} />}>
+          <WebcamPanel
+            compact
+            captureBusy={busy || preparingPhoto}
+            frameInterval={350}
             secondaryAction={photoInput}
             cameraOptions={<label className="flex min-h-11 items-center gap-2 text-sm">
               <input type="checkbox" className="h-5 w-5 accent-primary" checked={automatic}
@@ -260,16 +293,16 @@ export function FaceRequests({ state, onSaved }: { state: RequestState; onSaved:
                   autoEnabled.current = event.target.checked;
                   setAutomatic(event.target.checked);
                 }} />
-              Take photos automatically when ready
+              Save each pose automatically
             </label>}
-            onCapture={blob => choosePhoto(new File([blob], 'face.jpg', {type: 'image/jpeg'}))}
+            onCapture={automatic ? undefined : blob => choosePhoto(new File([blob], 'face.jpg', {type: 'image/jpeg'}))}
             onFrame={async (blob, signal): Promise<FrameResult> => {
-              if (image || saving.current) return {};
+              if (image || saving.current || preparing.current) return {};
               const payload = new FormData();
               payload.append('pose', pose);
               payload.append('file', blob, 'face.jpg');
               const { data } = await apiClient.post('/student-portal/face/check', payload, { signal });
-              if (signal.aborted || currentPose.current !== pose) return {};
+              if (signal.aborted || preparing.current || currentPose.current !== pose) return {};
               const now = performance.now();
               const previous = stable.current;
               if (!data.valid) {
@@ -284,7 +317,7 @@ export function FaceRequests({ state, onSaved }: { state: RequestState; onSaved:
               }
               return {
                 valid: data.valid,
-                message: data.valid ? (automatic ? 'Hold still for automatic capture.' : 'Pose looks good. Capture the photo when ready.') : data.hint,
+                message: data.valid ? (automatic ? 'Hold still while we save this pose.' : 'Pose looks good. Tap Capture photo.') : data.hint,
                 boxes: data.bbox ? [{
                   bbox: data.bbox,
                   label: data.valid ? 'Ready' : data.hint,
@@ -293,44 +326,13 @@ export function FaceRequests({ state, onSaved }: { state: RequestState; onSaved:
               };
             }}
           />
-            </Suspense>
-          </div>}
-          {image && <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="secondary" disabled={busy} icon={<Camera size={16} />}
-              onClick={() => { setImage(null); setError(''); }}>
-              Retake with camera
-            </Button>
-            {photoInput}
-          </div>}
-          {image && <Button type="button" disabled={busy} onClick={() => void submitPhoto(image, pose)}>
-            {busy ? 'Submitting…' : enrolled.has(pose) ? 'Save updated photo' : 'Save photo'}
-          </Button>}
-          {busy && !image && <p role="status" className="text-sm text-text-muted">Saving photo…</p>}
-        </> : <p className="rounded-lg bg-background p-4 text-sm text-text-muted">
-          All required poses are saved. Select a pose to update it.
-        </p>}
-      </div>
-      <div className="space-y-3 lg:col-span-2">
-        <details className="rounded-xl border border-border px-3">
-          <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium">{complete ? 'Choose a photo to update' : 'View all photo poses'}</summary>
-          <ul className="grid gap-2 pb-3 sm:grid-cols-2">
-            {state.required_poses.map(item => <li key={item}>
-              <button type="button" aria-pressed={item === pose} disabled={busy || (enrolled.has(item) && !state.can_update_face)}
-                className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg bg-surface-muted px-3 text-left text-sm"
-                onClick={() => { stable.current = null; setSelected(item); setImage(null); setError(''); }}>
-                {poseNames[item] ?? label(item)}
-                <span className="text-xs text-text-muted">{enrolled.has(item) ? 'Saved' : 'To do'}</span>
-              </button>
-            </li>)}
-          </ul>
-        </details>
-        {error && <p role="alert" className="rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p>}
-        {notice && <p role="status" className="text-sm text-success">{notice}</p>}
-        <p className="flex items-start gap-2 text-sm text-text-muted"><ShieldCheck size={17} className="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
-          <span>We save a face template for attendance and discard the photo.</span>
-        </p>
-      </div>
-    </div>}
+        </Suspense>
+      </div>}
+      {busy && !image && <p role="status" className="text-sm text-text-muted">Saving photo…</p>}
+    </>}
+    {preparingPhoto && <p role="status" className="sr-only">Preparing photo…</p>}
+    {error && <p role="alert" className="rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p>}
+    {notice && <p role="status" className="text-sm text-success">{notice}</p>}
   </section>;
 }
 
@@ -456,23 +458,23 @@ export function FaceMatchPanel() {
 
   const matchCount = result?.faces.filter(face => face.status === 'VERIFIED').length ?? 0;
 
-  return <div className="min-w-0 space-y-4 p-1 sm:p-4">
-    <h3 className="text-xl font-semibold">Recognition test</h3>
-    <p className="text-sm text-text-muted">Check enrolled students in your class and division using the live camera or a photo. This test does not record attendance.</p>
+  return <div className="min-w-0 space-y-4">
+    <p className="text-sm text-text-muted">Use your camera or a photo to check for a match in your class and division. This test leaves attendance unchanged.</p>
     {createElement('sakuga-recognition-source', { className: 'block' },
-    <div role="group" aria-label="Recognition source" className="grid w-full grid-cols-2 gap-2 rounded-xl border border-border bg-surface-muted p-1 sm:max-w-sm">
+    <div role="group" aria-label="Recognition source" className="grid w-full grid-cols-2 gap-1 rounded-xl border border-border bg-surface-muted p-1 sm:max-w-xs">
       {(['camera', 'upload'] as const).map(mode => {
         const Icon = mode === 'camera' ? Camera : ImagePlus;
         return <Button key={mode} variant={source === mode ? 'primary' : 'ghost'}
-          className="min-w-0 !px-2" aria-pressed={source === mode} onClick={() => {
+          className="min-w-0 !px-2 focus:!ring-0 focus:!ring-offset-0 focus-visible:!ring-2 focus-visible:!ring-offset-1"
+          icon={<Icon size={17} aria-hidden="true" />} aria-pressed={source === mode} onClick={() => {
             if (source === mode) return;
             clearCheck();
             setSource(mode);
-          }}><Icon size={17} className="shrink-0" aria-hidden="true" />{mode === 'camera' ? 'Live camera' : 'Upload photo'}</Button>;
+          }}>{mode === 'camera' ? 'Live camera' : 'Upload photo'}</Button>;
       })}
     </div>)}
-    <div className={`grid items-start gap-4 ${source === 'camera' ? 'lg:grid-cols-[minmax(0,2fr)_minmax(12rem,1fr)]' : ''}`}>
-    <div className="min-w-0 space-y-3 rounded-xl border border-border bg-surface p-2.5 sm:p-4">
+    <div className="grid items-start gap-4 md:grid-cols-[minmax(0,3fr)_minmax(14rem,2fr)]">
+    <div className="min-w-0 space-y-3">
     {source === 'upload' ? <label className="flex min-h-24 cursor-pointer flex-wrap items-center gap-3 rounded-xl border border-dashed border-border bg-surface-muted p-3 focus-within:ring-2 focus-within:ring-primary sm:p-4">
       <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Upload size={19} aria-hidden="true" /></span>
       <span><span className="block text-sm font-semibold">{busy ? 'Checking photo…' : preview ? 'Choose another photo' : 'Choose a photo'}</span>
@@ -511,23 +513,28 @@ export function FaceMatchPanel() {
     {busy && <p role="status" className="sr-only">Checking photo…</p>}
     {error && <p role="alert" className="text-sm text-danger">{error}</p>}
     </div>
-    <aside className="min-w-0 rounded-xl border border-border bg-surface p-3 sm:p-4">
+    <aside className="min-w-0 rounded-xl border border-border bg-surface-muted/40 p-4">
       <div className="flex items-center gap-2">
-        <ScanFace size={19} className="shrink-0 text-primary" aria-hidden="true" />
-        <h4 className="min-w-0 font-semibold">Detected faces</h4>
-        {result && <span className="ml-auto rounded-md bg-primary/10 px-2 py-1 text-xs font-semibold tabular-nums text-primary">{result.faces.length}</span>}
+        <ScanFace size={18} className="shrink-0 text-primary" aria-hidden="true" />
+        <h4 className="min-w-0 text-sm font-semibold">Match results</h4>
       </div>
       <p className="mt-2 text-sm text-text-muted" role={source === 'upload' ? 'status' : undefined}>
-        {!result ? 'Start the camera or upload a photo to see matches.'
+        {!result ? (busy ? 'Checking photo…' : source === 'camera' ? 'Live results appear here when the camera detects a face.' : 'Choose a photo to see the results.')
           : !result.faces.length ? 'No faces detected. Try better lighting.'
-          : `${matchCount} of ${result.faces.length} faces matched`}
+          : <><strong className="font-semibold text-text">{matchCount} of {result.faces.length}</strong> matched</>}
       </p>
-      {!!result?.faces.length && <ol className="mt-3 grid gap-2">
-        {result.faces.map((face, index) => <li key={index} className="min-w-0 rounded-lg border border-border p-3 text-sm">
-          <span className="font-medium">Face {index + 1}</span>
-          <p className={face.status === 'VERIFIED' ? 'text-success' : face.status === 'UNKNOWN' ? 'text-text-muted' : 'text-warning'}>{statusLabel(face)}</p>
+      {result?.gallery_size === 0 && <p className="mt-3 rounded-lg bg-warning/10 px-3 py-2 text-sm text-warning">Your class has no saved face profiles yet.</p>}
+      {!!result?.faces.length && <ol className="mt-3 divide-y divide-border border-t border-border">
+        {result.faces.map((face, index) => <li key={index} className="min-w-0 py-3 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <span className="text-xs text-text-muted">Face {index + 1}</span>
+            <span className={`rounded-md px-2 py-0.5 text-xs font-medium ${face.status === 'VERIFIED' ? 'bg-success/10 text-success' : face.status === 'UNKNOWN' ? 'bg-surface-muted text-text-muted' : 'bg-warning/10 text-warning'}`}>
+              {face.status === 'VERIFIED' ? 'Matched' : face.status === 'UNKNOWN' ? 'No match' : face.status === 'LOW_QUALITY' ? 'Low quality' : 'Possible match'}
+            </span>
+          </div>
+          {'name' in face && face.name && <p className="mt-1 break-words font-medium">{face.name}</p>}
           {(face.status === 'VERIFIED' || face.status === 'NEEDS_REVIEW') && face.similarity !== undefined &&
-            <p className="text-xs text-text-muted">Similarity {face.similarity.toFixed(3)}</p>}
+            <p className="mt-1 text-xs text-text-muted">Similarity {face.similarity.toFixed(3)}</p>}
           {!!face.quality_flags?.length && <p className="mt-1 text-xs text-text-muted">{face.quality_flags.map(flag => flag.replace(/_/g, ' ')).join(' · ')}</p>}
         </li>)}
       </ol>}
@@ -545,7 +552,6 @@ export function FaceMatchPanel() {
           </div>)}
         </dl>
       </details>}
-      {result?.gallery_size === 0 && <p className="mt-2 text-sm text-text-muted">No saved faces are available in your class yet.</p>}
     </aside>
     </div>
   </div>;
