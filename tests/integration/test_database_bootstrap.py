@@ -18,9 +18,17 @@ async def test_bootstrap_creates_and_versions_complete_sqlite_schema(tmp_path):
 
             def check_schema(sync_connection):
                 schema = inspect(sync_connection)
-                assert {"subjects", "batches", "timetable_entries", "auth_sessions"} <= set(
-                    schema.get_table_names()
-                )
+                assert {
+                    "subjects",
+                    "batches",
+                    "timetable_entries",
+                    "auth_sessions",
+                    "chat_groups",
+                    "chat_participants",
+                    "chat_group_messages",
+                } <= set(schema.get_table_names())
+                indexes = schema.get_indexes("chat_group_messages")
+                assert ["group_id", "created_at", "id"] in [idx["column_names"] for idx in indexes]
                 constraints = schema.get_unique_constraints("attendance_records")
                 assert ["session_id", "student_id"] in [c["column_names"] for c in constraints]
 

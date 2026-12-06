@@ -28,4 +28,4 @@ __all__ = [
 ]
 
 
-from backend.app.models import academic_records, student_profile, teaching  # noqa: F401
+from backend.app.models import academic_records, chat_group, student_profile, teaching  # noqa: F401
