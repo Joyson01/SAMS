@@ -383,49 +383,44 @@ Run from the repository root. Use Python 3.11 and Node.js 20 or later to match C
 ```bash
 python3.11 -m venv .venv-attedel
 source .venv-attedel/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install -r requirements.lock
 npm ci --prefix frontend
 
 npm test --prefix frontend
 npm run build --prefix frontend
+python -m pytest -q
 python -m scripts.check_migration_roundtrip
 ```
 
-The frontend tests cover sign-in recovery, the weekly attendance calendar, and opening and downloading WhatsCat attachments. The [release checks](.github/workflows/checks.yml) run scoped backend tests for academic workflows, sessions, authentication, chat, and recognition without face photos, plus SQLite and PostgreSQL migration rehearsals.
-
-With the local recognition model installed, run the broader suite without face-photo fixtures:
-
-```bash
-python -m pytest -q -m 'not face_photo'
-```
-
-The complete `python -m pytest -q` run also requires the face-photo fixtures and runs the tests marked `face_photo`. See [manual QA](docs/MANUAL_QA.md) for real-device acceptance.
+The release lock targets Linux and CPython 3.11. Other development platforms can use `requirements.txt`. CI runs the full Python suite using [fictional face fixtures](tests/fixtures/SYNTHETIC_FACES.md), plus the frontend tests and database rehearsals. Install the InsightFace model before running recognition tests. Physical camera and campus acceptance are covered in [manual QA](docs/MANUAL_QA.md).
 
 For the browser layout audit, build the frontend first. Playwright creates a disposable server with synthetic accounts, classes, attendance, and attachments. It writes screenshots and a JSON report for all six viewport widths, including the loaded roster and WhatsCat scenarios.
 
 ```bash
 python -m pip install playwright
 python -m playwright install chromium
+python -m scripts.smoke_test --output-dir /tmp/sams-http
+python -m scripts.browser_smoke --output-dir /tmp/sams-browser
 python -m scripts.browser_layout_smoke /tmp/sams-layout
 ```
 
-Use `CHROME_CHANNEL=chrome` to run against an installed Google Chrome. The separate `python -m scripts.smoke_test` command uses the InsightFace sample image and tests real-image recognition and attendance against a disposable database. Historical outputs are available for the [HTTP smoke](docs/SMOKE_RESULT.json) and [fake-camera browser smoke](docs/BROWSER_RESULT.json).
+Set `CHROME_CHANNEL=chrome` for the layout audit and `PLAYWRIGHT_CHANNEL=chrome` for the browser smoke to use installed Chrome. Both smoke scripts use disposable databases and fictional portraits.
 
 ## Configuration and operations
 
 See [.env.example](.env.example). SQLite uses `data/sams_dev.db`; PostgreSQL accepts a SQLAlchemy asyncpg URL. Configure a unique SECRET_KEY and BOOTSTRAP_TOKEN before non-development setup. Enrollment poses are configured by ENROLLMENT_REQUIRED_POSES. Default: FRONT, LEFT_15, RIGHT_15, TILT_UP, TILT_DOWN, ROLL_RIGHT, BACKUP_FRONT. The pose estimator is approximate.
 
-Set `INSTITUTION_TIMEZONE` for the campus calendar. Configure and securely back up a dedicated `BIOMETRIC_KEY` for production face enrollment. Compose requires `POSTGRES_PASSWORD` and a unique `SECRET_KEY`. Set `BACKEND_CORS_ORIGINS` to a JSON list if the frontend runs on a separate origin. Compose disables the SQLite fallback. Use the local startup scripts for development.
+The backend reads process environment variables. The local launcher passes the development environment file to Uvicorn. In production, supply `DATABASE_URL`, a randomly generated `SECRET_KEY`, and a dedicated `BIOMETRIC_KEY` for face enrollment. Production disables debug and auth bypass and sends HSTS. Leave `BACKEND_CORS_ORIGINS` empty for same-origin hosting or configure the separate frontend's single HTTPS origin. Authentication uses bearer tokens. Set `INSTITUTION_TIMEZONE` for the campus calendar.
 
 For a **new, empty database**, export its async SQLAlchemy `DATABASE_URL` and run these commands from the repository root before starting the app:
 
 ```bash
-python -m scripts.bootstrap_database
+python -m alembic -c backend/alembic.ini upgrade head
 python -m alembic -c backend/alembic.ini current
 python -m alembic -c backend/alembic.ini check
 ```
 
-The bootstrap creates the current schema and records its Alembic revision in one transaction. It refuses databases with existing tables or views. The empty PostgreSQL bootstrap has been exercised against a disposable server, including revision and schema-drift checks. The historical Alembic chain assumes earlier modules already exist, so use bootstrap for an empty database. For an existing versioned installation, back up the database and test `python -m alembic -c backend/alembic.ini upgrade head` on a copy. Downgrading past the group migrations removes their tables and stored attachments.
+The full migration chain supports empty SQLite and PostgreSQL databases. The single head is `20261205_backend_indexes`. Always record the running commit and revision before a production upgrade. Rehearse upgrade and rollback against a restored copy. Downgrading past the group migrations removes their attachment tables. See the [deployment and rollback guide](docs/GO_LIVE.md#backups-monitoring-and-rollback).
 
 The isolated round-trip check tests `20261201_academic` through the current head on SQLite by default. To run it on PostgreSQL, point `DATABASE_URL` at an empty scratch database using an asyncpg URL:
 
