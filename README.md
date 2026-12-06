@@ -2,6 +2,11 @@
 
 SAMS is an attendance management workspace for students, faculty, operators, and administrators. It brings together class schedules, student records, attendance sessions, reports, and camera diagnostics in a responsive React interface backed by FastAPI.
 
+## Live deployment
+
+- [Open SAMS](https://sams.joyson01.me/)
+- [Service health](https://sams.joyson01.me/health)
+
 ## Workspace overview
 
 | Workspace | Working features |
@@ -31,6 +36,7 @@ The application has a shared sign-in, student account registration and administr
 
 ## Contents
 
+- [Live deployment](#live-deployment)
 - [Workspace overview](#workspace-overview)
 - [Technology](#technology)
 - [System architecture](#system-architecture)
