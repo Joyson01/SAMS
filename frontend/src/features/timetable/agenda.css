@@ -32,3 +32,38 @@
     gap: calc(var(--space-unit) * 4);
   }
 }
+
+.student-agenda-period {
+  display: grid;
+  gap: .35rem;
+  padding: .7rem .85rem;
+  border: 1px solid rgb(var(--border));
+  border-radius: .65rem;
+  background: rgb(var(--surface));
+}
+.student-agenda-clock {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .25rem;
+  white-space: nowrap;
+  font-size: .875rem;
+  font-variant-numeric: tabular-nums;
+}
+.student-agenda-period[data-break] {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: .85rem;
+  padding-block: .35rem;
+  background: rgb(var(--surface-muted));
+  color: rgb(var(--text-muted));
+}
+@media (min-width: 640px) {
+  .student-agenda-period {
+    grid-template-columns: 7rem minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: .85rem;
+  }
+  .student-agenda-period[data-break] { display: grid; }
+  .student-agenda-location { justify-content: end; }
+}

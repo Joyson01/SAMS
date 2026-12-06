@@ -1,4 +1,4 @@
-import { attendanceKindLabel, type AttendanceKind } from '../../utils/attendanceKind';
+import { subjectAttendanceTone, type AttendanceKind } from '../../utils/attendanceKind';
 import { PeriodDetails } from '../timetable/StudentTimetable';
 import { formatCalendarDate } from '../../utils/formatDate';
 import { StudentAvatar } from '../../components/ui/StudentAvatar';
@@ -203,33 +203,47 @@ function StudentSummary({ data, onNavigate }: { data: Summary; onNavigate: Navig
           onOpen={() => onNavigate('my-attendance')}
         >
           {total ? (
-            <div className="attendance-summary mb-3 rounded-2xl px-4 py-4">
+            <div className="attendance-summary mb-2 rounded-xl px-3 py-2.5">
               <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <strong className="text-4xl font-semibold tracking-tight tabular-nums">{((100 * attended) / total).toFixed(1)}%</strong>
+                <strong className="text-3xl font-semibold tracking-tight tabular-nums">{((100 * attended) / total).toFixed(1)}%</strong>
                 <span className="text-sm text-text-muted">{attended} of {total} classes attended</span>
               </p>
-              <meter aria-label="Overall attendance" className="register-progress mt-2 block h-2 w-full" min={0} max={total} value={attended} />
+              <meter aria-label="Overall attendance" className="register-progress mt-1 block h-1.5 w-full" min={0} max={total} value={attended} />
             </div>
           ) : <OverviewEmpty title="No attendance recorded yet">Your records will appear here once a teacher marks attendance.</OverviewEmpty>}
-          {data.subjects.length > 0 && <table className="w-full border-collapse text-start text-sm">
-            <thead className="border-b border-border text-xs text-text-muted">
-              <tr><th scope="col" className="py-2 font-medium">Subject</th><th scope="col" className="py-2 text-right font-medium">Attendance</th></tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {data.subjects.map(row => (
-                <tr key={JSON.stringify([row.name, row.session_type])}>
-                  <th scope="row" className="py-2.5 pe-3 text-start font-medium [overflow-wrap:anywhere]">
-                    {row.name}
-                    {row.session_type && row.session_type !== 'activity' && <span className="block text-xs font-normal text-text-muted">{attendanceKindLabel[row.session_type]}</span>}
-                  </th>
-                  <td className="whitespace-nowrap py-2.5 text-right tabular-nums">
-                    <strong>{row.recorded ? `${((100 * row.attended) / row.recorded).toFixed(1)}%` : '—'}</strong>
-                    <span className="block text-xs text-text-muted">{row.attended} / {row.recorded}</span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>}
+          <div className="space-y-2">
+            {([
+              ['theory', 'Theory'],
+              ['practical', 'Practicals'],
+              ['activity', 'Other activities'],
+            ] as const).map(([kind, title]) => {
+              const subjects = data.subjects.filter(row => (row.session_type ?? 'theory') === kind);
+              if (!subjects.length) return null;
+              return <div key={kind}>
+                <h3 className="rounded-t-lg bg-surface-muted px-2.5 py-1 text-xs font-semibold">{title}</h3>
+                <ul className="divide-y divide-border rounded-b-lg border border-border">
+                  {subjects.map(row => {
+                    const rate = row.recorded ? 100 * row.attended / row.recorded : null;
+                    const tone = rate === null ? null : subjectAttendanceTone(rate);
+                    return <li key={row.name} className="grid grid-cols-[minmax(0,1fr)_auto_4.25rem] items-center gap-2 px-2.5 py-1.5">
+                      <p className="min-w-0 text-sm font-semibold leading-snug [overflow-wrap:anywhere]">{row.name}</p>
+                      <span className="whitespace-nowrap text-right text-xs tabular-nums text-text-muted">
+                        {row.recorded ? <>
+                          <span aria-hidden="true">{row.attended}/{row.recorded}</span>
+                          <span className="sr-only">{row.attended} of {row.recorded} attended</span>
+                        </> : <span className="sr-only">No classes recorded</span>}
+                      </span>
+                      {rate !== null && tone && (
+                        <span className={`rounded-full border px-1.5 py-0.5 text-center text-xs font-semibold tabular-nums ${tone.className}`}>
+                          {rate.toFixed(1)}%<span className="sr-only"> ({tone.label})</span>
+                        </span>
+                      )}
+                    </li>;
+                  })}
+                </ul>
+              </div>;
+            })}
+          </div>
         </Panel>
 
         <Panel

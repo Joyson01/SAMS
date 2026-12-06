@@ -45,6 +45,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
       <Sidebar
         role={role}
         userName={userName}
+        avatarUrl={avatarUrl}
         onLogout={onLogout}
         activeTab={activeTab}
         setActiveTab={(tab) => {

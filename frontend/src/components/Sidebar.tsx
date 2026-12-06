@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { LogOut, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
-import { Avatar, ConfirmDialog, IconButton } from './ui';
+import { ConfirmDialog, IconButton } from './ui';
+import { StudentAvatar } from './ui/StudentAvatar';
 import { useDialog } from './ui/useDialog';
 import { accentNavigation, pages } from '../layouts/navigation';
 
 interface SidebarProps {
   role?: string;
   userName?: string;
+  avatarUrl?: string | null;
   onLogout?: () => void;
   activeTab: string;
   setActiveTab: (tab: string) => void;
@@ -14,7 +16,7 @@ interface SidebarProps {
   onCloseMobile?: () => void;
 }
 
-export function Sidebar({ role = '', userName = '', onLogout, activeTab, setActiveTab, mobileOpen = false, onCloseMobile }: SidebarProps) {
+export function Sidebar({ role = '', userName = '', avatarUrl, onLogout, activeTab, setActiveTab, mobileOpen = false, onCloseMobile }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(() => {
     try { return localStorage.getItem('atendel.sidebar.compact') === 'true'; } catch { return false; }
   });
@@ -38,7 +40,7 @@ export function Sidebar({ role = '', userName = '', onLogout, activeTab, setActi
     const groups = [...new Set(rolePages.map(page => page.group))];
     return <>
       <div className="shell-brand flex h-16 shrink-0 items-center gap-2.5 px-4">
-        <img src="/assets/student-avatars/cat.webp" alt={compact ? 'SAMS' : ''} width="36" height="36" className="h-9 w-9 shrink-0 rounded-xl" />
+        <img src="/sams-mark.png" alt={compact ? 'SAMS' : ''} width="36" height="36" className="h-9 w-9 shrink-0 rounded-xl" />
         {!compact && <span className="min-w-0 flex-1 text-lg font-semibold tracking-tight">SAMS</span>}
         {mobile && <IconButton label="Close sidebar" onClick={onCloseMobile}><X size={18}/></IconButton>}
       </div>
@@ -55,14 +57,14 @@ export function Sidebar({ role = '', userName = '', onLogout, activeTab, setActi
       </nav>
       <div className="shrink-0 border-t border-border px-3 py-2">
         <div className="flex items-center justify-center gap-2">
-          {!compact && <><Avatar name={userName}/><div className="min-w-0 flex-1">
+          {!compact && <><StudentAvatar name={userName} avatarUrl={avatarUrl}/><div className="min-w-0 flex-1">
             <p title={userName} className="truncate text-sm font-semibold">{userName}</p>
             <p className="text-xs text-text-muted">{role === 'HOD' ? 'Head of department' : role.charAt(0) + role.slice(1).toLowerCase()}</p>
           </div></>}
           <IconButton label="Sign out" onClick={() => { if (mobile) onCloseMobile?.(); setSignOut(true); }}><LogOut size={17}/></IconButton>
         </div>
-        {!mobile && <button type="button" className="flex w-full items-center justify-center gap-2 rounded-lg text-xs text-text-muted hover:bg-surface-muted"
-          title={compact ? 'Expand sidebar' : undefined} aria-label={compact ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!compact} onClick={toggleCompact}>
+        {!mobile && <button type="button" className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-border bg-surface-muted px-2 text-sm font-medium text-text hover:bg-surface"
+          title={compact ? 'Expand sidebar' : 'Collapse sidebar'} aria-label={compact ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!compact} onClick={toggleCompact}>
           {compact ? <PanelLeftOpen size={17}/> : <><PanelLeftClose size={17}/>Collapse sidebar</>}
         </button>}
       </div>

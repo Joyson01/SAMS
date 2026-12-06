@@ -156,20 +156,21 @@ export default function StudentTimetable() {
           </button>)}
         </div>
         <h2 className="mt-5 font-semibold">{day}{day === today && <span className="ml-2 text-sm font-normal text-text-muted">Today</span>}</h2>
-        {entries.length ? <ol className="class-agenda mt-3" aria-label={`${day} class periods`}>{entries.map(entry =>
-          <li key={entry.id} className="agenda-period" data-break={entry.entry_type === 'BREAK' || undefined}>
-            <div className="agenda-clock">
-              <time className="block text-sm font-semibold" dateTime={entry.start_time.slice(0, 5)}>{entry.start_time.slice(0, 5)}</time>
-              <time className="block text-xs text-text-muted" dateTime={entry.end_time.slice(0, 5)}>{entry.end_time.slice(0, 5)}</time>
+        {entries.length ? <ol className="student-agenda mt-3 space-y-1.5" aria-label={`${day} class periods`}>{entries.map(entry =>
+          <li key={entry.id} className="student-agenda-period" data-break={entry.entry_type === 'BREAK' || undefined}>
+            <div className="student-agenda-clock">
+              <time className="font-semibold" dateTime={entry.start_time.slice(0, 5)}>{entry.start_time.slice(0, 5)}</time>
+              <span aria-hidden="true">–</span>
+              <time className="text-text-muted" dateTime={entry.end_time.slice(0, 5)}>{entry.end_time.slice(0, 5)}</time>
             </div>
-            <div className="min-w-0 text-sm">
+            <div className="min-w-0 break-words text-base leading-snug">
               {entry.entry_type === 'BREAK' ? <span className="flex items-center gap-2 font-medium"><Coffee size={15} aria-hidden="true" />{entry.label}</span>
                 : <PeriodDetails label={entry.label} isTeB={schedule.class_name === 'TE-B'} />}
-              {(entry.room || (entry.batch && entry.batch !== 'ALL')) && <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-text-muted">
-                {entry.room && <span className="inline-flex items-center gap-1"><MapPin size={13} aria-hidden="true" />{entry.room}</span>}
-                {entry.batch && entry.batch !== 'ALL' && <span>Batch {entry.batch}</span>}
-              </div>}
             </div>
+              {(entry.room || (entry.batch && entry.batch !== 'ALL')) && <div className="student-agenda-location flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                {entry.room && <span className="inline-flex items-center gap-1 rounded-md bg-surface-muted px-2 py-1"><MapPin size={14} aria-hidden="true" />Room {entry.room}</span>}
+                {entry.batch && entry.batch !== 'ALL' && <span className="text-text-muted">Batch {entry.batch}</span>}
+              </div>}
           </li>)}</ol> : <p className="mt-2 text-sm text-text-muted">{schedule.entries.length ? 'No classes scheduled for this day.' : 'No classes have been published for your timetable yet.'}</p>}
         </>}
       </section>}

@@ -21,13 +21,19 @@ test('a failed sign-in leaves the form available and a successful retry opens th
   const user = userEvent.setup();
   render(<AuthPage onLogin={onLogin} />);
 
-  await user.type(screen.getByLabelText('Username or email'), 'campus_qa');
-  await user.type(screen.getByLabelText('Password'), 'wrong-password');
+  const username = screen.getByLabelText<HTMLInputElement>('Username or email');
+  const password = screen.getByLabelText<HTMLInputElement>('Password');
+  expect(username.placeholder).toBe('e.g. 124name0000');
+  expect(password.placeholder).toBe('••••');
+  expect(username.value).toBe('');
+  expect(password.value).toBe('');
+
+  await user.type(username, 'campus_qa');
+  await user.type(password, 'wrong-password');
   await user.click(screen.getByRole('button', { name: 'Sign in' }));
   expect((await screen.findByRole('alert')).textContent).toBeTruthy();
   expect(onLogin).not.toHaveBeenCalled();
 
-  const password = screen.getByLabelText('Password');
   await user.clear(password);
   await user.type(password, 'example-password');
   await user.click(screen.getByRole('button', { name: 'Sign in' }));

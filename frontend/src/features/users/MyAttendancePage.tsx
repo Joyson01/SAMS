@@ -5,7 +5,7 @@ import { Button, EmptyState, Modal, Skeleton, StatusBadge } from '../../componen
 import { apiClient } from '../../services/api';
 import { formatApiErrorMessage } from '../../utils/apiError';
 import { formatCalendarDate } from '../../utils/formatDate';
-import { attendanceKindLabel, type AttendanceKind } from '../../utils/attendanceKind';
+import { attendanceKindLabel, subjectAttendanceTone, type AttendanceKind } from '../../utils/attendanceKind';
 import { AttendanceDateInput } from './AttendanceDateInput';
 import { PeriodCalendar, type PeriodRecord } from './PeriodCalendar';
 import { CorrectionForm, FaceMatchPanel, FaceRequests, FaceUpdateForm, fieldClass, type RequestState } from './StudentRequests';
@@ -47,10 +47,10 @@ function attendanceCourse(row: AttendanceItem) {
   return { name, kind, key: JSON.stringify([name, kind]) };
 }
 
-const subjectGroups: { kind: AttendanceKind; heading: string; totalLabel: string }[] = [
-  { kind: 'theory', heading: 'Theory', totalLabel: 'Total lectures' },
-  { kind: 'practical', heading: 'Practical / Tutorial', totalLabel: 'Total practicals' },
-  { kind: 'activity', heading: 'Other activities', totalLabel: 'Total sessions' },
+const subjectGroups: { kind: AttendanceKind; heading: string }[] = [
+  { kind: 'theory', heading: 'Theory' },
+  { kind: 'practical', heading: 'Practical / Tutorial' },
+  { kind: 'activity', heading: 'Other activities' },
 ];
 
 function downloadAttendance(items: AttendanceItem[]) {
@@ -118,12 +118,13 @@ const AttendanceDashboard = memo(function AttendanceDashboard({ items, requests,
             <ChevronDown size={16} className="ms-auto shrink-0 group-open:rotate-180" aria-hidden="true" />
           </summary>
           <div className="grid gap-3 pb-3 sm:grid-cols-3">
-            <label className="block min-w-0 text-sm font-medium">Subject
-              <select className={fieldClass} value={subject} onChange={event => setSubject(event.target.value)}>
+            <div className="min-w-0">
+              <label htmlFor="subject-attendance-filter" className="block text-sm font-medium">Subject</label>
+              <select id="subject-attendance-filter" className={fieldClass} value={subject} onChange={event => setSubject(event.target.value)}>
                 <option value="">All subjects</option>
                 {subjects.map(course => <option key={course.key} value={course.key}>{course.name} · {attendanceKindLabel[course.kind]}</option>)}
               </select>
-            </label>
+            </div>
             <AttendanceDateInput label="From" value={from} onChange={setFrom} optional />
             <AttendanceDateInput label="To" value={to} onChange={setTo} optional />
             {activeFilters > 0 && <Button variant="ghost" className="justify-self-start" onClick={() => {
@@ -133,28 +134,43 @@ const AttendanceDashboard = memo(function AttendanceDashboard({ items, requests,
         </details>
       )}
       {!datesValid ? <p role="alert" className="text-sm text-danger">Choose an end date on or after the start date.</p>
-        : !total && <p className="text-sm text-text-muted">{items.length ? 'No sessions match these filters.' : 'No attendance recorded yet.'}</p>}
-      {subjectGroups.map(({ kind, heading, totalLabel }) => {
-        const courses = subjects.filter(course => course.kind === kind && bySubject.has(course.key));
-        if (!courses.length) return null;
-        return <div key={kind}>
-          <h3 className="mb-2 text-sm font-semibold text-text-muted">{heading}</h3>
-          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {courses.map(course => {
-              const summary = bySubject.get(course.key)!;
-              const rate = (summary.attended * 100 / summary.total).toFixed(1);
-              return <li key={course.key} className="flex min-w-0 flex-col justify-between gap-3 rounded-xl border border-border bg-surface-muted/30 p-3">
-                <p className="text-sm font-semibold [overflow-wrap:anywhere]">{course.name}</p>
-                <dl className="grid grid-cols-3 gap-2 border-t border-border pt-2">
-                  <div className="min-w-0"><dt className="text-xs text-text-muted">{totalLabel}</dt><dd className="font-semibold tabular-nums">{summary.total}</dd></div>
-                  <div className="min-w-0"><dt className="text-xs text-text-muted">Attended</dt><dd className="font-semibold tabular-nums">{summary.attended}</dd></div>
-                  <div className="min-w-0 text-end"><dt className="text-xs text-text-muted">Attendance %</dt><dd className="font-semibold tabular-nums">{rate}%</dd></div>
-                </dl>
-              </li>;
+        : !total ? <p className="text-sm text-text-muted">{items.length ? 'No sessions match these filters.' : 'No attendance recorded yet.'}</p>
+        : <div className="overflow-hidden rounded-lg border border-border">
+          <table aria-labelledby="subject-attendance-heading" className="w-full table-fixed text-sm">
+            <thead>
+              <tr className="bg-surface-muted text-text">
+                <th scope="col" className="px-2 py-3 text-start font-semibold sm:px-4">Subject</th>
+                <th scope="col" className="w-11 px-1.5 py-3 text-end font-semibold sm:w-20 sm:px-4">Total</th>
+                <th scope="col" className="w-[4.25rem] px-1.5 py-3 text-end font-semibold sm:w-24 sm:px-4">Attended</th>
+                <th scope="col" aria-label="Attendance percentage" className="w-[4.75rem] px-2 py-3 text-end font-semibold sm:w-28 sm:px-4">%</th>
+              </tr>
+            </thead>
+            {subjectGroups.map(({ kind, heading }) => {
+              const courses = subjects.filter(course => course.kind === kind && bySubject.has(course.key));
+              if (!courses.length) return null;
+              return <tbody key={kind}>
+                <tr className="border-t border-border">
+                  <th scope="rowgroup" colSpan={4} className="bg-surface-muted/60 px-2 py-2 text-start text-xs font-semibold text-text-muted sm:px-4">{heading}</th>
+                </tr>
+                {courses.map(course => {
+                  const summary = bySubject.get(course.key)!;
+                  const rate = summary.attended * 100 / summary.total;
+                  const tone = subjectAttendanceTone(rate);
+                  return <tr key={course.key} className="border-t border-border hover:bg-surface-muted/30">
+                    <th scope="row" className="break-words px-2 py-3 text-start font-medium leading-snug sm:px-4 sm:text-base">{course.name}</th>
+                    <td className="px-1.5 py-3 text-end font-medium tabular-nums sm:px-4">{summary.total}</td>
+                    <td className="px-1.5 py-3 text-end font-medium tabular-nums sm:px-4">{summary.attended}</td>
+                    <td className="px-2 py-3 text-end sm:px-4">
+                      <span className={`inline-block whitespace-nowrap rounded-full border px-1.5 py-0.5 text-xs font-semibold tabular-nums sm:px-2 sm:text-sm ${tone.className}`} title={tone.label}>
+                        {rate.toFixed(1)}%<span className="sr-only"> · {tone.label}</span>
+                      </span>
+                    </td>
+                  </tr>;
+                })}
+              </tbody>;
             })}
-          </ul>
-        </div>;
-      })}
+          </table>
+        </div>}
     </section>
 
     <section aria-labelledby="attendance-overview-heading" className="rounded-xl border border-border bg-surface p-4 sm:p-5">
@@ -278,7 +294,9 @@ const AttendanceHistory = memo(function AttendanceHistory({ rows, requests, onSa
   </section>;
 });
 
-type FacePanel = 'setup' | 'check' | 'update' | 'remove';
+type FacePanel = 'setup' | 'check' | 'update' | 'remove' | 'registration-reminder';
+
+const faceReminderKey = 'sams_face_registration_reminder_seen';
 
 export function MyAttendancePage({ profileView = false }: { profileView?: boolean }) {
   const [facePanel, setFacePanel] = useState<FacePanel | null>(null);
@@ -310,8 +328,15 @@ export function MyAttendancePage({ profileView = false }: { profileView?: boolea
   useEffect(() => { if (linked) void loadRequests(); }, [linked, loadRequests]);
 
   const items = data?.items ?? noAttendance;
-  const displayName = data?.profile?.display_name || data?.profile?.name;
   const hasFaceSamples = Boolean(requests?.existing_poses.length);
+  const checkedFaceReminder = useRef(false);
+  useEffect(() => {
+    if (!profileView || !linked || !requests || requestError || checkedFaceReminder.current) return;
+    checkedFaceReminder.current = true;
+    if (hasFaceSamples || sessionStorage.getItem(faceReminderKey)) return;
+    sessionStorage.setItem(faceReminderKey, '1');
+    setFacePanel('registration-reminder');
+  }, [profileView, linked, requests, requestError, hasFaceSamples]);
   const faceActions: { id: FacePanel; title: string }[] = [];
   if (!hasFaceSamples || (requests && requests.existing_poses.length < requests.required_poses.length) || requests?.can_update_face || facePanel === 'setup') {
     faceActions.push({
@@ -331,15 +356,13 @@ export function MyAttendancePage({ profileView = false }: { profileView?: boolea
 
   return <div className="mx-auto max-w-5xl space-y-5">
     <header className="overflow-hidden border-b border-border pb-5 text-text">
-      {!profileView && <p className="text-sm font-medium text-primary [overflow-wrap:anywhere]">{displayName ? [displayName, data?.profile?.class_name, data?.profile?.section, data?.profile?.status].filter(Boolean).join(' · ') : 'Student portal'}</p>}
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-3xl">{profileView ? 'My profile' : 'My attendance'}</h1>
-      {profileView && data?.profile && <p className="mt-2 text-sm text-text-muted">Sign-in ID · {data.profile.student_id}{data.profile.academic_year_range && ' · Cohort ' + data.profile.academic_year_range}</p>}
+      <h1 className="text-3xl font-semibold tracking-tight">{profileView ? 'My profile' : 'My attendance'}</h1>
     </header>
     {error ? <EmptyState title="Student record unavailable" description={error} actionLabel="Retry" onAction={() => void load()} />
       : !data ? <div role="status"><span className="sr-only">Loading student record…</span><Skeleton className="h-48" /></div>
       : !data.linked ? <EmptyState title="Connect your student record" description="Ask your administrator to link your account using your roll number and student code." />
       : profileView ? <>
-        <StudentProfileCard onSaved={()=>void load()}/>
+        <StudentProfileCard portalNames={data?.profile ?? undefined} onSaved={()=>void load()}/>
         {requests && <section className={`rounded-2xl border ${hasFaceSamples ? 'border-border bg-surface' : 'border-primary/30 bg-primary/5'}`} aria-labelledby="face-setup-heading">
           <div className="flex flex-wrap items-start gap-3 p-5">
             <ScanFace size={24} className="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
@@ -354,12 +377,22 @@ export function MyAttendancePage({ profileView = false }: { profileView?: boolea
           <div className="flex flex-wrap gap-2 px-5 pb-5">
             {faceActions.map(({ id, title }) => (
               <Button key={id} aria-expanded={facePanel === id}
-                variant={facePanel === id || (!hasFaceSamples && id === 'setup') ? 'primary' : 'secondary'}
+                variant={facePanel === id || id === 'setup' ? 'primary' : 'secondary'}
+                icon={id === 'setup' ? <ScanFace size={16} aria-hidden="true" /> : undefined}
                 onClick={() => setFacePanel(current => current === id ? null : id)}>{title}</Button>
             ))}
           </div>
-          <Modal isOpen={!!facePanel} onClose={()=>{if(!removing)setFacePanel(null);}} title={facePanel==='remove'?'Remove your face data?':facePanel==='setup'?'Register your face':facePanel==='check'?'Test recognition':'Request face update'} maxWidth={facePanel === 'check' ? '4xl' : '2xl'} align={facePanel === 'check' ? 'top' : 'center'}>
+          <Modal isOpen={!!facePanel} onClose={()=>{if(!removing)setFacePanel(null);}} title={facePanel === 'registration-reminder' ? 'Set up face registration' : facePanel==='remove'?'Remove your face data?':facePanel==='setup'?'Register your face':facePanel==='check'?'Test recognition':'Request face update'} maxWidth={facePanel === 'check' ? '4xl' : facePanel === 'registration-reminder' ? 'md' : '2xl'} align={facePanel === 'check' ? 'top' : 'center'}>
             {facePanel==='remove' && <div className="space-y-3"><p>Your saved templates will be deleted and consent withdrawn. Your teacher can continue marking attendance manually.</p>{removalError && <p role="alert">{removalError}</p>}<Button variant="danger" loading={removing} onClick={async()=>{setRemoving(true);setRemovalError('');try{await apiClient.delete('/student-profiles/me/biometric');await loadRequests();setFacePanel(null);}catch(e){setRemovalError(formatApiErrorMessage(e,'Unable to remove face data.'));}finally{setRemoving(false);}}}>Remove face data</Button></div>}
+            {facePanel === 'registration-reminder' && (
+              <div className="space-y-4">
+                <p className="text-sm text-text-muted">You don’t have any saved face samples. You can register now to use face recognition for attendance, or come back later from My profile.</p>
+                <div className="flex flex-wrap justify-end gap-2">
+                  <Button variant="secondary" onClick={() => setFacePanel(null)}>Later</Button>
+                  <Button icon={<ScanFace size={16} aria-hidden="true" />} onClick={() => setFacePanel('setup')}>Start face setup</Button>
+                </div>
+              </div>
+            )}
             {facePanel === 'setup' && <FaceRequests state={requests} onSaved={() => void loadRequests()} />}
             {facePanel === 'check' && <FaceMatchPanel />}
             {facePanel === 'update' && <FaceUpdateForm state={requests} onSaved={() => void loadRequests()} />}

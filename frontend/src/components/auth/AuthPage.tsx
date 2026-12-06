@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, Eye, EyeOff } from 'lucide-react';
+import studyCat from '../../assets/study-cat.webp';
 import { login, register, bootstrapAdmin, type AuthUser } from '../../services/authApi';
 import { formatApiErrorMessage } from '../../utils/apiError';
 import { Button, Input, ThemeToggle } from '../ui';
@@ -46,24 +47,30 @@ export function AuthPage({ onLogin }: { onLogin: (user: AuthUser) => void }) {
     }
   }
 
-  return <main className="auth-screen flex min-h-screen flex-col bg-background text-text">
+  return <main className={`auth-screen flex min-h-screen flex-col bg-background text-text ${creating ? '' : 'auth-sign-in'}`}>
     <header className="sams-glass flex items-center justify-between border-b border-border px-5 py-3 sm:px-10">
       <div className="flex items-center gap-2.5">
-        <img src="/assets/student-avatars/cat.webp" alt="" width="40" height="40" className="h-10 w-10 rounded-xl bg-auth-brand"/>
+        <img src="/sams-mark.png" alt="" width="40" height="40" className="h-10 w-10 rounded-xl"/>
         <span className="text-lg font-semibold tracking-tight">SAMS</span>
       </div>
       <ThemeToggle/>
     </header>
-    <div className="mx-auto grid w-full max-w-5xl flex-1 items-center gap-8 px-4 py-8 sm:px-8 sm:py-14 lg:grid-cols-[1fr_1fr] lg:gap-20">
-      <aside className="hidden min-w-0 px-4 lg:block">
-        <img src="/assets/student-avatars/cat.webp" loading="lazy" decoding="async" alt="" width="120" height="120" className="mb-8 h-[7.5rem] w-[7.5rem] rounded-3xl object-contain"/>
-        <p className="auth-display">College attendance portal</p>
-        <p className="mt-4 max-w-xs text-sm leading-6 text-text-muted">Access your attendance records and classroom tools with your college account.</p>
+    <div className={`mx-auto grid w-full flex-1 items-center px-4 py-8 sm:px-8 sm:py-14 lg:grid-cols-2 ${creating ? 'max-w-5xl gap-8 lg:gap-20' : 'max-w-[80rem] content-center gap-5 lg:gap-14 xl:gap-24'}`}>
+      <aside className={`min-w-0 lg:block lg:px-4 ${creating ? 'hidden' : 'flex flex-col items-center gap-3 text-center lg:text-start'}`}>
+        {creating ? (
+          <img src="/assets/student-avatars/cat.webp" loading="lazy" decoding="async" alt="" width="120" height="120" className="mb-8 h-[7.5rem] w-[7.5rem] rounded-3xl object-contain"/>
+        ) : (
+          <img src={studyCat} decoding="async" alt="Ginger cat writing on a stack of papers" width="640" height="800" className="aspect-[4/3] w-44 rounded-2xl border border-border object-cover shadow-card sm:w-52 lg:mb-6 lg:w-64 xl:w-72 2xl:w-80"/>
+        )}
+        <div>
+          <p className="auth-display max-lg:!text-2xl">College attendance portal</p>
+          <p className={`mt-4 hidden leading-relaxed text-text-muted lg:block ${creating ? 'max-w-xs text-sm' : 'max-w-sm text-base xl:text-lg'}`}>Access your attendance records and classroom tools with your college account.</p>
+        </div>
       </aside>
-      <section className="sams-glass-panel mx-auto w-full max-w-lg rounded-3xl border border-border p-5 sm:p-9">
-        <h1 className="text-3xl font-semibold tracking-tight">{titles[mode]}</h1>
-        <p className="mb-7 mt-2 text-sm leading-6 text-text-muted">{mode === 'login' ? 'Enter your college account details to continue.' : mode === 'setup' ? 'Production setup requires a bootstrap token.' : 'Enter your details to register a student account.'}</p>
-        <form onSubmit={submit} className="space-y-4">
+      <section className={`sams-glass-panel mx-auto w-full rounded-3xl border border-border p-5 sm:p-9 ${creating ? 'max-w-lg' : 'max-w-lg lg:max-w-[35rem] lg:p-11 xl:p-12'}`}>
+        <h1 className={`text-3xl font-semibold tracking-tight ${creating ? '' : 'lg:text-4xl xl:text-5xl'}`}>{titles[mode]}</h1>
+        <p className={`mb-7 mt-2 text-sm leading-6 text-text-muted ${creating ? '' : 'lg:mb-8 lg:text-base'}`}>{mode === 'login' ? 'Enter your college account details to continue.' : mode === 'setup' ? 'Production setup requires a bootstrap token.' : 'Enter your details to register a student account.'}</p>
+        <form onSubmit={submit} className={`space-y-4 ${creating ? '' : 'lg:space-y-5 lg:[&_label]:text-base lg:[&_p]:text-sm'}`}>
           {fields.map(key => {
             const password = key === 'password';
             const token = key === 'bootstrap_token';
@@ -71,10 +78,11 @@ export function AuthPage({ onLogin }: { onLogin: (user: AuthUser) => void }) {
             return <div key={key} className="relative">
               <Input id={`auth-${key}`} name={key} label={key === 'username' && !creating ? 'Username or email' : labels[key]}
                 type={password ? (showPassword ? 'text' : 'password') : token ? 'password' : key === 'email' ? 'email' : 'text'}
-                className={password ? 'pr-12' : ''} required={!token} autoComplete={autoComplete}
+                className={creating ? '' : 'lg:!text-lg'} required={!token} autoComplete={autoComplete}
+                placeholder={creating ? undefined : password ? '••••' : 'e.g. 124name0000'}
                 minLength={creating ? ({ username: 3, full_name: 2, password: 8 } as Partial<Record<Field, number>>)[key] : undefined}
                 maxLength={creating ? ({ username: 64, full_name: 128, password: 128 } as Partial<Record<Field, number>>)[key] : undefined}
-                helperText={password && creating ? 'Use at least 8 characters, including a letter and a digit.' : undefined}
+                helperText={password ? (creating ? 'Use at least 8 characters, including a letter and a digit.' : 'Use your current college account password.') : undefined}
                 disabled={busy} value={form[key]} onChange={event => {
                   const value = event.target.value;
                   if (password && creating) {
@@ -89,7 +97,7 @@ export function AuthPage({ onLogin }: { onLogin: (user: AuthUser) => void }) {
             </div>;
           })}
           {error && <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{error}</p>}
-          <Button type="submit" loading={busy} className="w-full !rounded-full">{busy ? 'Please wait…' : <span className="inline-flex items-center gap-2">{creating ? 'Create account' : 'Sign in'}<ArrowRight size={16}/></span>}</Button>
+          <Button type="submit" loading={busy} className={`w-full !rounded-full ${creating ? '' : 'lg:!text-base'}`}>{busy ? 'Please wait…' : <span className="inline-flex items-center gap-2">{creating ? 'Create account' : 'Sign in'}<ArrowRight size={16}/></span>}</Button>
         </form>
         {creating && <a href="/login" className="mt-5 inline-flex min-h-11 items-center text-sm font-medium text-primary underline">Back to sign in</a>}
       </section>

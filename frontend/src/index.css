@@ -9,42 +9,6 @@
  font-weight: 400;
  font-display: swap;
 }
-@font-face {
- font-family: 'Rajdhani';
- src: url('./assets/fonts/rajdhani-latin-400-normal.woff2') format('woff2');
- font-style: normal;
- font-weight: 400;
- font-display: swap;
-}
-@font-face {
- font-family: 'Rajdhani';
- src: url('./assets/fonts/rajdhani-latin-500-normal.woff2') format('woff2');
- font-style: normal;
- font-weight: 500;
- font-display: swap;
-}
-@font-face {
- font-family: 'Rajdhani';
- src: url('./assets/fonts/rajdhani-latin-600-normal.woff2') format('woff2');
- font-style: normal;
- font-weight: 600;
- font-display: swap;
-}
-@font-face {
- font-family: 'Rajdhani';
- src: url('./assets/fonts/rajdhani-latin-700-normal.woff2') format('woff2');
- font-style: normal;
- font-weight: 700;
- font-display: swap;
-}
-/* Use the installed demo face for letters and keep Rajdhani’s readable numerals. */
-@font-face {
- font-family: 'Estilo Interface';
- src: local('Estilo Free Regular'), local('EstiloFree-Regular');
- font-style: normal;
- font-weight: 400;
- unicode-range: U+0041-005A, U+0061-007A, U+00C0-00FF;
-}
 @layer base {
  body { margin: 0; font-family: var(--font-sans); letter-spacing: var(--tracking-copy); background: rgb(var(--background)); color: rgb(var(--text)); -webkit-font-smoothing: antialiased; }
  button, input, select, textarea { font: inherit; letter-spacing: inherit; }
@@ -119,6 +83,12 @@
  font-size: clamp(2.65rem, 4vw, 4rem);
  line-height: 1.08;
  font-weight: 700;
+}
+.auth-sign-in .auth-display {
+ font-size: clamp(2.85rem, 4.4vw, 5rem);
+}
+@media (min-width: 1024px) {
+ .auth-sign-in .sams-glass-panel { --control-height: 3.5rem; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

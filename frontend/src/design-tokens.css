@@ -85,7 +85,7 @@
   --radius-3xl: 1.5rem;
   --radius-pill: 9999px;
 
-  --font-sans: 'Estilo Interface', 'Rajdhani', -apple-system, BlinkMacSystemFont, 'Inter Variable', Inter, system-ui, sans-serif;
+  --font-sans: 'Inter Variable', Inter, system-ui, sans-serif;
   --font-display: 'Delta Block', var(--font-sans);
   --font-mono: ui-monospace, 'Liberation Mono', monospace;
   --type-caption: .6875rem;
