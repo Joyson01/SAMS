@@ -1,7 +1,6 @@
 import time
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Tuple
-import cv2
+from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 
 from ai_engine.alignment.face_aligner import FaceAligner
@@ -14,7 +13,7 @@ from ai_engine.recognition.arcface import ArcFaceEmbeddingModel
 from ai_engine.recognition.vector_matcher import EnrolledTemplate, VectorMatcher
 from ai_engine.tracking.byte_tracker import ByteFaceTracker, TrackedFace
 from ai_engine.tracking.identity_cache import TrackIdentityCache
-from ai_engine.verification.temporal_verifier import TemporalVerificationResult, TemporalVerifier
+from ai_engine.verification.temporal_verifier import TemporalVerifier
 
 
 @dataclass

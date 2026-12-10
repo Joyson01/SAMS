@@ -21,7 +21,7 @@ test('a failed sign-in leaves the form available and a successful retry opens th
   const user = userEvent.setup();
   render(<AuthPage onLogin={onLogin} />);
 
-  const username = screen.getByLabelText<HTMLInputElement>('Username or email');
+  const username = screen.getByLabelText<HTMLInputElement>('Username, Teacher ID or email');
   const password = screen.getByLabelText<HTMLInputElement>('Password');
   expect(username.placeholder).toBe('e.g. 124name0000');
   expect(password.placeholder).toBe('••••');

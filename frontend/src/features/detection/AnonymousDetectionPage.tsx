@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { apiClient } from '../../services/api';
 import { formatApiErrorMessage } from '../../utils/apiError';
+import { cameraPhotoTypes, prepareCameraPhoto } from '../../utils/prepareCameraPhoto';
 
 type DetectionResult = {
   mode: 'anonymous';
@@ -28,8 +29,21 @@ export function AnonymousDetectionPage() {
     setResult(null);
     setError('');
     setPreview(null);
+    setBusy(true);
+    try {
+      // Phone cameras produce large or HEIC originals: shrink them to fit the server limits.
+      file = await prepareCameraPhoto(file, false, { maxBytes: 14 * 1024 * 1024, maxDimension: 8000, maxPixels: 24_000_000 });
+    } catch (cause) {
+      if (!controller.signal.aborted) {
+        setError(cause instanceof Error ? cause.message : 'This photo could not be read.');
+        setBusy(false);
+      }
+      return;
+    }
+    if (controller.signal.aborted) return;
     if (!file.size || file.size > 15 * 1024 * 1024) {
       setError('Choose a nonempty image up to 15 MB.');
+      setBusy(false);
       return;
     }
     setPreview({ url: URL.createObjectURL(file), name: file.name });
@@ -60,8 +74,8 @@ export function AnonymousDetectionPage() {
     </header>
     <section className="rounded-xl border border-border bg-surface p-4 sm:p-6" aria-busy={busy}>
       <label className="block text-sm font-medium" htmlFor="anonymous-photo">Choose the original photo</label>
-      <p id="anonymous-photo-help" className="mt-1 text-xs text-text-muted">Still JPEG, PNG or WebP · up to 15 MB and 24 megapixels</p>
-      <input id="anonymous-photo" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy}
+      <p id="anonymous-photo-help" className="mt-1 text-xs text-text-muted">JPEG, PNG, WebP or HEIC · large phone photos are resized automatically</p>
+      <input id="anonymous-photo" type="file" accept={cameraPhotoTypes} disabled={busy}
         aria-describedby="anonymous-photo-help" className="mt-4 block w-full max-w-full text-sm"
         onChange={event => {
           const file = event.target.files?.[0];

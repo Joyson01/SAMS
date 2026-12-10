@@ -1,21 +1,21 @@
 import asyncio
+import hashlib
 import logging
 import os
 import time
 import traceback
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple, Set
+from typing import Any, Dict, List, Optional
 
 import cv2
-import numpy as np
-from sqlalchemy import desc, select, func
+from sqlalchemy import delete, desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from backend.app.core.config import settings
 from backend.app.core.teacher_access import assigned_classes
 from backend.app.models.entities import (
+    AttendanceMedia,
     AttendanceRecord,
     AttendanceSession,
     AuditLog,
@@ -34,9 +34,7 @@ from backend.app.schemas.media_attendance import (
 )
 from backend.app.services.attendance_service import AttendanceService, SessionNotFoundError
 from backend.app.services.face_recognition_service import (
-    face_recognition_service,
     UNKNOWN_THRESHOLD,
-    HIGH_CONFIDENCE,
 )
 from backend.app.services.media_processing_service import media_processing_service
 
@@ -220,50 +218,84 @@ class MediaAttendanceService:
         )
 
     @classmethod
+    async def store_video_upload(cls, upload, filename: str, max_bytes: int) -> tuple[Path, int, str]:
+        """Stream an upload to disk in 1 MiB chunks without holding the whole video in memory.
+
+        Returns the stored path, size and SHA-256 (computed while streaming).
+        Raises ValueError("empty") or OverflowError when the size is outside 1..max_bytes;
+        the partial file is removed in both cases.
+        """
+        stored_path = UPLOAD_DIR / f"{os.urandom(8).hex()}_{Path(filename).name.replace(' ', '_')}"
+        size = 0
+        digest = hashlib.sha256()
+        try:
+            with open(stored_path, "wb") as target:
+                while chunk := await upload.read(1024 * 1024):
+                    size += len(chunk)
+                    if size > max_bytes:
+                        raise OverflowError(size)
+                    digest.update(chunk)
+                    await asyncio.to_thread(target.write, chunk)
+            if size == 0:
+                raise ValueError("empty")
+        except BaseException:
+            stored_path.unlink(missing_ok=True)
+            raise
+        return stored_path, size, digest.hexdigest()
+
+    @staticmethod
+    def _probe_video(path: Path) -> tuple[int, float, int, int]:
+        cap = cv2.VideoCapture(str(path))
+        try:
+            if not cap.isOpened():
+                return 0, 0.0, 0, 0
+            return (int(cap.get(cv2.CAP_PROP_FRAME_COUNT)), cap.get(cv2.CAP_PROP_FPS) or 25.0,
+                    int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT)))
+        finally:
+            cap.release()
+
+    @classmethod
     async def create_video_job(
         cls,
         db: AsyncSession,
         session_id: str,
-        video_bytes: bytes,
-        filename: str,
+        video_bytes: Optional[bytes] = None,
+        filename: str = "recorded_lecture.mp4",
         created_by: Optional[str] = None,
+        stored_path: Optional[Path] = None,
+        file_size: Optional[int] = None,
     ) -> MediaProcessingJob:
-        """Uploads a video and initializes a background MediaProcessingJob."""
+        """Initialise a background MediaProcessingJob from bytes or an already streamed file."""
         session_res = await db.execute(
             select(AttendanceSession).where(AttendanceSession.id == session_id)
         )
         session_obj = session_res.scalars().first()
         if not session_obj:
+            if stored_path is not None:
+                stored_path.unlink(missing_ok=True)
             raise SessionNotFoundError(f"Attendance session '{session_id}' not found.")
 
-        file_id = os.urandom(8).hex()
-        safe_name = Path(filename).name.replace(" ", "_")
-        stored_path = UPLOAD_DIR / f"{file_id}_{safe_name}"
-        stored_path.write_bytes(video_bytes)
+        if stored_path is None:
+            if not video_bytes:
+                raise ValueError("Uploaded video is empty.")
+            stored_path = UPLOAD_DIR / f"{os.urandom(8).hex()}_{Path(filename).name.replace(' ', '_')}"
+            await asyncio.to_thread(stored_path.write_bytes, video_bytes)
+            file_size = len(video_bytes)
 
-        cap = cv2.VideoCapture(str(stored_path))
-        if not cap.isOpened():
-            stored_path.unlink(missing_ok=True)
-            raise ValueError("Uploaded file is not a decodable video format. Supported: MP4, AVI, MKV, WebM, MOV.")
-
-        total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+        # OpenCV blocks: probe the file in a worker thread, not on the event loop.
+        total_frames, video_fps, width, height = await asyncio.to_thread(cls._probe_video, stored_path)
         if total_frames <= 0:
-            cap.release()
             stored_path.unlink(missing_ok=True)
-            raise ValueError("Uploaded video contains 0 readable frames.")
-
-        video_fps = cap.get(cv2.CAP_PROP_FPS) or 25.0
-        width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
-        height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+            raise ValueError("Uploaded file is not a decodable video with readable frames. "
+                             "Supported: MP4, AVI, MKV, WebM, MOV.")
         duration_sec = round(total_frames / video_fps, 2) if video_fps > 0 else 0.0
-        cap.release()
 
         job = MediaProcessingJob(
             session_id=session_id,
             media_type="VIDEO",
             filename=filename,
             file_path=str(stored_path),
-            file_size_bytes=len(video_bytes),
+            file_size_bytes=file_size or 0,
             duration_sec=duration_sec,
             resolution=f"{width}x{height}",
             status="QUEUED",
@@ -316,14 +348,18 @@ class MediaAttendanceService:
                 session_id = job.session_id
                 filename = job.filename
 
-            # Run video processing through media_processing_service
+            # Recognition only runs in the worker thread (session_id=None means no writes there);
+            # attendance is then marked through the ORM so it lands in the configured database.
             video_result = await asyncio.to_thread(
                 media_processing_service.process_video_attendance,
                 video_input=file_path,
-                session_id=session_id,
+                session_id=None,
                 sample_rate=sample_fps,
                 filename=filename,
             )
+            if session_id:
+                async with _get_db() as db:
+                    await cls._mark_video_attendance(db, session_id, video_result)
 
             # Update job state
             async with _get_db() as db:
@@ -378,6 +414,61 @@ class MediaAttendanceService:
             _active_cancellation_events.pop(job_id, None)
 
     @classmethod
+    async def _mark_video_attendance(cls, db: AsyncSession, session_id: str, video_result: Dict[str, Any]) -> None:
+        """Mark verified video matches for students on the session roster; update the result in place."""
+        from backend.app.services.photo_attendance_service import eligible_photo_students
+
+        session = await db.get(AttendanceSession, session_id)
+        if session is None:
+            raise SessionNotFoundError(session_id)
+        try:
+            roster = await eligible_photo_students(db, session)
+        except Exception:  # Inconsistent lab-batch scope: fall back to the whole class.
+            roster = list((await db.scalars(select(Student).where(
+                Student.class_name == session.class_name, Student.status == "ACTIVE"
+            ))).all())
+        by_key: Dict[str, Student] = {}
+        for student in roster:
+            by_key[student.id] = student
+            by_key[student.student_code] = student
+
+        present = {"PRESENT", "MANUAL_PRESENT", "LATE", "MANUAL_LATE", "EXCUSED", "MANUAL_EXCUSED"}
+        existing = {r.student_id: r.status for r in (await db.scalars(
+            select(AttendanceRecord).where(AttendanceRecord.session_id == session_id)
+        )).all()}
+
+        payloads: List[AttendanceMarkPayload] = []
+        marked = duplicates = 0
+        for item in video_result.get("results", []):
+            student = by_key.get(str(item.get("student_id")))
+            item.update(attendance_marked=False, already_present=False)
+            if student is None:
+                item["status"] = "not_in_roster"
+                continue
+            item.update(student_id=student.id, student_code=student.student_code, roll_number=student.roll_number,
+                        student_name=f"{student.first_name} {student.last_name}".strip())
+            if existing.get(student.id, "").upper() in present:
+                item.update(status="already_marked", already_present=True)
+                duplicates += 1
+                continue
+            payloads.append(AttendanceMarkPayload(
+                student_id=student.id, confidence=min(1.0, max(0.0, float(item.get("similarity", 0.0)))),
+                status="PRESENT", source="MEDIA_VIDEO",
+                remarks=f"Video: {item.get('time_range', '')} ({item.get('detections', 0)} detections)",
+            ))
+            item.update(status="recognized", attendance_marked=True)
+            marked += 1
+        if payloads:
+            # Matches the previous behaviour: recorded lectures may be uploaded after the session closes.
+            await AttendanceService.mark_attendance_batch(db, session_id, payloads, allow_non_active=True)
+        video_result["attendance_marked"] = marked
+        video_result["duplicates_skipped"] = duplicates
+        names = {i["student_id"]: i for i in video_result.get("results", [])}
+        for rec in video_result.get("recognized_students", []):
+            rec.update({k: v for k, v in names.get(rec.get("student_id"), {}).items()
+                        if k in {"student_name", "student_code", "roll_number"}})
+
+    @classmethod
     async def cancel_job(cls, db: AsyncSession, job_id: str) -> bool:
         """Signals cancellation to a running background video job."""
         if job_id in _active_cancellation_events:
@@ -387,7 +478,7 @@ class MediaAttendanceService:
         if not job:
             return False
 
-        if job.status in ["QUEUED", "PROCESSING"]:
+        if job.status in ["QUEUED", "PROCESSING", "AWAITING_VERIFICATION"]:
             job.status = "CANCELLED"
             job.completed_at = _utc_now()
             await db.commit()
@@ -405,6 +496,11 @@ class MediaAttendanceService:
             p = Path(job.file_path)
             p.unlink(missing_ok=True)
 
+        # A video never used (deleted while awaiting a capture-time decision) leaves no evidence row,
+        # so the same file can be uploaded again. Used or overridden media keeps its row.
+        if job.started_at is None and job.status in {"AWAITING_VERIFICATION", "CANCELLED"}:
+            await db.execute(delete(AttendanceMedia).where(
+                AttendanceMedia.job_id == job_id, AttendanceMedia.override_at.is_(None)))
         await db.delete(job)
         await db.commit()
         return True
@@ -422,7 +518,7 @@ class MediaAttendanceService:
         if not job:
             return None
 
-        return MediaJobResponse(
+        response = MediaJobResponse(
             id=job.id,
             session_id=job.session_id,
             session_subject=job.session.subject if job.session else None,
@@ -448,6 +544,21 @@ class MediaAttendanceService:
             completed_at=job.completed_at,
             created_at=job.created_at,
         )
+        return (await cls.attach_verification(db, [response]))[0]
+
+    @staticmethod
+    async def attach_verification(db: AsyncSession, responses: List[MediaJobResponse]) -> List[MediaJobResponse]:
+        """Add each video's capture-time check (attendance_media) to its job response."""
+        from backend.app.services.media_evidence import public_evidence
+
+        ids = [r.id for r in responses]
+        if ids:
+            rows = (await db.scalars(select(AttendanceMedia).where(AttendanceMedia.job_id.in_(ids)))).all()
+            by_job = {row.job_id: row for row in rows}
+            for response in responses:
+                if response.id in by_job:
+                    response.verification = public_evidence(by_job[response.id])
+        return responses
 
     @classmethod
     async def list_jobs(
@@ -475,7 +586,7 @@ class MediaAttendanceService:
         res = await db.execute(query)
         jobs = res.scalars().all()
 
-        return [
+        responses = [
             MediaJobResponse(
                 id=j.id,
                 session_id=j.session_id,
@@ -504,3 +615,4 @@ class MediaAttendanceService:
             )
             for j in jobs
         ]
+        return await cls.attach_verification(db, responses)

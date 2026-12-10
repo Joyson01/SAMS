@@ -17,7 +17,7 @@ from playwright.sync_api import sync_playwright
 
 from scripts.smoke_test import isolated_server
 
-WIDTHS = (320, 375, 430, 768, 1024, 1440, 1920)
+WIDTHS = (320, 375, 390, 430, 768, 1024, 1280, 1440, 1920)
 ROLES = ("ADMIN", "FACULTY", "HOD", "STUDENT", "OPERATOR")
 AXE_AUDIT = """async () => (await axe.run(document, {
   runOnly: {type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}
@@ -168,6 +168,12 @@ def audit(base, output, password):
                 current[1] = label
                 page.set_viewport_size({"width": 1440, "height": 900})
                 button = nav.get_by_role("button", name=label, exact=True)
+                # Optional prompts (e.g. the student face-setup reminder) open after data loads;
+                # close any open dialog the way a user would before navigating.
+                dialog = page.locator(".ui-dialog-viewport")
+                if dialog.count():
+                    page.keyboard.press("Escape")
+                    dialog.first.wait_for(state="detached")
                 button.click()
                 page.wait_for_load_state("networkidle")
                 assert button.get_attribute("aria-current") == "page", (role, label)

@@ -1,3 +1,4 @@
+import type { MediaEvidence } from '../features/media/MediaVerification';
 export interface MediaAttendanceItem {
   student_id?: string | null;
   student_name: string;
@@ -78,8 +79,10 @@ export interface MediaJobResponse {
   file_size_bytes?: number | null;
   duration_sec?: number | null;
   resolution?: string | null;
-  status: 'QUEUED' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | 'CANCELLED';
+  /** AWAITING_VERIFICATION: the capture-time check needs a teacher's decision; nothing is processed yet. */
+  status: 'AWAITING_VERIFICATION' | 'QUEUED' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | 'CANCELLED';
   progress_pct: number;
+  verification?: MediaEvidence | null;
   frames_total: number;
   frames_processed: number;
   faces_detected_total: number;

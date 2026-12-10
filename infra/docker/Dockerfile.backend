@@ -2,13 +2,17 @@ FROM python:3.11-slim
 
 WORKDIR /app
 
-# Install system dependencies for OpenCV and PostgreSQL
+# System dependencies: OpenCV, PostgreSQL client builds, and ffprobe/exiftool for
+# reading capture times from attendance photos and videos (optional; without them
+# videos and HEIC photos report METADATA_UNAVAILABLE).
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     libgl1 \
     libglib2.0-0 \
     libgomp1 \
     curl \
+    ffmpeg \
+    libimage-exiftool-perl \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.lock ./

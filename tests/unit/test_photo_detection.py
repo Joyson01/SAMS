@@ -86,3 +86,26 @@ def test_small_face_identity_requires_review(monkeypatch):
     assert result['similarity'] == 1
     assert result['bucket'] == 'NEEDS_REVIEW'
     assert 'small_face' in result['quality_flags']
+
+
+def test_tiles_use_native_tile_network_size(monkeypatch):
+    from ai_engine.detection import scrfd
+    from ai_engine.detection.photo import PhotoDetector
+
+    calls = []
+
+    class Detector:
+        def __init__(self, det_size, min_face_size):
+            self.det_size = det_size
+
+        def detect(self, image):
+            calls.append((self.det_size, image.shape[:2]))
+            return []
+
+    monkeypatch.setattr(scrfd, 'SCRFDFaceDetector', Detector)
+    PhotoDetector(det_size=1280, tile_size=640, overlap=0.2, tile_det_size=640).detect(
+        np.zeros((640, 1100, 3), dtype=np.uint8)
+    )
+    assert calls[0] == ((1280, 1280), (640, 1100))
+    tiles = calls[1:-1]  # last call: empty-result retry at camera size
+    assert tiles and all(size == (640, 640) and shape[0] <= 640 and shape[1] <= 640 for size, shape in tiles)

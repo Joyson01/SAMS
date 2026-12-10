@@ -5,12 +5,11 @@ Implements OpenCV frame-by-frame streaming, multi-frame accumulation voting,
 duplicate attendance protection, and annotated visualization generation.
 """
 
-import os
 import time
 import uuid
 import logging
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple, Set
+from typing import Any, Dict, List, Optional, Set
 
 import cv2
 import numpy as np
@@ -74,10 +73,7 @@ class MediaProcessingService:
             if image is None:
                 raise ValueError("Could not decode image from provided byte buffer.")
             stem = Path(filename).stem
-            # Save uploaded copy
-            file_id = uuid.uuid4().hex[:8]
-            save_path = UPLOADS_IMAGES_DIR / f"{file_id}_{Path(filename).name}"
-            cv2.imwrite(str(save_path), image)
+            # The raw upload is not kept on disk: it was never read again and retained face photos.
         elif isinstance(image_input, np.ndarray):
             image = image_input.copy()
             stem = Path(filename).stem

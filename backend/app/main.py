@@ -86,9 +86,9 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.VERSION,
-    openapi_url=f"{settings.API_V1_STR}/openapi.json",
-    docs_url=f"{settings.API_V1_STR}/docs",
-    redoc_url=f"{settings.API_V1_STR}/redoc",
+    openapi_url=f"{settings.API_V1_STR}/openapi.json" if settings.api_docs_enabled else None,
+    docs_url=f"{settings.API_V1_STR}/docs" if settings.api_docs_enabled else None,
+    redoc_url=f"{settings.API_V1_STR}/redoc" if settings.api_docs_enabled else None,
     lifespan=lifespan,
 )
 
@@ -333,7 +333,7 @@ async def root(request: Request):
         "name": settings.PROJECT_NAME,
         "version": settings.VERSION,
         "environment": settings.ENVIRONMENT,
-        "docs_url": f"{settings.API_V1_STR}/docs",
+        "docs_url": f"{settings.API_V1_STR}/docs" if settings.api_docs_enabled else None,
         "health_url": f"{settings.API_V1_STR}/health",
     }
 

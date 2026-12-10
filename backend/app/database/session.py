@@ -1,4 +1,3 @@
-import os
 import time
 from pathlib import Path
 from typing import AsyncGenerator, Tuple
@@ -170,6 +169,11 @@ async def init_db_schema() -> None:
 
         additions = [
             ("users", "department", "VARCHAR(64)"),
+            ("users", "staff_code", "VARCHAR(16)"),
+            ("users", "phone", "VARCHAR(32)"),
+            ("users", "designation", "VARCHAR(64)"),
+            ("users", "joined_on", "DATE"),
+            ("users", "last_login_at", "TIMESTAMP"),
             (
                 "students",
                 "batch_id",
@@ -215,6 +219,10 @@ async def init_db_schema() -> None:
             )
             if col not in columns:
                 await conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {col} {col_type}"))
+        await conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_users_staff_code ON users (staff_code)"))
+        from backend.app.services.staff_codes import assign_missing_staff_codes
+
+        await conn.run_sync(assign_missing_staff_codes)
         from backend.app.database.photo_scope import backfill_photo_scope
 
         await conn.run_sync(backfill_photo_scope)

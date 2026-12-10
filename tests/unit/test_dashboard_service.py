@@ -2,6 +2,7 @@ from datetime import date, datetime, time, timedelta, timezone
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.app.core.clock import institution_tz
 from backend.app.schemas.attendance import AttendanceMarkPayload, SessionCreate
 from backend.app.schemas.camera import CameraCreate
 from backend.app.schemas.class_section import ClassSectionCreate
@@ -77,9 +78,9 @@ async def test_dashboard_summary_with_real_academic_workflow(test_db_session: As
     )
 
     # 4. Schedule and Start Attendance Session
-    now_utc = datetime.now(timezone.utc)
-    curr_start = (now_utc - timedelta(minutes=5)).time()
-    curr_end = (now_utc + timedelta(minutes=55)).time()
+    now_local = datetime.now(institution_tz())  # lecture times are institution-local
+    curr_start = (now_local - timedelta(minutes=5)).time().replace(tzinfo=None)
+    curr_end = (now_local + timedelta(minutes=55)).time().replace(tzinfo=None)
 
     sess = await AttendanceService.create_session(
         test_db_session,

@@ -17,6 +17,8 @@ interface DashboardLayoutProps {
   setActiveTab: (tab: string) => void;
 }
 
+const profilePage: Record<string, string> = { STUDENT: 'student-profile', FACULTY: 'teacher-profile' };
+
 const studentShortcuts = ['student-overview', 'my-timetable', 'my-attendance', 'messages']
   .map(id => pages.find(page => page.id === id)!);
 
@@ -64,8 +66,8 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
           role={role}
           activeTab={activeTab}
           openChat={openChat}
-          onLogout={student ? onLogout : undefined}
-          onOpenProfile={student ? () => setActiveTab('student-profile') : undefined}
+          onLogout={onLogout}
+          onOpenProfile={profilePage[role ?? ''] ? () => setActiveTab(profilePage[role ?? '']) : undefined}
           onToggleMobileMenu={() => setMobileMenuOpen(!mobileMenuOpen)}
         />
         <main

@@ -41,6 +41,14 @@ async def seed(db):
     return session, student
 
 
+def media(preview_response, reason="Synthetic test photo has no capture metadata"):
+    """Capture-time approvals for every previewed photo (test images carry no EXIF)."""
+    return [
+        {"media_ref": image["media"]["media_ref"], "override_reason": reason}
+        for image in preview_response.json()["images"]
+    ]
+
+
 async def preview(client, session):
     data = io.BytesIO()
     Image.new("RGB", (100, 100), "white").save(data, format="PNG")
@@ -87,6 +95,7 @@ async def test_preview_confirm_idempotent(staff_client, test_db_session, monkeyp
     payload = {
         "session_id": session.id,
         "selections": [{"student_id": student.id, "face_ref": face["face_ref"]}],
+        "media": media(response),
     }
     for _ in range(2):
         result = await staff_client.post(
@@ -149,6 +158,7 @@ async def test_unknown_and_protected(
         json={
             "session_id": session.id,
             "selections": [{"student_id": student.id, "face_ref": face["face_ref"]}],
+            "media": media(response),
         },
     )
     if bucket == "UNKNOWN":
@@ -287,6 +297,7 @@ async def test_absence_recovers(staff_client, test_db_session, monkeypatch):
         json={
             "session_id": session.id,
             "selections": [{"student_id": student.id, "face_ref": face["face_ref"]}],
+            "media": media(response),
         },
     )
     assert response.status_code == 200, response.text
@@ -383,8 +394,9 @@ async def test_concurrent_confirm_has_one_record(tmp_path):
     from backend.app.database.base import Base
     from backend.app.models.entities import User
     from backend.app.services.attendance_service import AttendanceService
-    from backend.app.api.v1.photo_attendance import PhotoSelection
+    from backend.app.api.v1.photo_attendance import MediaApproval, PhotoSelection
     from backend.app.core.security import _create_token
+    from backend.app.services.media_evidence import sign_media
 
     engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path}/race.db")
     async with engine.begin() as conn:
@@ -414,6 +426,11 @@ async def test_concurrent_confirm_has_one_record(tmp_path):
             timedelta(minutes=15),
             "photo_evidence",
         )
+        media_ref = sign_media(
+            {"image": "digest", "sha256": "digest", "media_type": "IMAGE", "capture_method": "UPLOAD",
+             "filename": "class.jpg", "verification": {"status": "VERIFIED"}, "reuse": []},
+            user.id, session.id,
+        )
         session_id, student_id, actor_id = session.id, student.id, user.id
 
     async def confirm_one():
@@ -423,6 +440,7 @@ async def test_concurrent_confirm_has_one_record(tmp_path):
                 session_id,
                 [PhotoSelection(student_id=student_id, face_ref=token)],
                 actor_id,
+                [MediaApproval(media_ref=media_ref)],
             )
 
     results = await asyncio.gather(confirm_one(), confirm_one())

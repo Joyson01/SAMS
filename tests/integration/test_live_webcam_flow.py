@@ -1,3 +1,4 @@
+from backend.app.core.clock import institution_tz
 from datetime import datetime,timezone,timedelta
 from pathlib import Path
 import pytest
@@ -16,7 +17,7 @@ async def test_live_face_consensus_close_and_isolation(staff_client):
     assert (await c.post(f'/api/v1/student-profiles/{ids[0]}/consent',json={'accepted':True})).status_code == 200
     r=await c.post(f'/api/v1/students/{ids[0]}/enroll',files={'file':('face.jpg',image,'image/jpeg')},data={'pose_type':'FRONT'})
     assert r.json()['success'],r.text
-    now=datetime.now(timezone.utc)
+    now=datetime.now(institution_tz())  # sessions use institution-local wall-clock times
     r=await c.post('/api/v1/attendance/sessions',json=dict(class_name='LIVE-A',subject='CV',room='Laptop',scheduled_date=now.date().isoformat(),start_time=now.time().replace(tzinfo=None).isoformat(),end_time=(now+timedelta(minutes=30)).time().replace(tzinfo=None).isoformat()))
     assert r.status_code==201,r.text
     sid=r.json()['id']

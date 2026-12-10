@@ -40,8 +40,10 @@ def pose_matches(pose, target):
     return False
 
 def decode_face_image(data):
-    if not data or len(data)>10*1024*1024:
-        raise HTTPException(413,'Upload a nonempty image under 10 MB.')
+    if not data:
+        raise HTTPException(400,'Upload a nonempty image.')
+    if len(data)>10*1024*1024:
+        raise HTTPException(413,'Upload an image under 10 MB.')
     image=cv2.imdecode(np.frombuffer(data,np.uint8),cv2.IMREAD_COLOR)
     if image is None:
         raise HTTPException(422,'Cannot decode image. Use JPEG or PNG.')

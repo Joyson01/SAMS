@@ -205,7 +205,7 @@ async def import_curriculum():
             )
             db.add(teb_class)
             await db.flush()
-            print(f"  ✓ Created Class Section: TE-B (Department: Computer Engineering)")
+            print("  ✓ Created Class Section: TE-B (Department: Computer Engineering)")
         else:
             teb_class.department = "Computer Engineering"
             teb_class.effective_from = "15/06/2026"
@@ -303,10 +303,10 @@ async def import_curriculum():
         await db.commit()
 
         print("------------------------------------------------------------")
-        print(f"  🎉 Curriculum Import Completed Successfully!")
+        print("  🎉 Curriculum Import Completed Successfully!")
         print(f"  📚 Total Subjects Imported: {len(OFFICIAL_SUBJECTS)}")
         print(f"  ⭐ Total Curriculum Credits: {total_credits} (Validation: 22/22 Credits)")
-        print(f"  🏫 Class Section: TE-B (Effective From: 15/06/2026)")
+        print("  🏫 Class Section: TE-B (Effective From: 15/06/2026)")
         print(f"  🗓️  Timetable Slots Generated: {tt_count}")
         print("============================================================")
 

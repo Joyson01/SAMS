@@ -9,6 +9,13 @@ export interface AuthUser {
   role: string;
   is_active: boolean;
   created_at: string;
+  /** Teacher ID (TCH0001) for FACULTY and HOD accounts; also accepted at sign-in. */
+  staff_code?: string | null;
+  department?: string | null;
+  phone?: string | null;
+  designation?: string | null;
+  joined_on?: string | null;
+  last_login_at?: string | null;
 }
 
 export interface AuthTokenResponse {

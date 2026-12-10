@@ -15,7 +15,7 @@ from backend.app.models.entities import Student, User, UserStudentLink
 
 from backend.app.services.audit_service import record_student_activity
 from backend.app.services.chat_office import MAX_FIELDS
-from backend.app.services.chat_attachments import MAX_ATTACHMENT_BYTES, read_attachment, process_office, attachment_response
+from backend.app.services.chat_attachments import MAX_ATTACHMENT_BYTES, MAX_ATTACHMENT_MB, read_attachment, process_office, attachment_response
 
 router = APIRouter(prefix="/student-portal", tags=["Student Portal"])
 
@@ -202,7 +202,7 @@ async def share_office_edit(peer_id: str, message_id: str, payload: OfficeEdits,
         raise HTTPException(422, "Change between 1 and 500 fields.")
     content = await process_office(attachment, edits, formats)
     if len(content) > MAX_ATTACHMENT_BYTES:
-        raise HTTPException(413, "The edited file exceeds 10 MB.")
+        raise HTTPException(413, f"The edited file exceeds {MAX_ATTACHMENT_MB} MB.")
     extension_index = attachment.filename.rfind(".")
     extension = attachment.filename[extension_index:]
     name = "Edited - " + attachment.filename[:extension_index][:246 - len(extension)] + extension

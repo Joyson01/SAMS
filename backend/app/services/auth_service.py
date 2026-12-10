@@ -5,6 +5,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from backend.app.services.staff_codes import PATTERN as staff_code_pattern, STAFF_ROLES, next_staff_code, normalize_login
 from backend.app.services.audit_service import record_activity, record_student_activity
 from backend.app.core.security import decode_access_token
 
@@ -63,6 +64,8 @@ class AuthService:
             if not department or known_department is None:
                 raise HTTPException(422, "Select a department with an existing class for the HOD account.")
 
+        if staff_code_pattern.match(register_in.username.strip().upper()):
+            raise HTTPException(422, "Usernames like TCH0001 are reserved for Teacher IDs.")
         query = select(User).where(
             or_(User.username == register_in.username, User.email == register_in.email)
         )
@@ -81,6 +84,11 @@ class AuthService:
             department=department,
             is_active=True,
         )
+        if role in STAFF_ROLES:
+            user.staff_code = await next_staff_code(db)
+            user.phone = (register_in.phone or "").strip() or None
+            user.designation = (register_in.designation or "").strip() or None
+            user.joined_on = register_in.joined_on
         db.add(user)
         try:
             if actor is None:
@@ -108,6 +116,7 @@ class AuthService:
         )
         refresh_token = create_refresh_token({"sub": user.id, "sid": session_id})
         if interactive:
+            user.last_login_at = now
             record_auth_event(db, user, "SIGN_IN")
         await db.commit()
         return TokenResponse(
@@ -120,8 +129,9 @@ class AuthService:
 
     @classmethod
     async def authenticate_user(cls, db: AsyncSession, username_or_email: str, password: str) -> TokenResponse:
+        login = normalize_login(username_or_email)
         query = select(User).where(
-            or_(User.username == username_or_email, User.email == username_or_email)
+            or_(User.username == login, User.email == login, User.staff_code == login)
         )
         user = (await db.execute(query)).scalars().first()
         valid_password = await asyncio.to_thread(verify_password, password, user.password_hash if user else DUMMY_PASSWORD_HASH)
@@ -130,7 +140,7 @@ class AuthService:
             await db.commit()
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid username/email or password.",
+                detail="Invalid username, Teacher ID, email or password.",
                 headers={"WWW-Authenticate": "Bearer"},
             )
         if not user.is_active:

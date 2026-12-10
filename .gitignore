@@ -33,3 +33,25 @@ outputs/*_detected.jpg
 embeddings/*.npy
 
 /data/.biometric.key
+backups/
+*.dump
+*.dump.sha256
+*.pem
+*.ppk
+data/enrollment_images/
+
+# Runtime output can contain face crops, logs with names, or large demo builds.
+logs/*
+!logs/.gitkeep
+outputs/*
+!outputs/.gitkeep
+
+# Private keys and certificates
+*.key
+*.pem
+*.p12
+*.pfx
+infra/certs/*
+!infra/certs/.gitkeep
+
+.ruff_cache/

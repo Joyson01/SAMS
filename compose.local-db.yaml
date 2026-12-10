@@ -1,0 +1,23 @@
+services:
+  local-postgres:
+    image: pgvector/pgvector:pg16
+    container_name: sams_local_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${LOCAL_PG_USER:-sams_dev}
+      POSTGRES_PASSWORD: ${LOCAL_PG_PASSWORD:?Set LOCAL_PG_PASSWORD in .env}
+      POSTGRES_DB: ${LOCAL_PG_DB:-sams_local}
+    ports:
+      - "127.0.0.1:${LOCAL_PG_PORT:-5432}:5432"
+    volumes:
+      - sams_local_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${LOCAL_PG_USER:-sams_dev} -d ${LOCAL_PG_DB:-sams_local}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  sams_local_pgdata:
+    driver: local

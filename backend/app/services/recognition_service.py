@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from ai_engine.base import DecisionState, RecognitionResult
+from ai_engine.base import DecisionState
 from ai_engine.pipeline.face_pipeline import FaceRecognitionPipeline
 from ai_engine.recognition.vector_matcher import EnrolledTemplate
 from ai_engine.tracking.byte_tracker import ByteFaceTracker

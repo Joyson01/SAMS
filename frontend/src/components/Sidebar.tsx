@@ -3,7 +3,7 @@ import { LogOut, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 import { ConfirmDialog, IconButton } from './ui';
 import { StudentAvatar } from './ui/StudentAvatar';
 import { useDialog } from './ui/useDialog';
-import { accentNavigation, pages } from '../layouts/navigation';
+import { accentNavigation, navigationGroups } from '../layouts/navigation';
 
 interface SidebarProps {
   role?: string;
@@ -36,18 +36,17 @@ export function Sidebar({ role = '', userName = '', avatarUrl, onLogout, activeT
   }
 
   function content(compact: boolean, mobile: boolean) {
-    const rolePages = pages.filter(page => page.roles.includes(role));
-    const groups = [...new Set(rolePages.map(page => page.group))];
+    const groups = navigationGroups(role);
     return <>
       <div className="shell-brand flex h-16 shrink-0 items-center gap-2.5 px-4">
-        <img src="/sams-mark.png" alt={compact ? 'SAMS' : ''} width="36" height="36" className="h-9 w-9 shrink-0 rounded-xl" />
+        <img src="/sams-mark.png?v=3" alt={compact ? 'SAMS' : ''} width="36" height="36" className="h-9 w-9 shrink-0 rounded-xl" />
         {!compact && <span className="min-w-0 flex-1 text-lg font-semibold tracking-tight">SAMS</span>}
         {mobile && <IconButton label="Close sidebar" onClick={onCloseMobile}><X size={18}/></IconButton>}
       </div>
       <nav aria-label={role === 'STUDENT' ? 'Student navigation' : 'Main navigation'} className="sidebar-nav flex-1 overflow-y-auto px-2.5 py-3">
-        {groups.map(group => <div key={group} className="shell-nav-group">
+        {groups.map(({ group, pages: groupPages }) => <div key={group} className="shell-nav-group">
           {!compact && <p className="mb-1 px-3 text-xs font-semibold text-text-muted">{group}</p>}
-          {rolePages.filter(page => page.group === group).map(({id, label, icon: Icon}) =>
+          {groupPages.map(({id, label, icon: Icon}) =>
             <button type="button" key={id} aria-label={label} title={compact ? label : undefined} aria-current={activeTab === id ? 'page' : undefined}
               className={'shell-nav-item' + (compact ? ' is-compact' : '')}
               onClick={event => { if (id !== activeTab && !mobile) accentNavigation(event.currentTarget); setActiveTab(id); }}>

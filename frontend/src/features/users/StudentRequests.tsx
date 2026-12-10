@@ -1,15 +1,18 @@
+import { isAxiosError } from 'axios';
 import { PageSkeleton } from '../../components/ui/Skeleton';
 import { designColor } from '../../utils/designColor';
 import { createElement, lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { Camera, Check, ChevronDown, ImagePlus, ScanFace, Upload } from 'lucide-react';
+import { Camera, Check, ChevronDown, Film, ImagePlus, ScanFace, Upload } from 'lucide-react';
 import type { FrameResult } from '../../components/camera/WebcamPanel';
 import { Button } from '../../components/ui';
 import { apiClient } from '../../services/api';
 import { formatApiErrorMessage } from '../../utils/apiError';
 import { loadRecognitionEffects } from '../../utils/recognitionEffects';
 import { cameraPhotoTypes, prepareCameraPhoto } from '../../utils/prepareCameraPhoto';
+import { CheckedImage, matchStatusLabel as statusLabel, type MatchResult } from './faceMatchShared';
 
 const WebcamPanel = lazy(() => import('../../components/camera/WebcamPanel').then(module => ({ default: module.WebcamPanel })));
+const VideoFaceCheck = lazy(() => import('./VideoFaceCheck').then(module => ({ default: module.VideoFaceCheck })));
 
 export type StudentRequest = {
   id: string;
@@ -336,24 +339,6 @@ export function FaceRequests({ state, onSaved }: { state: RequestState; onSaved:
   </section>;
 }
 
-type DetectedMatch = {
-  bbox: [number, number, number, number];
-  quality_flags?: string[];
-} & (
-  { status: 'VERIFIED'; name: string; similarity: number }
-  | { status: 'NEEDS_REVIEW'; name?: string; similarity?: number }
-  | { status: 'UNKNOWN' | 'LOW_QUALITY' }
-);
-
-type MatchResult = {
-  width: number;
-  height: number;
-  faces: DetectedMatch[];
-  gallery_size: number;
-  latency_ms: number;
-  verified_threshold: number;
-};
-
 export function FaceUpdateForm({ state, onSaved }: { state: RequestState; onSaved: () => void }) {
   const [notice, setNotice] = useState('');
   const [reason, setReason] = useState('');
@@ -396,7 +381,7 @@ export function FaceMatchPanel() {
   const [preview, setPreview] = useState<{ url: string; match: MatchResult }>();
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview.url); }, [preview]);
 
-  const [source, setSource] = useState<'camera' | 'upload'>('camera');
+  const [source, setSource] = useState<'camera' | 'upload' | 'video'>('camera');
   const request = useRef<AbortController>();
   useEffect(() => () => request.current?.abort(), []);
 
@@ -408,20 +393,19 @@ export function FaceMatchPanel() {
     setError('');
   }
 
-  const statusLabel = (face: DetectedMatch) => {
-    switch (face.status) {
-      case 'VERIFIED': return face.name + ' · Match';
-      case 'NEEDS_REVIEW': return face.name ? `Possible match: ${face.name}` : 'Uncertain match';
-      case 'LOW_QUALITY': return 'Could not check';
-      default: return 'Unknown';
-    }
-  };
-
   async function analyze(photo: Blob, signal: AbortSignal, live = false) {
     const payload = new FormData();
     payload.append('file', photo, photo.type === 'image/png' ? 'face.png' : 'face.jpg');
-    const { data } = await apiClient.post<MatchResult>('/student-portal/face/match', payload, { signal, params: { live, photo: !live } });
+    const { data } = await apiClient.post<MatchResult>('/student-portal/face/match', payload, { signal, timeout: live ? 30000 : 85000, params: { live, photo: !live } });
     if (!signal.aborted) setResult(data);
+    return data;
+  }
+
+  async function analyzeVideoFrame(frame: Blob, signal: AbortSignal) {
+    const payload = new FormData();
+    payload.append('file', frame, 'frame.jpg');
+    // live=true: same class-scoped check as the camera, with at most one audit entry per minute.
+    const { data } = await apiClient.post<MatchResult>('/student-portal/face/match', payload, { signal, timeout: 30000, params: { live: true } });
     return data;
   }
 
@@ -445,12 +429,18 @@ export function FaceMatchPanel() {
     setResult(null);
     setError('');
     try {
-      const prepared = await prepareCameraPhoto(photo, true);
+      // Uploaded photos always get the full scan: whole image plus overlapping tiles, so distant faces are found too.
+      const prepared = await prepareCameraPhoto(photo, true, { maxDimension: 2000, maxBytes: 1536 * 1024 });
       if (controller.signal.aborted) return;
       const data = await analyze(prepared, controller.signal);
       if (!controller.signal.aborted) setPreview({ url: URL.createObjectURL(prepared), match: data });
     } catch (err) {
-      if (!controller.signal.aborted) setError(formatApiErrorMessage(err, 'Could not check your face match.'));
+      if (!controller.signal.aborted) {
+        const timedOut = isAxiosError(err) && (err.code === 'ECONNABORTED' || err.code === 'ETIMEDOUT');
+        setError(timedOut
+          ? 'This photo took too long to check. Try a closer photo with fewer faces.'
+          : formatApiErrorMessage(err, 'Could not check your face match.'));
+      }
     } finally {
       if (request.current === controller) { request.current = undefined; setBusy(false); }
     }
@@ -459,57 +449,39 @@ export function FaceMatchPanel() {
   const matchCount = result?.faces.filter(face => face.status === 'VERIFIED').length ?? 0;
 
   return <div className="min-w-0 space-y-4">
-    <p className="text-sm text-text-muted">Use your camera or a photo to check for a match in your class and division. This test leaves attendance unchanged.</p>
+    <p className="text-sm text-text-muted">Use your camera, a photo or a video to check for a match in your class and division. This test leaves attendance unchanged.</p>
     {createElement('sakuga-recognition-source', { className: 'block' },
-    <div role="group" aria-label="Recognition source" className="grid w-full grid-cols-2 gap-1 rounded-xl border border-border bg-surface-muted p-1 sm:max-w-xs">
-      {(['camera', 'upload'] as const).map(mode => {
-        const Icon = mode === 'camera' ? Camera : ImagePlus;
+    <div role="group" aria-label="Recognition source" className="grid w-full grid-cols-3 gap-1 rounded-xl border border-border bg-surface-muted p-1 sm:max-w-md">
+      {(['camera', 'upload', 'video'] as const).map(mode => {
+        const Icon = mode === 'camera' ? Camera : mode === 'upload' ? ImagePlus : Film;
         return <Button key={mode} variant={source === mode ? 'primary' : 'ghost'}
           className="min-w-0 !px-2 focus:!ring-0 focus:!ring-offset-0 focus-visible:!ring-2 focus-visible:!ring-offset-1"
           icon={<Icon size={17} aria-hidden="true" />} aria-pressed={source === mode} onClick={() => {
             if (source === mode) return;
             clearCheck();
             setSource(mode);
-          }}>{mode === 'camera' ? 'Live camera' : 'Upload photo'}</Button>;
+          }}>{mode === 'camera' ? 'Live camera' : mode === 'upload' ? 'Upload photo' : 'Video'}</Button>;
       })}
     </div>)}
+    {source === 'video' ? <Suspense fallback={<PageSkeleton label="Loading video tools" rows={3} />}>
+      <VideoFaceCheck analyze={analyzeVideoFrame} />
+    </Suspense> :
     <div className="grid items-start gap-4 md:grid-cols-[minmax(0,3fr)_minmax(14rem,2fr)]">
     <div className="min-w-0 space-y-3">
     {source === 'upload' ? <label className="flex min-h-24 cursor-pointer flex-wrap items-center gap-3 rounded-xl border border-dashed border-border bg-surface-muted p-3 focus-within:ring-2 focus-within:ring-primary sm:p-4">
       <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Upload size={19} aria-hidden="true" /></span>
       <span><span className="block text-sm font-semibold">{busy ? 'Checking photo…' : preview ? 'Choose another photo' : 'Choose a photo'}</span>
-        <span className="mt-1 block text-xs text-text-muted">Large phone photos are resized before uploading</span></span>
+        <span className="mt-1 block text-xs text-text-muted">Finds near and distant faces · large phone photos are resized first</span></span>
       <input type="file" accept={cameraPhotoTypes} disabled={busy} className="sr-only"
         onChange={event => {
-          const file = event.target.files?.[0];
-          event.target.value = '';
-          if (file) void check(file);
+          const input = event.currentTarget;
+          const file = input.files?.[0];
+          if (file) void check(file).finally(() => { input.value = ''; });
         }} />
     </label> : <Suspense fallback={<PageSkeleton label="Loading camera controls" rows={3} />}>
       <WebcamPanel onFrame={analyzeFrame} frameInterval={350} showGuide={false} previewControls onCameraChange={clearCheck} />
     </Suspense>}
-    {preview && <figure className="w-full">
-      <figcaption className="mb-2 text-sm font-medium">Checked image</figcaption>
-      <div className="relative overflow-hidden rounded-xl">
-        <img src={preview.url} alt="The image used for your face check" width={preview.match.width} height={preview.match.height}
-          className="block h-auto w-full" />
-        {preview.match.faces.map((face, index) => {
-          const [left, top, right, bottom] = face.bbox;
-          const { width, height } = preview.match;
-          const status = face.status === 'VERIFIED' ? `${face.name} · ${face.similarity.toFixed(3)}` : statusLabel(face);
-          return <div key={index} className={`pointer-events-none absolute border-2 ${face.status === 'VERIFIED' ? 'border-success' : face.status === 'UNKNOWN' ? 'border-danger' : 'border-warning'}`}
-            style={{ left: 100 * left / width + '%', top: 100 * top / height + '%',
-              width: 100 * (right - left) / width + '%', height: 100 * (bottom - top) / height + '%' }}>
-            <span aria-label={`Face ${index + 1}: ${status}`} className={`absolute w-max max-w-36 truncate rounded px-1 py-0.5 text-caption font-semibold leading-tight text-on-solid sm:max-w-48 sm:text-xs
-                ${top / height >= 0.055 ? 'bottom-full' : 'top-0'}
-                ${left / width > 0.55 ? 'right-0' : 'left-0'}
-                ${face.status === 'VERIFIED' ? 'bg-success-fill' : face.status === 'UNKNOWN' ? 'bg-danger-fill' : 'bg-warning-fill'}`}>
-              {status}
-            </span>
-          </div>;
-        })}
-      </div>
-    </figure>}
+    {preview && <CheckedImage url={preview.url} match={preview.match} caption="Checked image" alt="The image used for your face check" />}
     {busy && <p role="status" className="sr-only">Checking photo…</p>}
     {error && <p role="alert" className="text-sm text-danger">{error}</p>}
     </div>
@@ -553,7 +525,7 @@ export function FaceMatchPanel() {
         </dl>
       </details>}
     </aside>
-    </div>
+    </div>}
   </div>;
 }
 

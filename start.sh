@@ -9,3 +9,4 @@ else
   echo "Install Python 3.11–3.13 (or Python and uv), plus Node.js 20+ with npm." >&2
   exit 1
 fi
+x

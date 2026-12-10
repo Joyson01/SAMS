@@ -50,7 +50,7 @@ export function AuthPage({ onLogin }: { onLogin: (user: AuthUser) => void }) {
   return <main className={`auth-screen flex min-h-screen flex-col bg-background text-text ${creating ? '' : 'auth-sign-in'}`}>
     <header className="sams-glass flex items-center justify-between border-b border-border px-5 py-3 sm:px-10">
       <div className="flex items-center gap-2.5">
-        <img src="/sams-mark.png" alt="" width="40" height="40" className="h-10 w-10 rounded-xl"/>
+        <img src="/sams-mark.png?v=3" alt="" width="40" height="40" className="h-10 w-10 rounded-xl"/>
         <span className="text-lg font-semibold tracking-tight">SAMS</span>
       </div>
       <ThemeToggle/>
@@ -60,7 +60,7 @@ export function AuthPage({ onLogin }: { onLogin: (user: AuthUser) => void }) {
         {creating ? (
           <img src="/assets/student-avatars/cat.webp" loading="lazy" decoding="async" alt="" width="120" height="120" className="mb-8 h-[7.5rem] w-[7.5rem] rounded-3xl object-contain"/>
         ) : (
-          <img src={studyCat} decoding="async" alt="Ginger cat writing on a stack of papers" width="640" height="800" className="aspect-[4/3] w-44 rounded-2xl border border-border object-cover shadow-card sm:w-52 lg:mb-6 lg:w-64 xl:w-72 2xl:w-80"/>
+          <img src={studyCat} decoding="async" alt="Tabby cat holding a pen over an open notebook" width="399" height="501" className="aspect-square w-36 rounded-2xl border border-border object-cover object-top shadow-card sm:w-52 lg:mb-6 lg:w-64 xl:w-72 2xl:w-80"/>
         )}
         <div>
           <p className="auth-display max-lg:!text-2xl">College attendance portal</p>
@@ -76,7 +76,7 @@ export function AuthPage({ onLogin }: { onLogin: (user: AuthUser) => void }) {
             const token = key === 'bootstrap_token';
             const autoComplete = password ? (creating ? 'new-password' : 'current-password') : token ? 'off' : key === 'full_name' ? 'name' : key;
             return <div key={key} className="relative">
-              <Input id={`auth-${key}`} name={key} label={key === 'username' && !creating ? 'Username or email' : labels[key]}
+              <Input id={`auth-${key}`} name={key} label={key === 'username' && !creating ? 'Username, Teacher ID or email' : labels[key]}
                 type={password ? (showPassword ? 'text' : 'password') : token ? 'password' : key === 'email' ? 'email' : 'text'}
                 className={creating ? '' : 'lg:!text-lg'} required={!token} autoComplete={autoComplete}
                 placeholder={creating ? undefined : password ? '••••' : 'e.g. 124name0000'}

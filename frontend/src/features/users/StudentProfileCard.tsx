@@ -4,6 +4,7 @@ import { StudentAvatar } from '../../components/ui/StudentAvatar';
 import { Button, Input } from '../../components/ui';
 import { apiClient } from '../../services/api';
 import { formatApiErrorMessage } from '../../utils/apiError';
+import { cameraPhotoTypes, prepareCameraPhoto } from '../../utils/prepareCameraPhoto';
 
 const labels = {
   full_name: 'Full name', student_id: 'Student ID', primary_email: 'Primary email', alternate_email: 'Alternate email',
@@ -21,7 +22,7 @@ const office: Field[] = ['birth_date','prn','admission_number','admission_academ
 const dates = new Set<Field>(['birth_date','joined_on']);
 
 function displayProfileField(field: Field, value: Profile[Field] | undefined) {
-  if (value == null || value === '') return 'Couldn’t fetch';
+  if (value == null || value === '') return 'Not provided';
   if (field !== 'mobile_number') return value;
   const digits = String(value).replace(/\D/g, '');
   return digits.length > 6 ? digits.slice(0, 2) + '*'.repeat(digits.length - 6) + digits.slice(-4) : '*'.repeat(digits.length);
@@ -85,10 +86,17 @@ export function StudentProfileCard({ studentId, onSaved, portalNames }: {
     {!profile ? !error && <PageSkeleton label="Loading profile" rows={3} /> : editing ?
       <form className="space-y-4" onSubmit={e=>{e.preventDefault();void save();}}>
         <label className="block text-sm font-medium">Upload private profile picture
-          <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} className="mt-2 block max-w-full text-sm" onChange={event=>{
-            const file=event.target.files?.[0];
-            if(file && file.size>2*1024*1024){setError('Choose a picture under 2 MB.');event.target.value='';setUpload(undefined);return;}
-            setError('');setUpload(file);
+          <input type="file" accept={cameraPhotoTypes} disabled={busy} className="mt-2 block max-w-full text-sm" onChange={event=>{
+            const input=event.currentTarget;
+            const file=input.files?.[0];
+            setError('');setUpload(undefined);
+            if(!file)return;
+            // Phone photos are usually 3–25 MB or HEIC: convert and shrink to a profile-sized JPEG first.
+            setBusy(true);
+            void prepareCameraPhoto(file,true,{maxBytes:1.5*1024*1024,maxDimension:1024,maxPixels:1_000_000})
+              .then(setUpload)
+              .catch(reason=>{setError(reason instanceof Error?reason.message:'Could not prepare this picture.');input.value='';})
+              .finally(()=>setBusy(false));
           }}/>
         </label><div className="grid gap-3 sm:grid-cols-2">{fields.map(key=>key==='avatar_url' ?
           <label key={key} className="text-sm font-medium">Profile picture<select className="mt-1 block w-full rounded-lg border border-border bg-surface px-3" value={draft[key] ?? profile[key] ?? ''} onChange={e=>setDraft({...draft,[key]:e.target.value})}>

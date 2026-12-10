@@ -99,19 +99,21 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
         {role === 'STUDENT' && <StudentNotifications openChat={openChat} />}
         <ThemeToggle />
-        {onOpenProfile ? <details ref={profileMenu} className="relative ml-1">
+        {onOpenProfile || onLogout ? <details ref={profileMenu} className="relative ml-1">
           <summary ref={profileTrigger} aria-label={userName ? userName + ', profile menu' : 'Profile menu'} title="Profile menu"
             className="flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center gap-2 rounded-full border border-border bg-surface px-1.5 hover:bg-surface-muted sm:px-2 [&::-webkit-details-marker]:hidden">
-            <StudentAvatar name={userName || 'Student'} avatarUrl={avatarUrl} />
+            <StudentAvatar name={userName || 'Account'} avatarUrl={avatarUrl} />
             <span title={userName || 'Profile'} className="hidden max-w-32 truncate text-sm font-semibold sm:inline">{userName || 'Profile'}</span>
             <ChevronDown size={14} className="hidden text-text-muted sm:block" aria-hidden="true" />
           </summary>
-          <div className="absolute end-0 top-full mt-2 w-48 rounded-xl border border-border sams-glass p-1.5 shadow-lg">
-            <button type="button" className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm hover:bg-surface-muted" onClick={() => {
+          <div className="absolute end-0 top-full mt-2 w-56 rounded-xl border border-border sams-glass p-1.5 shadow-lg">
+            {userName && <p className="truncate px-3 pb-1 pt-2 text-xs text-text-muted" title={userName}>
+              Signed in as <span className="font-semibold text-text">{userName}</span>{role ? ' · ' + role.charAt(0) + role.slice(1).toLowerCase() : ''}</p>}
+            {onOpenProfile && <button type="button" className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm hover:bg-surface-muted" onClick={() => {
               if (profileMenu.current) profileMenu.current.open = false;
               profileTrigger.current?.focus();
               onOpenProfile();
-            }}><UserRound size={16} aria-hidden="true" /> My profile</button>
+            }}><UserRound size={16} aria-hidden="true" /> My profile</button>}
             {onLogout && <button type="button" className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-danger hover:bg-surface-muted" onClick={() => {
               if (profileMenu.current) profileMenu.current.open = false;
               profileTrigger.current?.focus();
@@ -126,7 +128,7 @@ export const Header: React.FC<HeaderProps> = ({
       <ConfirmDialog isOpen={showSignOut} onClose={() => setShowSignOut(false)} onConfirm={() => {
         setShowSignOut(false);
         onLogout?.();
-      }} title="Sign out?" description="You can sign back in to access your student portal." confirmLabel="Sign out" />
+      }} title="Sign out?" description={role === 'STUDENT' ? 'You can sign back in to access your student portal.' : 'You can sign back in at any time.'} confirmLabel="Sign out" />
     </header>
   );
 };

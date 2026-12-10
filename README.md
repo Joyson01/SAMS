@@ -1,535 +1,501 @@
-# SAMS
+<div align="center">
 
-SAMS is an attendance management workspace for students, faculty, operators, and administrators. It brings together class schedules, student records, attendance sessions, reports, and camera diagnostics in a responsive React interface backed by FastAPI.
+# SAMS: Smart Attendance Management System
 
-## Live deployment
+**Face-recognition attendance, timetables and academic records for students, teachers and administrators.**
 
-- [Open SAMS](https://sams.joyson01.me/)
-- [Service health](https://sams.joyson01.me/health)
+[![Live](https://img.shields.io/badge/live-sams.joyson01.me-ff7a1a)](https://sams.joyson01.me/)
+![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.12x-009688?logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![Database](https://img.shields.io/badge/DB-SQLite%20%7C%20PostgreSQL-4169E1?logo=postgresql&logoColor=white)
+![License](https://img.shields.io/badge/license-MIT-green)
 
-## Workspace overview
+[Live site](https://sams.joyson01.me/) · [Health](https://sams.joyson01.me/health) · [Architecture](docs/architecture.md) · [API](docs/api.md) · [Database](docs/database.md) · [Deployment](docs/deployment.md) · [Security](SECURITY.md) · [Test report](docs/testing-report.md)
 
-| Workspace | Working features |
-| --- | --- |
-| Student | Personal overview with today's classes, subject attendance, announcements, events and recent results. Day and full-week timetable views show rooms and lab batch options. Students can review attendance history, request corrections, see published marks and semester marksheets, download a marks CSV, edit permitted profile fields, and manage face enrollment. |
-| Faculty | Daily dashboard, assigned classes and scoped rosters, weekly timetable, lecture-linked attendance sessions, reports, and digital teaching logbook. Teachers can save drafts, submit entries and revise returned entries. They can enter marks individually or in bulk and submit assessments for publication. |
-| Administrator | Manage users, student links, profiles, roster imports, classes, divisions, batches, subjects, rooms and timetables. Assign weekly lecture owners and substitutes, cancel lectures, review logbooks, publish marks and events, and inspect audit logs and system health. |
-| Department head | Department-scoped overview, classroom access and semester marksheets. |
-| Operator | Operational dashboard, student directory, timetable, attendance sessions, live and photo attendance, enrollment and attendance reports. |
+</div>
 
-### Attendance and recognition
-
-- Create or open a scheduled attendance session, review the roster, record attendance manually, and close the session. Closing finalizes absent records for eligible students without attendance. Reports support filters and CSV, Excel and printable PDF exports.
-- **Live attendance** checks consecutive camera frames within a session. **Photo attendance** lets staff preview proposed matches, review uncertain candidates and confirm the final selection.
-- **Anonymous detection** returns face boxes and counts from a still image. **Recognition testing** checks identity against the permitted gallery without writing attendance. Detection counts and similarity scores require human interpretation.
-- Guided face enrollment supports quality and pose feedback, manual capture and opt-in auto-capture. Enrollment requires consent. Face templates are encrypted, and students can withdraw their saved templates. Manual attendance is available. See the [biometric storage and migration guide](docs/BIOMETRIC_STORAGE.md).
-
-### Academic workflows
-
-- **Class space** supports announcements, materials, assignments, timestamped text submissions and classmate messaging with attachments. Staff access follows class and department permissions.
-- **Events** support draft, publication and cancellation, role and class targeting, calendar and list views, and event updates. Class holidays and lecture cancellations appear in the teaching schedule.
-- **Assessments** support draft entry, submission, administrator publication and correction history. Results distinguish scores of zero, absences, exemptions and missing entries. Student summaries use assessment weights and display published results only.
-- **Teaching logbook** records daily lecture progress, topics, objectives and homework. Teachers see missing entries and their recent logbook history. Administrators can return or approve submissions.
-- **Sample data** includes the public SJCEM [TE-B timetable](sample-data/sjcem-te-b-timetable-2026-27.json) and [historical event drafts](sample-data/sjcem-computer-engineering-events.json) as standalone JSON files.
-
-The application has a shared sign-in, student account registration and administrator-controlled roster linking. The interface supports light and dark themes, keyboard focus, and responsive layouts. The legacy `attendance_app` remains available for compatibility.
+---
 
 ## Contents
 
-- [Live deployment](#live-deployment)
-- [Workspace overview](#workspace-overview)
-- [Technology](#technology)
-- [System architecture](#system-architecture)
-- [Project workflow](#project-workflow)
-- [Student portal and face enrollment](#student-portal-and-face-enrollment)
-- [AI models and their responsibilities](#ai-models-and-their-responsibilities)
-- [Machine-learning concepts](#machine-learning-concepts)
-- [Algorithms and image processing](#algorithms-and-image-processing)
-- [Database and attendance logic](#database-and-attendance-logic)
-- [Evaluation and limitations](#evaluation-and-limitations)
-- [Run on your laptop](#run-on-your-laptop)
-- [Anonymous photo detection](#anonymous-photo-detection)
-- [Verification commands](#verification-commands)
-- [Configuration and operations](#configuration-and-operations)
-- [API](#api)
-- [Repository guide](#repository-guide)
-- [Claude project handoff](docs/CLAUDE-HANDOFF.md)
-- [Technical references](#technical-references)
+<details>
+<summary>Show all sections</summary>
 
-## Technology
+1. [Overview](#overview)
+2. [Problem statement](#problem-statement)
+3. [Proposed solution](#proposed-solution)
+4. [Objectives](#objectives)
+5. [Key features](#key-features)
+6. [Technology stack](#technology-stack)
+7. [System architecture](#system-architecture)
+8. [Application workflow](#application-workflow)
+9. [Modules by role](#modules-by-role)
+10. [Face registration and recognition](#face-registration-and-recognition)
+11. [Database](#database)
+12. [Project structure](#project-structure)
+13. [Getting started](#getting-started)
+14. [Configuration](#configuration)
+15. [Database setup and migrations](#database-setup-and-migrations)
+16. [Production deployment](#production-deployment)
+17. [API](#api)
+18. [Authentication and authorization](#authentication-and-authorization)
+19. [Security, privacy and biometric data](#security-privacy-and-biometric-data)
+20. [Testing](#testing)
+21. [Screenshots](#screenshots)
+22. [Troubleshooting](#troubleshooting)
+23. [Known limitations](#known-limitations)
+24. [Future enhancements](#future-enhancements)
+25. [Contributing](#contributing)
+26. [License](#license)
+27. [Developer](#developer)
 
-| Layer | Stack |
+</details>
+
+## Overview
+
+SAMS is a web application for running attendance in a college department. Teachers open an attendance session for a scheduled lecture and mark students manually, through a live camera, from a classroom photo or from a recorded lecture video. Students see their own attendance, timetable, marks and class announcements. Administrators manage the roster, timetable, accounts and reports. The project runs locally on a laptop with SQLite and in production on PostgreSQL at **https://sams.joyson01.me/**.
+
+## Problem statement
+
+Roll calls take lecture time, paper registers are copied into spreadsheets by hand, and proxy attendance is hard to detect. Students usually can't see their attendance percentage until it's too late to act. Face-recognition systems that exist for this are often closed, cloud-hosted, or quiet about how they store biometric data.
+
+## Proposed solution
+
+One self-hostable application that:
+
+- keeps the **timetable, roster and attendance** in one database, so every lecture has a session and every student has one record per session;
+- offers **several ways to mark attendance**, with face recognition as an aid and manual marking always available;
+- has staff **review uncertain matches** instead of trusting a similarity score blindly;
+- gives **students a portal** for their own records, corrections and face enrollment;
+- **encrypts face templates**, records consent and lets students withdraw.
+
+## Objectives
+
+1. Cut the time spent taking attendance in a lecture.
+2. Record one auditable attendance row per student per session.
+3. Use face recognition only where its output can be checked by a person.
+4. Give students timely visibility of their attendance.
+5. Protect student data: role-based access, encrypted biometrics, audit logs.
+6. Run on ordinary hardware (CPU inference), online or fully offline.
+
+## Key features
+
+| Area | What works |
 | --- | --- |
-| Interface | React 18, TypeScript, Vite, Tailwind CSS, Lucide icons, Inter |
-| API | Python, FastAPI, SQLAlchemy |
-| Storage | SQLite for local development; PostgreSQL support |
-| Vision | InsightFace buffalo_l, ONNX Runtime, OpenCV, Pillow |
+| Attendance sessions | Create from the timetable or by hand, start, mark, correct, close. Closing marks unrecorded roster students absent. |
+| Marking methods | Manual; live webcam with multi-frame verification; classroom photo with staff review; recorded video (background job). |
+| Corrections | Audited staff overrides; student correction requests with administrator review. |
+| Reports | Filters by class, subject and date; CSV, Excel and PDF export; dashboards per role. |
+| Timetable | Weekly class timetable with lab batches, rooms, lecture owners, substitutes and cancellations. |
+| Student portal | Overview, attendance history with a target calculator, timetable, marks and semester marksheets, profile, face setup, class space, events, notifications. |
+| Teacher workspace | Daily dashboard, assigned classes, rosters, teaching logbook, marks entry. |
+| Face enrollment | Guided multi-pose capture with quality and pose checks, consent gate, withdrawal, re-registration. |
+| Communication | Class announcements, materials and assignments; classmate and group messaging (WhatsCat) with attachments. |
+| Administration | Users and roles, student linking, roster import, classes, batches, subjects, rooms, teacher assignments, audit logs, health. |
+
+## Technology stack
+
+| Layer | Technology | Why |
+| --- | --- | --- |
+| Interface | React 18, TypeScript 5, Vite 6, Tailwind CSS, Lucide icons | Typed components, fast builds, route-level code splitting |
+| API | Python 3.11, FastAPI, Pydantic 2, Uvicorn | Async I/O, request validation and generated OpenAPI |
+| Data | SQLAlchemy 2 (async), Alembic, SQLite / PostgreSQL | One codebase for a laptop and a server; versioned migrations |
+| Vision | InsightFace `buffalo_l` (SCRFD + ArcFace ResNet-50), ONNX Runtime CPU, OpenCV, NumPy, SciPy | Pretrained, widely used face models that run without a GPU |
+| Security | bcrypt, PyJWT, `cryptography` (Fernet) | Password hashing, signed tokens, encrypted face templates |
+| Reports | openpyxl, ReportLab | Excel and PDF exports |
+| Tests | pytest, pytest-asyncio, httpx, Vitest, Testing Library, Playwright | Backend, frontend and browser checks |
+| Deployment | Docker Compose, Nginx, systemd, Cloudflare | Containerised or bare-metal hosting behind HTTPS |
 
 ## System architecture
 
-SAMS has three main application layers. React presents records and captures user actions. FastAPI authenticates requests and coordinates services. SQLAlchemy reads and writes persistent records. Vision processing is a separate group of Python components called by selected services.
-
 ```mermaid
 flowchart LR
-    User[Faculty, administrator or student] --> UI[React and TypeScript interface]
-    UI --> API[FastAPI API and role checks]
-    API --> Academic[Student and academic services]
-    API --> Attendance[Attendance and report services]
-    API --> Portal[Student portal and correction requests]
-    Portal --> DB
-    Portal --> Vision
-    API --> Diagnostic[Anonymous photo detection service]
-    API --> Existing[Existing recognition and media services]
-    Academic --> DB[(SQLAlchemy: SQLite or PostgreSQL)]
-    Attendance --> DB
-    Existing --> DB
-    Existing --> Vision[Vision components]
-    Diagnostic --> Detector[Face detector only]
-    Vision --> Runtime[ONNX Runtime]
-    Detector --> Runtime
+    subgraph Browser
+        UI[React SPA]
+        Cam[Camera]
+    end
+    subgraph Backend["FastAPI backend (1 worker)"]
+        API[API routers + role checks]
+        SVC[Attendance · academics · portal · reports]
+        REC[Recognition service<br/>in-memory gallery]
+        AI[ai_engine: SCRFD → align → ArcFace → match → track]
+    end
+    DB[(SQLite / PostgreSQL)]
+    Cam --> UI -- "REST + JWT, WebSocket" --> API
+    API --> SVC --> DB
+    API --> REC --> AI
+    REC -- encrypted templates --> DB
 ```
 
-The anonymous diagnostic path does not query student profiles or write attendance. Other application services have their own persistence rules; a single diagram should not imply that every image request records attendance.
+Read [docs/architecture.md](docs/architecture.md) for the layers, runtime state and the four attendance paths.
 
-### Application layers
-
-| Layer | Responsibility | Main source |
-| --- | --- | --- |
-| Presentation | Navigation, forms, tables, image overlays, light/dark themes | [`frontend/src/`](frontend/src/) |
-| API boundary | Request validation, authentication, role checks and response schemas | [`backend/app/api/v1/`](backend/app/api/v1/) |
-| Business services | Session lifecycle, academic records, manual updates and reports | [`backend/app/services/`](backend/app/services/) |
-| Persistence | Entities, relationships, constraints and transactions | [`backend/app/models/entities.py`](backend/app/models/entities.py) |
-| Vision | Detection, geometric processing, feature extraction and tracking components | [`ai_engine/`](ai_engine/) |
-
-Runtime state and database state are different. Stream trackers, temporary observation buffers and the in-memory gallery are process-local. Student records and attendance records are stored in the database. Restarting a process clears temporary state; it does not erase the database.
-
-## Project workflow
-
-### Administrative flowchart
+## Application workflow
 
 ```mermaid
 flowchart TD
-    A[Sign in] --> B{Account role}
-    B -->|Student| C[View records, request corrections, or enroll a face]
-    B -->|Authorized staff| D[Manage classes, subjects and student records]
-    D --> E[Prepare timetable and session roster]
-    E --> F[Create or select attendance session]
-    F --> G[Start session]
-    G --> H[Review attendance records and apply permitted corrections]
-    H --> I[Close session]
-    I --> J[Resolve remaining roster records under closing rules]
-    J --> K[View reports or export CSV]
+    A[Admin: classes, subjects, timetable, roster] --> B[Admin: accounts, teacher assignments]
+    B --> C[Student: consent + face enrollment]
+    C --> D[Teacher: open session for a lecture]
+    D --> E{Mark attendance}
+    E -->|Manual| F[Attendance record]
+    E -->|Live camera| G[Multi-frame verification] --> F
+    E -->|Classroom photo| H[Staff review of matches] --> F
+    E -->|Video| I[Background job, roster only] --> F
+    F --> J[Teacher: corrections] --> K[Close session: rest marked absent]
+    K --> L[Reports, exports, student portal]
 ```
 
-The timetable describes when a class is scheduled. A session represents an actual attendance event. A record connects one student to one session. These are separate objects: editing a timetable entry is not equivalent to marking a student present.
+## Modules by role
 
-### Anonymous image analysis flowchart
+<details open>
+<summary><strong>Administrator</strong></summary>
 
-```mermaid
-flowchart TD
-    A[Upload a still photo] --> B[Check authorization and upload limits]
-    B --> C{Valid supported image?}
-    C -->|No| D[Return an explanatory error]
-    C -->|Yes| E[Correct orientation and decode pixels]
-    E --> F[Detect faces in the image and overlapping regions]
-    F --> G[Map regional boxes to original coordinates]
-    G --> H[Remove overlapping duplicate detections]
-    H --> I[Flag small faces for visual review]
-    I --> J[Return boxes, count, scores and processing time]
-    J --> K[Display anonymous overlays]
-```
+- Dashboard with institution totals and system health.
+- **User accounts**: create staff and student accounts, reset passwords, link a student account to a roster record.
+- **Students**: directory, search, roster import, profiles, face enrollment and removal.
+- **Courses & rooms, Timetable, Lecture assignments**: subjects, classes, lab batches, weekly slots, lecture owners, substitutes, cancellations.
+- **Teacher profiles**: assign classes to teachers.
+- **Attendance**: every session, overrides, student correction review.
+- **Marks and semester marksheets**: publish assessments and results.
+- **Events, Classroom, WhatsCat**: announcements and messaging.
+- **Recognition test, Anonymous detection, Audit logs, Settings**.
 
-No detection is a possible valid result. A face box means the detector found a face-like region; it does not establish identity, presence for an entire lecture, or the total number of occupants.
+</details>
 
-## Student portal and face enrollment
+<details>
+<summary><strong>Teacher (faculty)</strong></summary>
 
-Open **Portal sign in** and enter a username, email, or Student User ID. The same form handles every role. A student account must be linked to a student record by an administrator under **Users**. An existing `/student-login` bookmark opens the shared sign-in page.
+- Teaching dashboard: today's lectures, pending attendance, logbook and marks.
+- My timetable, my classes and their rosters. Access is limited to assigned classes.
+- Attendance sessions: manual, live camera, photo and video marking; corrections; close.
+- Attendance reports for assigned classes.
+- Teaching logbook (draft, submit, revise), marks entry, events, classroom posts.
 
-- **My details** displays the roster fields available for the linked record. The API masks the middle four digits of a ten-digit mobile number. The local Comp B roster uses Student User ID prefixes `124` and `224` for its academic-year ranges and displays Current Semester VI.
-- **My attendance** filters recorded sessions by subject and dates. The target calculator uses the selected records and estimates how many consecutive future sessions the student needs to attend. Present, late, and manual-present marks count as attended.
-- **Attendance corrections** start from a student's own session history. Administrators review requests under **Users → Student requests**. An approved correction applies an audited manual override.
-- **Face registration** starts directly from the linked student account. Auto-capture waits for one second of a valid pose, saves it, and advances to the next required pose. Manual capture and JPEG upload are also available. The first accepted photo establishes the account's initial face template. Later photos must match a saved template.
-- **Check face match** compares a front-facing capture with the signed-in student's saved templates and returns a match or no match. It does not write an attendance record.
-- **Admin face enrollment** uses the same server-side pose validation. **Remove face data** clears a selected student's saved face profiles and pending legacy face photos, resets their enrollment status, and refreshes the gallery. Attendance records and the student account are retained.
+</details>
 
-First-time self-enrollment relies on the authenticated student account. Use strong, unique credentials before exposing the portal to students over a network. A password derived from a Student User ID permits anyone who knows that ID to sign in and establish the initial face template. Face comparison on a still photo does not establish liveness.
+<details>
+<summary><strong>Student</strong></summary>
 
-## AI models and their responsibilities
+- Overview: today's timetable, attendance summary, face-registration status, announcements.
+- Attendance: history by subject and date, percentage, target calculator, correction requests.
+- Timetable (day and week), marks and marksheets, events, notifications.
+- My profile: editable contact fields, face setup, data withdrawal, and a recognition check using the live camera, a photo, or a video (uploaded, or recorded in the browser).
+- Class space and WhatsCat messaging with classmates.
 
-**`buffalo_l` is a pretrained InsightFace model package**, rather than a model trained from scratch by this repository. Its upstream model listing describes a SCRFD detector and a ResNet-50 recognition model. The implementation loads detection through InsightFace and the `w600k_r50.onnx` recognition file through ONNX Runtime. See the [upstream model zoo](https://github.com/deepinsight/insightface/blob/master/model_zoo/README.md).
+</details>
 
-| Component | What it produces | What it does not establish |
-| --- | --- | --- |
-| SCRFD face detector | Bounding boxes, detection scores and facial landmarks | A person's name or attendance status |
-| ArcFace-style ResNet-50 embedding model | A 512-dimensional numeric representation | A calibrated probability of identity |
-| ONNX Runtime | Execution of exported neural-network graphs | Training, a dataset or a recognition algorithm by itself |
-| Local tracker | Temporary track IDs across frames | Permanent identities or guaranteed tracking through occlusion |
-| Quality and texture checks | Measurements and rule-based decisions | Validated spoof resistance |
+<details>
+<summary><strong>Department head and operator</strong></summary>
 
-The detector implementation is in [`scrfd.py`](ai_engine/detection/scrfd.py), and the embedding wrapper is in [`arcface.py`](ai_engine/recognition/arcface.py). Model availability and the actual runtime provider should be inspected locally; CUDA support in code does not mean GPU inference was tested on every installation.
+- **HOD**: department overview, classroom access and semester marksheets.
+- **Operator**: dashboard, students, timetable, attendance sessions, live and photo attendance, enrollment and reports.
 
-### Training versus inference
+</details>
 
-- **Training** adjusts neural-network weights using a dataset and a loss function. This repository does not contain a documented end-to-end training experiment for the supplied models.
-- **Inference** runs already-trained weights on new images. This is the neural-network operation performed by the application.
-- **Enrollment** stores reference information associated with an application record. Adding reference samples does not retrain the network or change its weights.
-- **Configuration** changes application behavior. A threshold change is not model training and does not, on its own, prove improved accuracy.
+## Teacher IDs and capture-time checks
 
-## Machine-learning concepts
+**Teacher IDs.** Each FACULTY and HOD account gets a Teacher ID (TCH0001, TCH0002, …) when it is created; existing accounts get one when the database is migrated. Teachers sign in with the Teacher ID (any letter case), their username or their email. Administrators set designation, mobile number and date of joining under **User accounts → Manage**, and see each teacher's last sign-in. Profile changes are audited.
 
-### Convolutional neural networks and residual learning
+**Capture-time checks for photos and videos.** Before a classroom photo or recorded video counts for a session, the server reads its original capture time (EXIF/XMP for photos, QuickTime/MP4 tags via `ffprobe` for videos) and compares it with the session's scheduled time in `INSTITUTION_TIMEZONE`, with `MEDIA_TIME_TOLERANCE_MINUTES` either side.
 
-A convolutional neural network learns spatial patterns in images. Early layers can represent local edges or textures; later layers combine information into more abstract features. A ResNet adds shortcut connections around groups of layers. Those connections make deep networks easier to optimize during their original training. In this project, the resulting trained network is loaded for inference.
+| Status | Meaning |
+| --- | --- |
+| Verified | Capture time inside the session window |
+| Time mismatch / Date mismatch | Outside the window, or another day |
+| Metadata unavailable | No original capture time (common for WhatsApp copies, screenshots, downloads). Upload time is never used instead |
+| Timezone uncertain | A capture time without a timezone, read as institution time |
+| Metadata inconsistent | Conflicting timestamps, or a time in the future |
+| Live capture | Taken with the in-app webcam; checked against the server clock |
 
-### Representation learning and embeddings
+Anything other than Verified or Live capture, an edited file (editing-app signature), or a photo already used in **another** session opens an **Attendance verification warning**: *Cancel upload*, *Upload different file*, *Select different session* or *Request override*. An override needs a written reason; the reason, teacher, session, file metadata and server time go to the audit log. A flagged video is stored but not processed until someone decides. Duplicate and near-duplicate photos are detected with SHA-256 and a perceptual hash.
 
-An embedding maps an image into a vector space. Images with related visual identity information are intended to have nearby representations. The vector's individual coordinates are learned features; they are not a list of named traits such as eye color or age.
+Metadata can be edited or removed, so a match is evidence, not proof. These checks reduce mistakes and make misuse visible; they do not make proxy attendance impossible. Browsers drop EXIF when they resize photos, so the app sends the first 256 KB of each original along with the resized copy. Install `ffmpeg` (for `ffprobe`) and optionally `exiftool` (HEIC photos) on the server; the Docker image includes both.
 
-The local wrapper returns a **512-dimensional vector**. This dimension is a property of the model output, not a count of students or facial landmarks. Embeddings remain sensitive biometric information; representing a face with numbers does not make that information anonymous or automatically irreversible.
+## Face registration and recognition
 
-### ArcFace and metric learning
+**Registration.** The student, or an administrator, gives consent and then captures the guided poses (`FRONT, LEFT_15, RIGHT_15, TILT_UP, TILT_DOWN, ROLL_RIGHT, BACKUP_FRONT` by default). The server checks face size, sharpness, brightness and head pose for each capture. It rejects a face that matches *another* student at cosine similarity ≥ 0.80. Each accepted pose becomes a 512-value ArcFace embedding, encrypted and stored in `face_profiles`. Photos are not kept.
 
-ArcFace is an approach to training discriminative face representations using an angular margin in the classification objective. Its purpose is to improve separation between identities in the learned representation space. The application consumes pretrained representations; it does not calculate the ArcFace training loss during ordinary requests. See the [ArcFace paper](https://arxiv.org/abs/1801.07698).
+**Recognition.**
 
-### Vector normalization and similarity
+1. **Detect**: SCRFD finds faces and five landmarks.
+2. **Align**: a similarity transform produces a 112×112 crop.
+3. **Embed**: ArcFace ResNet-50 produces a 512-value vector, L2-normalised.
+4. **Match**: cosine similarity against the in-memory gallery of enrolled students, with an "unknown" outcome and a margin check between the top two candidates.
+5. **Decide**, depending on the path:
+   - *live*: a track must agree across frames (window 7, ≥ 4 frames, 75 % consistency) before the student is marked;
+   - *photo*: faces are bucketed as **verified** (≥ 0.58 and clear margin), **needs review** (0.40–0.58 or close candidates) or **unknown**, and staff confirm before anything is saved;
+   - *video*: a student must appear in ≥ 2 sampled frames (or score ≥ 0.65) and be on the session roster.
 
-The implementation uses L2 normalization, which rescales a vector to unit length:
+| Situation | Behaviour |
+| --- | --- |
+| No face | Empty result; nothing is marked |
+| Several faces | Each is matched separately; one face can't mark two students, and one student can't be marked twice |
+| Unknown face | Reported as unknown; nothing is marked |
+| Already marked | The existing record is kept (absent can be recovered to present) |
 
-$$
-\hat{x} = \frac{x}{\lVert x\rVert_2}
-$$
+Thresholds live in `.env` (`FACE_RECOGNITION_THRESHOLD`, `UNCERTAIN_LOWER_THRESHOLD`, `PHOTO_MARGIN`, …). A similarity score is **not** a probability. No classroom accuracy benchmark has been measured for this project, and still-photo matching has no reliable liveness check. See [docs/FACE_RECOGNITION.md](docs/FACE_RECOGNITION.md).
 
-Cosine similarity compares vector directions:
-
-$$
-\operatorname{cosine}(x,y)=\frac{x^T y}{\lVert x\rVert_2\lVert y\rVert_2}
-$$
-
-For normalized vectors, this is a dot product. Similarity, detection confidence, quality scores and attendance percentages answer different questions and should not be compared as if they were the same measure. In particular, a similarity of `0.8` is not evidence of an 80% probability that an identity is correct.
-
-### Open-set decisions and uncertainty
-
-A real image can contain someone absent from a reference gallery. This is an **open-set** problem: the system needs an unknown outcome instead of always choosing the nearest stored entry. The repository includes known, uncertain/review and unknown decisions. It also considers ambiguity between leading candidates. These are application decision rules around model outputs, not additional neural-network classes learned for each enrolled student.
-
-### Temporal information
-
-One frame may be blurred or partially occluded. Temporal processing uses a sequence of observations rather than treating every frame as independent. The repository contains tracking, bounded observation histories and consistency checks. Repeated observations can still repeat the same error, so temporal agreement is not a guarantee of correctness.
-
-## Algorithms and image processing
-
-The following describes the components present in the code. Some are learned models; others are numerical algorithms or ordinary application rules.
-
-| Algorithm or technique | Purpose | Source |
-| --- | --- | --- |
-| Face detection | Locate candidate facial regions | [`scrfd.py`](ai_engine/detection/scrfd.py) |
-| Intersection over Union (IoU) | Measure overlap between two bounding boxes | [`base.py`](ai_engine/base.py) |
-| Non-maximum suppression (NMS) | Suppress overlapping detections of the same region | [`scrfd.py`](ai_engine/detection/scrfd.py) |
-| Overlapping photo regions | Analyze local image regions and translate their coordinates back | [`photo.py`](ai_engine/detection/photo.py) |
-| Similarity transformation | Align landmarks using scale, rotation and translation | [`face_aligner.py`](ai_engine/alignment/face_aligner.py) |
-| Laplacian variance | Estimate sharpness from image intensity changes | [`quality_analyzer.py`](ai_engine/quality/quality_analyzer.py) |
-| Mean grayscale intensity | Measure approximate brightness | [`quality_analyzer.py`](ai_engine/quality/quality_analyzer.py) |
-| Landmark geometry | Estimate approximate head pose | [`pose_estimator.py`](ai_engine/quality/pose_estimator.py) |
-| Dense vector comparison | Compare representations in the in-memory gallery | [`vector_matcher.py`](ai_engine/recognition/vector_matcher.py) |
-| Kalman filtering | Predict box position/state between observations | [`kalman_filter.py`](ai_engine/tracking/kalman_filter.py) |
-| Linear assignment | Associate detections with predicted tracks | [`byte_tracker.py`](ai_engine/tracking/byte_tracker.py) |
-| Sliding-window aggregation | Summarize recent observations for each track | [`temporal_verifier.py`](ai_engine/verification/temporal_verifier.py) |
-
-### Bounding boxes, IoU and duplicate suppression
-
-A box is represented by its upper-left and lower-right coordinates. IoU is the intersection area divided by the union area:
-
-$$
-\operatorname{IoU}(A,B)=\frac{|A\cap B|}{|A\cup B|}
-$$
-
-NMS processes detections in confidence order and suppresses sufficiently overlapping alternatives. This is especially relevant when overlapping photo regions report the same face more than once. An unfortunate suppression can also hide a legitimate nearby detection; it is not a perfect person counter.
-
-### Alignment and quality measurements
-
-The alignment module uses five landmarks and an Umeyama-style similarity transform based on singular value decomposition. It produces a canonical **112 × 112** crop for the embedding model. This normalizes image geometry; it cannot reconstruct the hidden side of a face or recover detail absent from the source.
-
-The quality analyzer evaluates properties such as blur, brightness and face size. Laplacian variance measures variation in image second derivatives: a heavily blurred region generally has fewer sharp changes. These are image-quality heuristics, not learned identity judgments. Different processing paths have different quality rules, so there is no single universal minimum size or acceptance threshold for the entire application.
-
-### Tracking and temporal verification
-
-The code contains a local **ByteTrack-style** tracker using Kalman box prediction, overlap costs and SciPy linear assignment. It separates detection confidence groups during association. This is a local implementation, not evidence that the original ByteTrack benchmark results apply here. The original method is described in the [ByteTrack paper](https://arxiv.org/abs/2110.06864).
-
-Tracking state and observation buffers are scoped by session/camera context in the recognition service. A track ID is temporary and can change after loss or reset. The temporal verifier uses configurable windows and consistency conditions; describing every runtime as a fixed “3 of 5 frames” algorithm would be inaccurate.
-
-### Texture checks and liveness limitations
-
-The existing liveness modules use texture/frequency measurements, including Fourier analysis and Laplacian statistics, plus landmark-related checks. They are heuristic components, not a demonstrated defense against printed faces, screen replay, deepfakes or other presentation attacks. Enforcement depends on the caller and configuration; the presence of a liveness score does not mean every endpoint requires it.
-
-### Concepts not demonstrated by this repository
-
-The application should not be described as a newly trained foundation model, reinforcement-learning system, LLM application or online-learning system. The core inspected gallery matcher uses NumPy matrix operations; the presence of a `pgvector` dependency does not establish that an approximate vector index is used on that path. There is no evidence here of a locally measured, universal classroom recognition accuracy or latency figure.
-
-## Database and attendance logic
+## Database
 
 ```mermaid
 erDiagram
-    STUDENT ||--o{ FACE_PROFILE : has
-    STUDENT ||--o{ ATTENDANCE_RECORD : receives
-    ATTENDANCE_SESSION ||--o{ ATTENDANCE_RECORD : contains
-    CLASS_SECTION ||--o{ BATCH : contains
-    CLASS_SECTION ||--o{ CLASS_SUBJECT : maps
-    SUBJECT ||--o{ CLASS_SUBJECT : maps
-    CLASS_SECTION ||--o{ TIMETABLE_ENTRY : schedules
-    SUBJECT ||--o{ ATTENDANCE_SESSION : relates
-    USER ||--o{ AUTH_SESSION : owns
+    USERS ||--o| USER_STUDENT_LINKS : "linked"
+    STUDENTS ||--o| USER_STUDENT_LINKS : "linked"
+    CLASSES ||--o{ BATCHES : has
+    BATCHES ||--o{ STUDENTS : groups
+    CLASSES ||--o{ TIMETABLE_ENTRIES : schedules
+    SUBJECTS ||--o{ TIMETABLE_ENTRIES : "taught in"
+    USERS ||--o{ TEACHER_CLASS_ASSIGNMENTS : teaches
+    CLASSES ||--o{ TEACHER_CLASS_ASSIGNMENTS : "taught by"
+    TIMETABLE_ENTRIES ||--o{ ATTENDANCE_SESSIONS : "held as"
+    ATTENDANCE_SESSIONS ||--o{ ATTENDANCE_RECORDS : contains
+    STUDENTS ||--o{ ATTENDANCE_RECORDS : receives
+    STUDENTS ||--o{ FACE_PROFILES : "enrolled with"
+    USERS ||--o{ AUDIT_LOGS : performs
 ```
 
-This is a simplified relationship diagram; optional foreign keys and all auxiliary tables are defined in [`entities.py`](backend/app/models/entities.py).
+There are 41 tables in eight groups: identity, directory, academics, attendance, biometrics, marks, communication and legacy devices. `attendance_records` has `UNIQUE (session_id, student_id)`. Read [docs/database.md](docs/database.md) for the table list, integrity rules, the location of each database, and how to switch databases safely.
 
-| Entity | Meaning |
-| --- | --- |
-| `User` / `AuthSession` | Login identity, role and authentication session |
-| `Student` | Student directory record; separate from a login account |
-| `UserStudentLink` | Explicit link used for a student's personal attendance view |
-| `FaceProfile` | Stored reference representation and related metadata |
-| `ClassSection`, `Batch`, `Subject` | Academic organization |
-| `TimetableEntry` | Planned class slot |
-| `AttendanceSession` | Scheduled or active attendance event |
-| `AttendanceRecord` | Student status for one session |
-| `AuditLog` | Application audit event; not inherently tamper-proof storage |
+## Project structure
 
-### Session lifecycle and consistency
-
-```mermaid
-stateDiagram-v2
-    [*] --> SCHEDULED
-    SCHEDULED --> ACTIVE: Start session
-    ACTIVE --> COMPLETED: Close session
-    COMPLETED --> [*]
+```text
+.
+├── ai_engine/            detection, alignment, quality, recognition, tracking, verification, liveness
+├── attendance_app/       legacy standalone app (kept for compatibility tests)
+├── backend/
+│   ├── alembic/          migrations (head: 20261210_teacher_ids_media)
+│   └── app/
+│       ├── api/v1/       29 routers: auth, students, attendance, recognition, media, portal, …
+│       ├── core/         config, security, rate limits, biometrics, teacher access
+│       ├── database/     async engine/session, SQLite helper
+│       ├── models/       SQLAlchemy entities
+│       ├── schemas/      Pydantic request/response models
+│       └── services/     business logic
+├── frontend/src/
+│   ├── features/         pages grouped by domain (academics, attendance, users, …)
+│   ├── components/       shared UI and camera/photo panels
+│   ├── layouts/          shell and role navigation
+│   └── services/         typed API clients
+├── infra/                Dockerfiles, Nginx, systemd
+├── scripts/              launcher, admin/bootstrap, imports, smoke and browser audits, demo
+├── tests/                unit, integration, e2e, synthetic face fixtures
+├── docs/                 architecture, API, database, deployment, testing, presentation
+├── docker-compose.yml
+├── start.sh / start.bat
+└── requirements.txt / requirements.lock / pyproject.toml
 ```
 
-The diagram shows the ordinary start/close path. Additional states and permitted actions depend on the API. Closing a session resolves remaining roster entries under the attendance service's rules and prevents further active-session capture operations.
+## Getting started
 
-Attendance deduplication is a database concern as well as an application concern. The schema has a unique constraint on `(session_id, student_id)`, preventing multiple rows for that pair. A row can still be updated: one stored record does not mean an immutable event history. Manual corrections record their source and generate an audit action. Detailed transition rules differ between manual, live and reviewed-photo paths.
+### Prerequisites
 
-Authentication uses password hashing and bearer tokens with refresh-session handling. Role checks control staff endpoints. Authorization, roster membership and session state must be evaluated separately from image scores: none of those business rules are learned by the vision model.
+- Python **3.11** (3.11–3.13 supported; 3.11 tested) or `uv`
+- Node.js **20+** and npm
+- About 2 GB of disk space for dependencies and the InsightFace model; a webcam for live attendance
 
-## Evaluation and limitations
-
-**A successful build or passing integration test proves a software behavior, not model accuracy in a classroom.** Model evaluation needs labelled, representative data and clear definitions of what counts as success.
-
-| Measure | Question it answers |
-| --- | --- |
-| Detection precision | Of the reported face boxes, how many are correct? |
-| Detection recall | Of the visible faces in the labelled images, how many were found? |
-| False acceptance / false rejection | How often does an identity decision incorrectly accept or reject? |
-| Unknown-person rejection | How does the system behave when a person is absent from the gallery? |
-| Track stability | Does a track remain consistent across a sequence? |
-| Latency | How long do decoding, inference and the full request take on specified hardware? |
-
-No representative classroom benchmark for these measures is included in this README. Results from upstream model datasets cannot be copied as this project's measured accuracy. A speed report needs hardware, input resolution, face count, runtime provider and cold/warm model state.
-
-Current practical limits include small or occluded faces, backlighting, motion blur, changing camera angles, track loss and limited image detail. Upscaling cannot create missing visual information. A photograph of the back of a person's head does not supply a visible face. Basic texture checks do not establish anti-proxy guarantees.
-
-Operational limits also matter: SQLite has write-concurrency constraints, phone capture requires a trusted browser camera context, and in-memory stream state requires deliberate deployment design. See the configuration section and manual QA notes for the supported local workflow.
-
-## Run on your laptop
-
-Install Python 3.11–3.13 (3.11 tested), or Python plus uv; install Node.js 20+ and npm. Clone the current application branch:
+### Install and run
 
 ```bash
 git clone https://github.com/Joyson01/SAMS.git
 cd SAMS
+./start.sh          # Windows: start.bat
 ```
 
-From the repository root, start the app:
+The launcher creates `.venv-attedel`, installs dependencies, creates `.env` and starts both services. Then open:
+
+- App: **http://localhost:5173**
+- API docs: **http://localhost:8000/api/v1/docs**
+- Health: **http://localhost:8000/health**
+
+An **empty** development database gets the account `admin` / `Admin@12345`; change its password under User accounts. You can also create the first admin at `/setup` or with `python -m scripts.create_admin`.
+
+<details>
+<summary>Manual setup (without the launcher)</summary>
 
 ```bash
-./start.sh
-```
-
-On Windows run `start.bat`. The launcher creates `.venv-attedel`, installs backend/frontend dependencies, creates `.env` if absent, initializes the database through startup and starts both services. Open **http://localhost:5173**. API docs: **http://localhost:8000/api/v1/docs**. Ctrl+C stops both services. Existing `.env` is preserved. Busy ports produce an error rather than killing another process.
-
-The standard launcher enables authentication even if a previous local session used login bypass. Initial dependency installation and model loading can take longer than later starts.
-
-An empty development database gets **admin / Admin@12345**. Change that password in Users immediately; resetting a password revokes sessions. Alternative first-admin methods: `/setup` or, inside the app virtual environment, `python -m scripts.create_admin`. Setup works only while no ADMIN exists; outside development it also requires BOOTSTRAP_TOKEN. No development account is seeded in production, and the default development administrator password is rejected there.
-
-Create a class/subject in Courses & Rooms, add students, then select Enroll on your student. Complete the guided poses and open Recognition Test. Live Attendance lets you create/select a session and use the built-in webcam without registering a separate camera. Finish marks unrecorded roster members absent. Reports exports CSV, Excel, and PDF. Student accounts use My Attendance after an administrator links their roll number and student code.
-
-## Anonymous photo detection
-
-Sign in as an administrator or faculty member, then choose **Recognition tools → Anonymous Detection**, or open `/anonymous-detection`.
-
-1. Upload an original still JPEG, PNG or WebP photo.
-2. Review the face boxes and count. Dashed boxes mark small faces that need visual review.
-3. Upload another image to repeat the check. The page shows progress and clears old results when a new upload fails.
-
-Uploads are limited to **15 MB**, **24 megapixels**, and **8000 pixels per side**. Animated images are rejected. Image orientation is corrected before detection. This mode returns locations and detection scores; it does not read the student gallery, generate recognition embeddings, or save attendance.
-
-The count represents detected visible faces, not everyone in the room. Small, covered or turned-away faces can be missed. A back-row example returned six boxes including the previously missed face; that is a single-image check, not an accuracy benchmark.
-
-## Functionality and validation notes
-
-- Public student registration, login, refresh rotation, logout invalidation, bootstrap restrictions, staff account management and student record linking.
-- Shared sign-in, linked student profiles, direct guided face enrollment, account-scoped face matching, and audited attendance correction review. The student-portal integration test exercises these API paths with simulated embeddings.
-- Academic CRUD, batch management, class-subject mapping, timetable editing and an idempotent academic-only demo seeder.
-- Server-validated face quality/pose checks, duplicate identity rejection at 0.80, pose retakes, SQL embedding persistence and automatic runtime gallery updates.
-- Read-only Recognition Test with live/uploaded images, mirrored boxes, similarity and top candidates, gallery/latency stats and development controls.
-- Real-image temporal attendance confirmation, session isolation/cleanup, one record per student/session, closure rejection and absent population.
-- Photo preview/review/confirmation, margin buckets, one-to-one selection, idempotency and protection of MANUAL_PRESENT/EXCUSED.
-- Linux startup from a clean source snapshot, frontend TypeScript/build, HTTP smoke and Chromium fake-camera flow.
-
-The original recognition smoke tests configured **FRONT only** on disposable servers. Later Chromium checks exercised seven-pose student capture and progression with a simulated camera and mocked pose responses. Disposable SQLite and PostgreSQL environments passed checks for the academic migration. Physical webcam behavior, real-person matching, Windows/macOS startup, direct capture on physical phones and CUDA remain outside the current verification. See [manual QA](docs/MANUAL_QA.md), [troubleshooting](docs/TROUBLESHOOTING.md), [audit](docs/AUDIT.md) and [final verification report](docs/FINAL_REPORT.md).
-
-For the November 16, 2026 updates, the anonymous detection and photo-detector checks passed (14 tests). The frontend production build passed after UI polishing. Browser checks covered navigation, directory search, dialog controls, desktop and phone layouts, dark mode and keyboard focus. These are scoped results, not a new full-suite certification. See the [UI polish report](docs/UNSLOP_DIRECTION.md) and [anonymous detection design](docs/anonymous-detection-design.md).
-
-See the [go-live checklist and staff manual](docs/GO_LIVE.md) for pilot acceptance, recovery, and deployment checks.
-
-## Verification commands
-
-See the [polish verification report](docs/POLISH_VERIFICATION.md) for browser, migration, and performance results.
-
-Run from the repository root. Use Python 3.11 and Node.js 20 or later to match CI.
-
-```bash
-python3.11 -m venv .venv-attedel
-source .venv-attedel/bin/activate
-python -m pip install -r requirements.lock
+python3.11 -m venv .venv-attedel && source .venv-attedel/bin/activate
+pip install -r requirements.lock         # Linux/CPython 3.11; other platforms: requirements.txt
 npm ci --prefix frontend
-
-npm test --prefix frontend
-npm run build --prefix frontend
-python -m pytest -q
-python -m scripts.check_migration_roundtrip
+cp .env.example .env                     # then set SECRET_KEY
+python -m scripts.check_models           # downloads/verifies InsightFace buffalo_l
+uvicorn backend.app.main:app --env-file .env --port 8000 &
+npm --prefix frontend run dev
 ```
 
-The release lock targets Linux and CPython 3.11. Other development platforms can use `requirements.txt`. CI runs the full Python suite using [fictional face fixtures](tests/fixtures/SYNTHETIC_FACES.md), plus the frontend tests and database rehearsals. Install the InsightFace model before running recognition tests. Physical camera and campus acceptance are covered in [manual QA](docs/MANUAL_QA.md).
+</details>
 
-For the browser layout audit, build the frontend first. Playwright creates a disposable server with synthetic accounts, classes, attendance, and attachments. It writes screenshots and a JSON report for all six viewport widths, including the loaded roster and WhatsCat scenarios.
+## Configuration
+
+All settings are environment variables; see [.env.example](.env.example). The main ones:
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `ENVIRONMENT` | `development` | `production` enables strict checks, rate limits and security headers |
+| `DATABASE_URL` | `sqlite+aiosqlite:///./data/sams_dev.db` | The one database the backend uses |
+| `SECRET_KEY` | random (set by the launcher) | Signs tokens; must be unique in production |
+| `BIOMETRIC_KEY` | empty (dev key file) | Fernet key for face templates; required in production |
+| `BACKEND_CORS_ORIGINS` | localhost:5173 | Allowed browser origins |
+| `ENABLE_API_DOCS` | unset | Unset: docs on in development, off in production |
+| `FACE_RECOGNITION_THRESHOLD` / `UNCERTAIN_LOWER_THRESHOLD` / `PHOTO_MARGIN` | 0.58 / 0.40 / 0.05 | Photo-attendance decision rules |
+| `ENROLLMENT_REQUIRED_POSES` | 7 poses | Guided enrollment poses |
+| `INSTITUTION_TIMEZONE` | `Asia/Kolkata` | Dashboards and logbook dates |
+| `MEDIA_TIME_TOLERANCE_MINUTES` | `5` | Minutes allowed before and after a session for a photo's or video's capture time |
+| `MEDIA_OVERRIDE_ROLES` | `ADMIN,FACULTY,OPERATOR` | Roles that may use mismatched media with a written, audited reason |
+| `CHAT_ATTACHMENT_MAX_MB` | `10` (max 24) | Largest chat/notes file. Set `VITE_CHAT_ATTACHMENT_MAX_MB` in `frontend/.env` to the same value before building |
+
+### Upload limits and formats
+
+| Upload | Formats | Limit | Notes |
+| --- | --- | --- | --- |
+| Chat and notes files | Any file type | 10 MB each (`CHAT_ATTACHMENT_MAX_MB`) | Photos (JPEG, PNG, WebP, HEIC/HEIF) are converted and resized in the browser first, so a 25–30 MB phone photo still fits |
+| Profile, enrollment and face images | JPEG, PNG, WebP, HEIC/HEIF | 10 MB after in-browser resizing | Large phone photos are resized automatically |
+| Staff photo attendance | JPEG, PNG, WebP | 20 MB | Faces are detected on the full photo plus 640 px tiles |
+| Photo detection (anonymous) | JPEG, PNG, WebP | 15 MB, 24 megapixels | |
+| Recorded lecture video | MP4, WebM, MOV, MKV, AVI | 500 MB | Streamed to disk in 1 MB chunks; nginx allows 510 MB on this route only |
+
+Files are read the moment you pick or drop them. On a computer you can drag files onto an open chat.
+
+## Database setup and migrations
 
 ```bash
-python -m pip install playwright
-python -m playwright install chromium
-python -m scripts.smoke_test --output-dir /tmp/sams-http
-python -m scripts.browser_smoke --output-dir /tmp/sams-browser
-python -m scripts.browser_layout_smoke /tmp/sams-layout
+python -m alembic -c backend/alembic.ini upgrade head     # new empty database
+python -m scripts.bootstrap_database                      # or: create + stamp in one step
+python -m scripts.check_migration_roundtrip               # rehearse up/down on a scratch DB
+python -m scripts.import_teb_timetable                    # optional: sample TE-B timetable
 ```
 
-Set `CHROME_CHANNEL=chrome` for the layout audit and `PLAYWRIGHT_CHANNEL=chrome` for the browser smoke to use installed Chrome. Both smoke scripts use disposable databases and fictional portraits.
+Back up the database **and** the face key together before any migration. See [docs/database.md](docs/database.md#backup-and-restore).
 
-## Configuration and operations
+### Local PostgreSQL 16 + pgvector & Production Sync
 
-See [.env.example](.env.example). SQLite uses `data/sams_dev.db`; PostgreSQL accepts a SQLAlchemy asyncpg URL. Configure a unique SECRET_KEY and BOOTSTRAP_TOKEN before non-development setup. Enrollment poses are configured by ENROLLMENT_REQUIRED_POSES. Default: FRONT, LEFT_15, RIGHT_15, TILT_UP, TILT_DOWN, ROLL_RIGHT, BACKUP_FRONT. The pose estimator is approximate.
-
-The backend reads process environment variables. The local launcher passes the development environment file to Uvicorn. In production, supply `DATABASE_URL`, a randomly generated `SECRET_KEY`, and a dedicated `BIOMETRIC_KEY` for face enrollment. Production disables debug and auth bypass and sends HSTS. Leave `BACKEND_CORS_ORIGINS` empty for same-origin hosting or configure the separate frontend's single HTTPS origin. Authentication uses bearer tokens. Set `INSTITUTION_TIMEZONE` for the campus calendar.
-
-For a **new, empty database**, export its async SQLAlchemy `DATABASE_URL` and run these commands from the repository root before starting the app:
+To run locally against an isolated PostgreSQL 16 + `pgvector` Docker container instead of SQLite:
 
 ```bash
-python -m alembic -c backend/alembic.ini upgrade head
-python -m alembic -c backend/alembic.ini current
-python -m alembic -c backend/alembic.ini check
+# 1. Start local PostgreSQL 16 + pgvector (bound to 127.0.0.1:5432, uses LOCAL_PG_* from .env)
+docker compose -f compose.local-db.yaml --env-file .env up -d --wait
+
+# 2. Preview production -> local synchronization (read-only on production)
+./scripts/sync_production_db.sh --dry-run
+
+# 3. Synchronize a verified production snapshot into local PostgreSQL
+./scripts/sync_production_db.sh
 ```
 
-The full migration chain supports empty SQLite and PostgreSQL databases. The single head is `20261205_backend_indexes`. Always record the running commit and revision before a production upgrade. Rehearse upgrade and rollback against a restored copy. Downgrading past the group migrations removes their attachment tables. See the [deployment and rollback guide](docs/GO_LIVE.md#backups-monitoring-and-rollback).
+`scripts/sync_production_db.sh` backs up the existing local database first, validates the production dump (`pg_restore -l`) and SHA-256 checksum, requires explicit `RESTORE` confirmation before replacing the local database, runs `alembic -c backend/alembic.ini upgrade head`, and replaces restored `face_profiles` templates with synthetic local-key vectors by default so production biometric keys are never needed locally (use `--keep-biometrics` only when authorized). All backups and logs live in `backups/` (excluded from Git).
 
-The isolated round-trip check tests `20261201_academic` through the current head on SQLite by default. To run it on PostgreSQL, point `DATABASE_URL` at an empty scratch database using an asyncpg URL:
+## Production deployment
 
-```bash
-python -m scripts.check_migration_roundtrip --postgres
-```
-
-The check verifies the group attachment tables, the attendance index, and a preserved synthetic subject after rollback and re-upgrade.
-
-In production, login, live frame analysis, photo inference, and video submission have separate per-IP limits shared across the API aliases. A throttled request returns HTTP 429 with a `Retry-After` header. Compose keeps the backend on its internal network and Nginx replaces incoming forwarded-client headers. For other reverse proxies, trust only the proxy that sets the client IP. Clients behind a shared IP share each quota. The limits apply to HTTP and are stored in the backend worker’s memory.
-
-InsightFace model files live in `~/.insightface/models/buffalo_l`. `python -m scripts.check_models` prints real face counts, 512-value embedding shapes and runtime providers, or manual-install instructions. `/health` reports database and AI availability without requiring login. Use **one backend worker**; the recognition gallery and stream state are in memory.
-
-`python -m scripts.seed_demo_data` optionally adds fictional academic records, idempotently, without embeddings or attendance. It is not required for the real workflow. `./start.sh --check` starts both services, verifies HTTP readiness, then stops them. Export BACKEND_PORT/FRONTEND_PORT for alternate ports. Optional `npm run dev:https` supports HTTPS development; actual phone trust/setup remains manual.
-
-Cosine similarity is not probability. Basic liveness does not establish robust spoof resistance. Use the reviewed/manual attendance flow when identity is uncertain.
+Production runs on PostgreSQL behind HTTPS (Cloudflare → Nginx or a tunnel → one Uvicorn worker). Docker Compose (`docker compose up -d --build`) brings up PostgreSQL, the backend and Nginx. The step-by-step release, rollback and Cloudflare settings are in [docs/deployment.md](docs/deployment.md).
 
 ## API
 
-Canonical prefix: `/api/v1`; `/api` is a compatibility alias. Auth uses bearer tokens with revocable refresh sessions. Staff APIs reject student accounts. Recognition Test is ADMIN/FACULTY; Users is ADMIN.
+REST under `/api/v1` (alias `/api`), with 176 operations in 25 groups. The main flow:
 
-- Auth: `/auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/me`, `/auth/setup-status`, `/auth/bootstrap-admin`, `/auth/users`, `/auth/users/{id}/student`, `/auth/my-attendance`.
-- Students: `/students`, `/students/{id}`, `/students/{id}/enroll`, `/students/{id}/enroll/check`, `/students/{id}/enroll/status`.
-- Student portal: `/student-portal/requests`, `/student-portal/corrections`, `/student-portal/face/check` (pose guidance), `/student-portal/face` (save), `/student-portal/face/match` (compare), and admin `/student-portal/review`.
-- Academics: `/classes`, `/subjects`, `/classes/{id}/batches`, `/classes/{id}/subjects`, `/classes/{id}/timetable`, `/classes/timetable/entries`.
-- Recognition: `/recognition/analyze-frame` (no writes), `/recognition/process` (active-session attendance), `/recognition/config`, `/recognition/thresholds`.
-- Anonymous detection: `POST /detection/photo`, multipart field `file`; ADMIN/FACULTY only. Returns frame dimensions, face boxes, detection scores, small-face flags, count and latency.
-- Attendance: `/attendance/sessions`, session `/start`, `/close`, `/records`, `/roster`, plus `/attendance/manual`.
-- Photo review: `/media-attendance/image/preview`, `/media-attendance/image/confirm`.
-- Reports/health: `/reports/analytics`, `/reports/export/csv`, `/health`.
+```text
+POST /auth/login → POST /attendance/sessions → PUT /attendance/sessions/{id}/start
+→ POST /attendance/manual | /recognition/process | /media-attendance/image/preview + /confirm | /media-attendance/video
+→ PUT /attendance/records/{id}/override → PUT /attendance/sessions/{id}/close → GET /reports/export/{csv|xlsx|pdf}
+```
 
-See the generated [API inventory](docs/API_ROUTES.md) or live OpenAPI docs for exact methods. Direct device capture uses the browser camera. Previous RTSP and cross-device pairing URLs have been retired.
+Read [docs/api.md](docs/api.md) for conventions, the error format and the full endpoint inventory.
 
-## Repository guide
+## Authentication and authorization
 
-| Path | Purpose |
+- Sign in with a username or email and a password. The server returns an access token (8 h) and a refresh token (7 days) tied to a revocable session.
+- Passwords are bcrypt-hashed. New passwords need 8+ characters with a letter and a digit.
+- Five roles: **ADMIN, HOD, FACULTY, OPERATOR, STUDENT**. The API enforces them on every route, not just in the UI.
+- Teachers only reach students and sessions of classes assigned to them. Students only reach their own records.
+- In production, sign-in and the expensive endpoints are rate-limited per IP.
+
+## Security, privacy and biometric data
+
+- Face embeddings are **encrypted at rest** (Fernet) and never returned by any API. Enrollment photos are not stored.
+- **Consent** is recorded before enrollment. Students can **withdraw** (delete their templates) from My profile, and administrators can remove a student's face data.
+- Every override, sign-in, failed sign-in and biometric action is written to the **audit log**.
+- `.env`, databases, key files, uploads and model files are excluded from Git.
+- Production rejects the development secret key and the default admin password, sends HSTS and CSP headers, and disables the API docs.
+
+Read [SECURITY.md](SECURITY.md) for the full controls, the deployment checklist and the known gaps.
+
+## Testing
+
+```bash
+source .venv-attedel/bin/activate
+python -m pytest -q                         # backend unit + integration (in-memory DB)
+npm --prefix frontend test                  # frontend unit tests
+npm --prefix frontend run build             # TypeScript check + production build
+python -m scripts.smoke_test                # HTTP + synthetic-face recognition on a disposable server
+python -m scripts.check_migration_roundtrip # migrations on a scratch DB
+CHROME_CHANNEL=chrome python -m scripts.browser_workspace_audit /tmp/sams-audit  # needs `pip install playwright`
+```
+
+The latest results (8 December 2026) are in [docs/testing-report.md](docs/testing-report.md). All test and audit scripts use disposable databases and fictional faces; none touch `data/sams_dev.db`.
+
+## Screenshots
+
+Captured from a disposable test server with fictional accounts.
+
+| Teacher dashboard | Student overview (mobile) |
 | --- | --- |
-| `frontend/src/` | Application pages, shared controls, styling and API clients |
-| `backend/app/` | FastAPI routes, services, data models and configuration |
-| `ai_engine/` | Vision components |
-| `scripts/` | Startup, setup and diagnostic utilities |
-| `tests/` | Unit and integration checks |
-| `docs/` | Setup guides, design decisions and validation reports |
+| ![Teacher dashboard](docs/screenshots/faculty-1440.png) | ![Student overview on a phone](docs/screenshots/student-375.png) |
 
-Keep local `.env` files, database backups, student images and runtime logs out of commits. The application data in a local checkout is not supplied by cloning this repository.
+| Operator workspace | Student workspace |
+| --- | --- |
+| ![Operator workspace](docs/screenshots/operator-1440.png) | ![Student workspace](docs/screenshots/student-1440.png) |
 
-## Technical references
+## Troubleshooting
 
-These references explain the underlying methods. Their research results are not performance measurements of this application.
+| Symptom | Fix |
+| --- | --- |
+| "Invalid username, Teacher ID, email or password" | Check which database is running: `curl localhost:8000/health`, then look at `DATABASE_URL`. Student accounts exist only in the database where they were created. |
+| `/health` shows `gallery_size: 0` although students are enrolled | The face key doesn't match the database. Restore the matching `data/.biometric.key` or `BIOMETRIC_KEY`. |
+| "Port 8000/5173 is busy" | Another SAMS is running. Stop it, or set `BACKEND_PORT` / `FRONTEND_PORT`. |
+| AI status not ready | Run `python -m scripts.check_models` to install or verify `buffalo_l`. |
+| Camera won't start | Browsers allow cameras only on `localhost` or HTTPS. Check the site's camera permission. |
+| Phone says "Can't access file" or the upload fails right after picking | The file is in Google Drive or another cloud app and is not on the phone. Download it to the phone first, then attach the downloaded copy. |
+| "… must be 10 MB or less" | Only photos are shrunk automatically. Compress the PDF or export a smaller file, or raise `CHAT_ATTACHMENT_MAX_MB` (and `VITE_CHAT_ATTACHMENT_MAX_MB`). |
+| Every uploaded photo says "Metadata unavailable" | The photo was shared through a messaging app or downloaded, which strips its capture time. Use the original from the phone's camera roll, or request an override with a reason. |
+| Every video says "Metadata unavailable" on the server | `ffprobe` is not installed. Install `ffmpeg`, or use the Docker image. |
+| `413 Request Entity Too Large` from nginx | The file is over the proxy limit for that route. Keep `CHAT_ATTACHMENT_MAX_MB` ≤ 24, or change `client_max_body_size` in `infra/nginx/nginx.conf` to match. |
+| Production refuses to start | Set a unique `SECRET_KEY`, an explicit `DATABASE_URL`, and change the `admin` password. |
 
-- [InsightFace model zoo](https://github.com/deepinsight/insightface/blob/master/model_zoo/README.md) — upstream model packages and model descriptions.
-- [ArcFace: Additive Angular Margin Loss for Deep Face Recognition](https://arxiv.org/abs/1801.07698) — the representation-learning objective associated with ArcFace.
-- [ByteTrack: Multi-Object Tracking by Associating Every Detection Box](https://arxiv.org/abs/2110.06864) — the tracking approach that informs the local tracker.
-- [Face-processing orchestration](ai_engine/pipeline/face_pipeline.py) — actual component invocation and optional checks in this repository.
-- [Recognition service](backend/app/services/recognition_service.py) — runtime configuration and stream-state ownership.
-- [Anonymous detection service](backend/app/services/anonymous_detection.py) — isolated detection-only request processing.
-- [Attendance service](backend/app/services/attendance_service.py) — session closure, record updates and manual corrections.
-- [UI direction and validation](docs/UNSLOP_DIRECTION.md) — design decisions and the scope of browser checks.
+More in [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
-The main branch contains the current portal, chat, photo review, and reporting workflows. Dated reports document earlier releases and their own verification results.
+## Known limitations
 
-## WhatsCat integration
+- No measured recognition accuracy for this classroom: thresholds are configured, not calibrated on labelled local data.
+- Still-photo matching has no reliable liveness or anti-spoofing check.
+- Small, occluded, backlit or turned-away faces are often missed. Photo attendance relies on staff review for these.
+- Gallery, trackers and rate limits live in memory: run **one** backend worker.
+- SQLite is for single-machine use. Use PostgreSQL for multi-user deployments.
+- Physical-webcam, phone-camera and GPU behaviour are checked manually, not by the automated suite.
 
-Run the following from the repository root with the SAMS virtual environment active. Use an isolated development database via DATABASE_URL and configure SECRET_KEY. Run the frontend build before starting the server so it serves the compiled app.
+## Future enhancements
 
-```sh
-pip install -r requirements.txt
-(cd frontend && npm ci && npm run build)
-python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 5058
-```
+- Calibrate thresholds on a consented, labelled local test set and publish the measured error rates.
+- Add active liveness (blink or turn challenge) to student self-checks.
+- Move the gallery and rate limits to a shared store so the backend can scale past one worker.
+- Push notifications for low attendance; parent or guardian views.
+- Offline-first mobile capture with later sync.
 
-Open /?page=messages after logging in. Use one backend worker for in-memory notifications. The client authenticates the socket with its first frame. Each notification triggers a permission-checked history fetch. Polling covers missed events.
+## Contributing
 
-```mermaid
-flowchart LR
-  React -->|JWT and REST| FastAPI
-  FastAPI -->|ready, heartbeat, message.new| React
-  FastAPI -->|class scope and membership| Database
-```
+See [CONTRIBUTING.md](CONTRIBUTING.md). In short:
 
-The API prefix is /api/v1. Student conversations use /student-portal/classmates/{peer_id}/messages and /attachments. The /attachments/{message_id}/office suffix reads fields and accepts edits. Class threads use /classroom/{class_id}/messages. Live events use /whatscat/live/{private or class}/{target}.
+1. Fork, then create a branch from `main`.
+2. Keep changes focused; add or update tests next to the code you change.
+3. Run `python -m pytest -q`, `npm --prefix frontend test` and `npm --prefix frontend run build` before opening a pull request.
+4. Never commit `.env`, databases, key files, student data or face images.
+5. Report security issues privately (see [SECURITY.md](SECURITY.md)).
 
-### Incremental checks
+## License
 
-Run the setup above for each change. These are working subsets of the planned phases.
+[MIT](LICENSE) © 2026 Smart Attendance Management System (SAMS) contributors.
 
-| Phase | Files | Manual check |
-| --- | --- | --- |
-| 1 | backend/app/api/v1/chat_events.py, router.py, classmates.py, classroom.py and frontend/src/components/Classmates.tsx | Open two linked student sessions, send with Enter and verify message.new. Disconnect the socket and check REST recovery. |
-| 2 | frontend/src/App.tsx, layouts/navigation.ts and components/Classmates.tsx | Compare classes as an assigned teacher, administrator and student. |
-| 3 | frontend/src/components/Classmates.tsx | Select several files in a private chat. Cancel a transfer or retry failed uploads. |
-| 4 | backend/app/services/chat_office.py and frontend/src/components/ChatAttachment.tsx | Open a UTF-8 note under 10,000 characters and send an edited copy. Check both attachments. |
-| 5 | frontend/src/components/Classmates.tsx and ClassroomBoard.tsx | Open class posts and assignments in a group and check the selected class. |
-| 6 | frontend/src/components/Classmates.tsx and README.md | Press Ctrl+K to focus conversation search on desktop. |
+The InsightFace `buffalo_l` models are downloaded separately and are subject to InsightFace's own license terms, which restrict commercial use. Check those terms before any commercial deployment.
 
-Run the focused backend checks with `python -m pytest tests/integration/test_classmates.py tests/test_classroom.py`.
+## Developer
 
-### Custom WhatsCat groups
-
-Apply Alembic revision 20261205_chat_groups before serving the new routes. Under WhatsCat choose New group, select a class and invite linked classmates. Open Group details to rename, add or remove members, change posting permissions or copy the class invite. Removing a member rotates the invite. The last admin must promote a successor before leaving.
-
-The group API lives under /api/v1/whatscat/groups and uses the group WebSocket channel. The migration, chat_group model, chat_groups routes, ChatGroups dialog and Classmates view implement this flow. For the synthetic preview with Mira Demo and Arjun Demo, run the following with Playwright and Chrome installed. The test creates a uniquely named group and exercises the restricted composer and server checks.
-
-```sh
-SAMS_DEMO_URL=http://127.0.0.1:5058 python tests/e2e/whatscat_groups.py
-```
+Developed and maintained by **[Joyson01](https://github.com/Joyson01)** as an academic project (Computer Engineering). Other contributors are listed in the repository's commit history.

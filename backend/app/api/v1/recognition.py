@@ -312,8 +312,10 @@ async def analyze_frame(file: UploadFile = File(...), db: AsyncSession = Depends
     import time
     started=time.perf_counter()
     data=await file.read(10*1024*1024+1)
-    if not data or len(data)>10*1024*1024:
-        raise HTTPException(413,'Upload a nonempty image under 10 MB.')
+    if not data:
+        raise HTTPException(400,'Upload a nonempty image.')
+    if len(data)>10*1024*1024:
+        raise HTTPException(413,'Upload an image under 10 MB.')
     if photo:
         from backend.app.services.recognition_photo_probe import analyze_photo
         return await analyze_photo(db, data)

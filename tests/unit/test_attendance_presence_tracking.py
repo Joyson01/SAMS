@@ -5,6 +5,7 @@ from datetime import datetime, date, time as dtime, timezone
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.app.core.clock import institution_tz
 from backend.app.models.entities import AttendanceRecord, AttendanceSession, Student
 from backend.app.schemas.attendance import AttendanceMarkPayload
 from backend.app.services.attendance_service import AttendanceService
@@ -26,14 +27,16 @@ async def test_mark_once_and_track_presence_500_frames(test_db_session: AsyncSes
     )
     test_db_session.add(student)
 
-    now_time = datetime.now(timezone.utc).time()
+    # Lecture times are institution-local wall-clock times.
+    now_local = datetime.now(institution_tz())
+    now_time = now_local.time().replace(tzinfo=None)
     # Create Active Session starting now
     session = AttendanceSession(
         session_code=f"SESS-TRACK-{os.urandom(2).hex()}",
         class_name="CSE-4A",
         subject="Machine Learning",
         room="Lab 3",
-        scheduled_date=date.today(),
+        scheduled_date=now_local.date(),
         start_time=now_time,
         end_time=dtime(23, 59),
         status="ACTIVE",

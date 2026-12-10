@@ -1,5 +1,6 @@
+import os
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
-from typing import Any, List, Union
+from typing import Any, List, Optional, Union
 from urllib.parse import urlsplit
 from pydantic import ValidationInfo, Field
 from pydantic import field_validator, model_validator
@@ -11,6 +12,14 @@ class Settings(BaseSettings):
     APP_NAME: str = "SAMS — Smart Attendance Management System"
     VERSION: str = "1.1.0"
     API_V1_STR: str = "/api/v1"
+    # Interactive OpenAPI docs. Unset: enabled outside production, disabled in production.
+    ENABLE_API_DOCS: Optional[bool] = None
+
+    @property
+    def api_docs_enabled(self) -> bool:
+        if self.ENABLE_API_DOCS is not None:
+            return self.ENABLE_API_DOCS
+        return self.ENVIRONMENT.lower() not in {"prod", "production"}
     ENVIRONMENT: str = "development"
     INSTITUTION_TIMEZONE: str = "Asia/Kolkata"
 
@@ -113,8 +122,19 @@ class Settings(BaseSettings):
     FACE_MATCH_THRESHOLD: float = 0.65
     MIN_FACE_SIZE: int = 40
 
+    # WhatsCat / class space attachment limit. Files are stored in the database, so keep it modest;
+    # nginx allows 25 MB request bodies, so values above 24 also need nginx changes.
+    CHAT_ATTACHMENT_MAX_MB: int = Field(10, ge=1, le=24)
+    # Attendance media capture-time check: allowed minutes before the start and after the end.
+    MEDIA_TIME_TOLERANCE_MINUTES: int = Field(5, ge=0, le=120)
+    # Roles allowed to use photos/videos whose capture time does not match (with a written reason).
+    MEDIA_OVERRIDE_ROLES: str = "ADMIN,FACULTY,OPERATOR"
+    # dHash bit distance at or below which two photos count as near-duplicates.
+    MEDIA_NEAR_DUPLICATE_BITS: int = Field(6, ge=0, le=20)
     PHOTO_DET_SIZE: int = Field(1280, ge=640, le=2048)
     PHOTO_TILE_SIZE: int = Field(640, ge=320, le=2048)
+    # Network input for each tile. Equal to PHOTO_TILE_SIZE runs tiles at native resolution.
+    PHOTO_TILE_DET_SIZE: int = Field(640, ge=320, le=2048)
     PHOTO_TILE_OVERLAP: float = Field(0.20, ge=0, lt=0.5)
     PHOTO_MARGIN: float = Field(0.05, ge=0, le=1)
     FACE_RECOGNITION_THRESHOLD: float = Field(0.58, ge=0.4, le=1)
@@ -157,6 +177,8 @@ class Settings(BaseSettings):
         return self
 
     model_config = SettingsConfigDict(
+        env_file=None if os.getenv("ENVIRONMENT") == "testing" else ".env",
+        env_file_encoding="utf-8",
         case_sensitive=True,
         extra="allow",
     )

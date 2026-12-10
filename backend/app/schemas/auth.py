@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 
@@ -10,6 +10,10 @@ class UserRegisterRequest(BaseModel):
     role: str = Field("STUDENT", description="Requested role; elevated roles require an administrator.")
 
     department: str | None = Field(None, max_length=64)
+    # Staff profile (used for FACULTY and HOD accounts).
+    phone: str | None = Field(None, max_length=32, pattern=r"^[0-9+()\- ]{6,32}$")
+    designation: str | None = Field(None, max_length=64)
+    joined_on: date | None = None
 
     @field_validator("password")
     @classmethod
@@ -43,6 +47,11 @@ class UserResponse(BaseModel):
     avatar_url: str | None = None
     is_active: bool
     created_at: datetime
+    staff_code: str | None = None
+    phone: str | None = None
+    designation: str | None = None
+    joined_on: date | None = None
+    last_login_at: datetime | None = None
 
 
 class TokenResponse(BaseModel):
@@ -60,6 +69,11 @@ class BootstrapRequest(UserRegisterRequest):
 class UserUpdateRequest(BaseModel):
     is_active: bool | None = None
     password: str | None = Field(None, min_length=8, max_length=128)
+    full_name: str | None = Field(None, min_length=2, max_length=128)
+    email: EmailStr | None = None
+    phone: str | None = Field(None, max_length=32, pattern=r"^([0-9+()\- ]{6,32})?$")
+    designation: str | None = Field(None, max_length=64)
+    joined_on: date | None = None
 
     @field_validator("password")
     @classmethod

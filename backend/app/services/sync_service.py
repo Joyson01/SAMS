@@ -1,11 +1,11 @@
 import uuid
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
-from sqlalchemy import and_, func, select
+from typing import Any, Dict, Optional
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.core.logging import logger
-from backend.app.models.entities import AttendanceRecord, AttendanceSession, FaceProfile, Student, SyncQueue
+from backend.app.models.entities import AttendanceSession, FaceProfile, Student, SyncQueue
 from backend.app.schemas.attendance import AttendanceMarkPayload
 from backend.app.schemas.sync import (
     SyncBatchPushRequest,

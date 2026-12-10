@@ -137,7 +137,7 @@ async def import_timetable():
             )
             db.add(teb_class)
             await db.flush()
-            print(f"  ✓ Created Class Section: TE-B (Department: Computer Engineering)")
+            print("  ✓ Created Class Section: TE-B (Department: Computer Engineering)")
         else:
             print(f"  ✓ Found Class Section: TE-B (ID: {teb_class.id})")
 
@@ -165,8 +165,8 @@ async def import_timetable():
         activity_slots_count = sum(slot["type"] == "ACTIVITY" for slot in TIMETABLE_DEFINITIONS)
         break_slots_count = sum(slot["type"] == "BREAK" for slot in TIMETABLE_DEFINITIONS)
         print("------------------------------------------------------------")
-        print(f"  🎉 Timetable Import Completed Successfully!")
-        print(f"  🏫 Class: TE-B (Effective From: 15/06/2026)")
+        print("  🎉 Timetable Import Completed Successfully!")
+        print("  🏫 Class: TE-B (Effective From: 15/06/2026)")
         print(f"  📚 Teaching / Subject Slots: {teaching_slots_count}")
         print(f"  🎯 Activity Slots (Mentoring/Library/HM): {activity_slots_count}")
         print(f"  ☕ Break Slots (Lunch Break): {break_slots_count}")

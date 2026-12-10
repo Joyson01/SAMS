@@ -10,12 +10,31 @@ import sqlite3
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
 logger = logging.getLogger("jojipa_sams.sqlite_adapter")
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent.parent
-DB_PATH = PROJECT_ROOT / "data" / "sams_dev.db"
+
+
+def _resolve_db_path() -> Path:
+    """Use the same SQLite file as the SQLAlchemy engine (settings.DATABASE_URL).
+
+    For a non-SQLite database the adapter is disabled: it returns a path that never
+    exists, so every helper below reports "not initialized" instead of writing
+    attendance into an unrelated local file.
+    """
+    from sqlalchemy.engine import make_url
+    from backend.app.core.config import settings
+
+    url = make_url(settings.DATABASE_URL)
+    if not url.drivername.startswith("sqlite") or not url.database or url.database == ":memory:":
+        logger.warning("Direct SQLite adapter disabled: DATABASE_URL is not a SQLite file.")
+        return PROJECT_ROOT / "data" / ".sqlite-adapter-disabled"
+    return Path(url.database).expanduser().resolve()
+
+
+DB_PATH = _resolve_db_path()
 
 
 def get_db_path() -> Path:
@@ -37,7 +56,6 @@ def _get_connection() -> sqlite3.Connection:
         except Exception:
             conn = None
 
-    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(DB_PATH), timeout=10.0)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")

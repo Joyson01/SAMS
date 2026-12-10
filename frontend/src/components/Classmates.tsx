@@ -3,6 +3,9 @@ import { StudentAvatar } from './ui/StudentAvatar';
 import { FormEvent, lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { apiClient, getAccessToken } from '../services/api';
 import { formatApiErrorMessage } from '../utils/apiError';
+import { prepareChatAttachment } from '../utils/prepareCameraPhoto';
+import { snapshotSelection } from '../utils/selectedFiles';
+import { chatAttachmentMaxBytes, chatAttachmentMaxMb, maxPhotoReadBytes } from '../utils/uploadLimits';
 import { ArrowLeft, BookOpen, MessageCircle, Paperclip, Search, Send, Star, Users, X } from 'lucide-react';
 import { Button, Modal } from './ui';
 import type { OfficeField } from './ChatAttachment';
@@ -251,19 +254,49 @@ function Chat({ room, manage, title, conversation, peer, close, favorite, toggle
   const [retryFiles, setRetryFiles] = useState<File[]>([]);
   useEffect(() => () => uploadController.current?.abort(), []);
 
-  async function attach(files: File[]) {
+  const [dragging, setDragging] = useState(false);
+  const canPost = !(room?.restricted && !room.admin);
+
+  /** Read picked or dropped files at once (see readSelectedFile), then upload them. */
+  async function addFiles(list: File[]) {
+    if (sending || !list.length) return;
+    setActionError('');
+    setRetryFiles([]);
+    setSending(true);
+    setUpload('Reading ' + (list.length === 1 ? list[0].name : list.length + ' files') + '…');
+    const photo = (file: File) => /^image\//.test(file.type) || /\.(jpe?g|png|webp|hei[cf])$/i.test(file.name);
+    const picked = await snapshotSelection(list, file => photo(file) ? maxPhotoReadBytes : chatAttachmentMaxBytes);
+    const errors = picked.flatMap(item => item.error ? [item.error] : []);
+    if (errors.length) setActionError(errors.join(' '));
+    const ready = picked.flatMap(item => item.file ? [item.file] : []);
+    if (ready.length) await attach(ready, !errors.length);
+    else { setUpload(''); setSending(false); }
+  }
+
+  async function attach(files: File[], clearError = true) {
     const controller = new AbortController();
     uploadController.current = controller;
     setRetryFiles([]);
-    setActionError('');
+    if (clearError) setActionError('');
     setSending(true);
     const failed: File[] = [];
-    for (const [index, file] of files.entries()) {
+    for (const [index, original] of files.entries()) {
       if (controller.signal.aborted) break;
-      const label = (index + 1) + '/' + files.length + ' · ' + file.name;
+      const label = (index + 1) + '/' + files.length + ' · ' + original.name;
       setUpload(label);
-      if (!file.size || file.size > 10 * 1024 * 1024) {
-        setActionError('Skipped empty files or files larger than 10 MB.');
+      let file = original;
+      try {
+        // Phone photos are often 10–25 MB or HEIC: convert and shrink them before checking the limit.
+        file = await prepareChatAttachment(original);
+      } catch (reason) {
+        setActionError(original.name + ': ' + (reason instanceof Error ? reason.message : 'Could not prepare this photo.'));
+        continue;
+      }
+      if (controller.signal.aborted) break;
+      if (!file.size || file.size > chatAttachmentMaxBytes) {
+        setActionError(original.name + (file.size
+          ? ` is ${(file.size / 1024 / 1024).toFixed(1)} MB. Photos are resized automatically; other files must be ${chatAttachmentMaxMb} MB or less. Try a compressed PDF or a smaller export.`
+          : ' is empty.'));
         continue;
       }
       const form = new FormData();
@@ -341,7 +374,13 @@ function Chat({ room, manage, title, conversation, peer, close, favorite, toggle
     }
   }
 
-  return <section className="whatscat-thread flex min-h-0 min-w-0 flex-col" aria-label={group ? 'Class group chat' : 'Private conversation'}>
+  return <section className={'whatscat-thread relative flex min-h-0 min-w-0 flex-col' + (dragging ? ' ring-2 ring-inset ring-primary' : '')}
+    aria-label={group ? 'Class group chat' : 'Private conversation'}
+    onDragOver={event => { if (canPost && !sending && event.dataTransfer.types.includes('Files')) { event.preventDefault(); setDragging(true); } }}
+    onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false); }}
+    onDrop={event => { if (!dragging) return; event.preventDefault(); setDragging(false); void addFiles(Array.from(event.dataTransfer.files)); }}>
+    {dragging && <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 grid place-items-center bg-scrim/40 text-sm font-semibold text-text">
+      <span className="rounded-xl border border-primary bg-surface px-4 py-3 shadow-lg">Drop to attach · up to {chatAttachmentMaxMb} MB each</span></div>}
     <header className="whatscat-thread-header flex items-center gap-2 border-b border-border bg-surface px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3">
       <Button variant="secondary" className="whatscat-thread-action min-h-11 !w-11 shrink-0 !px-0 md:hidden" aria-label="Back to messages" onClick={close}><ArrowLeft size={18} className="rtl:rotate-180" /></Button>
       <div className="whatscat-thread-avatar shrink-0">
@@ -378,16 +417,16 @@ function Chat({ room, manage, title, conversation, peer, close, favorite, toggle
     <ChatTranscript messages={messages} group={group} title={title} conversation={conversation}
       query={messageSearch ?? ''} error={Boolean(error)} followLatest={followLatest}
       onDownload={download} onEdit={group ? undefined : editAttachment} />
-    {room?.restricted && !room.admin ? <p className="p-3 text-center text-sm text-text-muted">Only admins can send messages. Administrators can review messages.</p> : <form onSubmit={send} className="whatscat-composer border-t border-border bg-surface p-2 sm:px-4 sm:py-3">
+    {!canPost ? <p className="p-3 text-center text-sm text-text-muted">Only admins can send messages. Administrators can review messages.</p> : <form onSubmit={send} className="whatscat-composer border-t border-border bg-surface p-2 sm:px-4 sm:py-3">
       {actionError && <p role="alert" className="mb-2 text-sm text-danger">{actionError}</p>}
       <div className="flex items-end gap-2">
         <input ref={attachmentInput} hidden multiple type="file" onChange={event => {
           const files = Array.from(event.currentTarget.files ?? []);
           event.currentTarget.value = '';
-          if (files.length) void attach(files);
+          if (files.length) void addFiles(files);
         }} />
-        <Button type="button" variant="secondary" className="min-h-11 !w-11 shrink-0 !px-0" aria-label="Attach notes or a file up to 10 MB"
-          title="Attach notes or a file up to 10 MB" disabled={sending} onClick={() => attachmentInput.current?.click()}><Paperclip size={18} /></Button>
+        <Button type="button" variant="secondary" className="min-h-11 !w-11 shrink-0 !px-0" aria-label={`Attach notes or a file up to ${chatAttachmentMaxMb} MB`}
+          title={`Attach notes or a file up to ${chatAttachmentMaxMb} MB. On a computer you can also drop files here.`} disabled={sending} onClick={() => attachmentInput.current?.click()}><Paperclip size={18} /></Button>
         <label className="min-w-0 flex-1"><span className="sr-only">Message</span>
           <textarea rows={1} className="block min-h-11 w-full resize-none rounded-xl border border-border bg-surface-muted px-3 py-2.5 text-base sm:text-sm"
             onKeyDown={event => {

@@ -14,6 +14,8 @@ const academic = ['ADMIN', 'FACULTY', 'HOD'];
 const student = ['STUDENT'];
 export const pages: Page[] = [
   { id: 'student-overview', label: 'Overview', group: 'Student portal', icon: LayoutDashboard, roles: student },
+  { id: 'dashboard', label: 'Dashboard', group: 'Workspace', icon: LayoutDashboard, roles: ['ADMIN', 'OPERATOR'] },
+  { id: 'department', label: 'Department', group: 'Workspace', icon: LayoutDashboard, roles: ['HOD'] },
   { id: 'teacher-overview', label: 'Overview', group: 'Teaching', icon: LayoutDashboard, roles: ['FACULTY'] },
   { id: 'teacher-timetable', label: 'My timetable', group: 'Teaching', icon: CalendarDays, roles: ['FACULTY'] },
   { id: 'teacher-classes', label: 'My classes', group: 'Teaching', icon: Users, roles: ['FACULTY'] },
@@ -25,8 +27,6 @@ export const pages: Page[] = [
   { id: 'teacher-profiles', label: 'Teacher profiles', group: 'Workspace', icon: Users, roles: ['ADMIN'] },
   { id: 'teacher-profile', label: 'My profile', group: 'Account', icon: UserRound, roles: ['FACULTY'] },
   { id: 'preferences', label: 'Settings', group: 'Account', icon: Settings, roles: ['STUDENT', 'FACULTY'] },
-  { id: 'dashboard', label: 'Dashboard', group: 'Workspace', icon: LayoutDashboard, roles: ['ADMIN', 'OPERATOR'] },
-  { id: 'department', label: 'Department', group: 'Workspace', icon: LayoutDashboard, roles: ['HOD'] },
   { id: 'students', label: 'Students', group: 'Workspace', icon: Users, roles: staff },
   { id: 'users', label: 'User accounts', group: 'Workspace', icon: UsersRound, roles: ['ADMIN'] },
   { id: 'attendance', label: 'Attendance sessions', group: 'Attendance', icon: ClipboardCheck, roles: staff },
@@ -48,6 +48,20 @@ export const pages: Page[] = [
   { id: 'classmates', label: 'Class space', group: 'Student portal', icon: BookOpen, roles: student },
   { id: 'messages', label: 'WhatsCat', group: 'Workspace', icon: Cat, roles: ['STUDENT', 'FACULTY', 'ADMIN'] },
 ];
+
+// Faculty work starts from teaching; everyone else starts from their workspace.
+const facultyGroups = ['Teaching', 'Attendance', 'Academics', 'Workspace', 'Recognition', 'Account'];
+const defaultGroups = ['Student portal', 'Workspace', 'Attendance', 'Academics', 'Teaching', 'Recognition', 'Account', 'System'];
+
+/** Sidebar sections for a role, in display order, each with its pages. */
+export function navigationGroups(role: string) {
+  const rolePages = pages.filter(page => page.roles.includes(role));
+  const order = role === 'FACULTY' ? facultyGroups : defaultGroups;
+  const rank = (group: string) => (order.indexOf(group) + order.length + 1) % (order.length + 1);
+  return [...new Set(rolePages.map(page => page.group))]
+    .sort((a, b) => rank(a) - rank(b))
+    .map(group => ({ group, pages: rolePages.filter(page => page.group === group) }));
+}
 
 export function permittedPage(id: string, role: string) {
   if (pages.some(page => page.id === id && page.roles.includes(role))) return id;

@@ -70,7 +70,7 @@ async def bootstrap_admin(username: str, email: str, password: str, role: str = 
             )
             db.add(new_user)
             await db.commit()
-            print(f"  ✓ Administrator account created successfully:")
+            print("  ✓ Administrator account created successfully:")
             print(f"      Username:  {username}")
             print(f"      Email:     {email}")
             print(f"      Role:      {role}")

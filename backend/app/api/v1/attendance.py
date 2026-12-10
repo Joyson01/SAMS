@@ -1,5 +1,5 @@
 from datetime import date
-from typing import List, Literal, Optional, Dict, Any
+from typing import List, Literal, Optional
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from backend.app.core.security import require_roles, get_current_user
 from sqlalchemy import select
@@ -16,7 +16,6 @@ from backend.app.schemas.attendance import (
     SessionCreate,
     SessionResponse,
     SessionRosterResponse,
-    SessionUpdate,
     StudentAttendanceSummary,
 )
 from backend.app.services.attendance_service import AttendanceService
@@ -356,6 +355,7 @@ async def recognize_frame_or_image_attendance(
             detail="Upload a valid photo or capture one on this device.",
         )
 
+    from backend.app.services.media_verification import HEADER_BYTES
     from backend.app.services.photo_attendance_service import legacy_photo
 
     ok, encoded = cv2.imencode(".jpg", img_cv)
@@ -367,6 +367,7 @@ async def recognize_frame_or_image_attendance(
         encoded.tobytes(),
         upload_file.filename if upload_file else "capture.jpg",
         user,
+        header=image_bytes[:HEADER_BYTES],  # re-encoding drops EXIF; check the original
     )
     result = response.model_dump()
     result.update(

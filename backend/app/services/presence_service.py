@@ -1,11 +1,9 @@
 from datetime import datetime, timezone
 from enum import Enum
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
 
-from backend.app.models.entities import PresenceEvent, Student
+from backend.app.models.entities import Student
 
 
 class PresenceState(str, Enum):

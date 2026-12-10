@@ -3,6 +3,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
+from backend.app.core.clock import institution_tz
 from backend.app.models.entities import AttendanceRecord, AttendanceSession, Student, Subject, ClassSection, AuditLog
 from backend.app.schemas.attendance import (
     AttendanceMarkPayload,
@@ -84,9 +85,9 @@ async def test_complete_academic_attendance_flow(test_db_session: AsyncSession):
     )
 
     # 4. Schedule Attendance Session (scheduled start time is 2 minutes ago)
-    now_utc = datetime.now(timezone.utc)
-    curr_start = (now_utc - timedelta(minutes=2)).time()
-    curr_end = (now_utc + timedelta(minutes=58)).time()
+    now_local = datetime.now(institution_tz())  # lecture times are institution-local
+    curr_start = (now_local - timedelta(minutes=2)).time().replace(tzinfo=None)
+    curr_end = (now_local + timedelta(minutes=58)).time().replace(tzinfo=None)
 
     session = await AttendanceService.create_session(
         test_db_session,

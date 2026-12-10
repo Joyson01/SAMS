@@ -13,7 +13,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from backend.app.core.config import settings
 from backend.app.database.base import Base
-import backend.app.models  # Import all models to register with Base.metadata
 
 config = context.config
 

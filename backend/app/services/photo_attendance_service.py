@@ -143,6 +143,7 @@ def recognize_photo(image, gallery):
                 det_size=settings.PHOTO_DET_SIZE,
                 tile_size=settings.PHOTO_TILE_SIZE,
                 overlap=settings.PHOTO_TILE_OVERLAP,
+                tile_det_size=settings.PHOTO_TILE_DET_SIZE,
                 min_face_size=24,
             )
         pipeline = get_pipeline()
@@ -195,7 +196,42 @@ def recognize_photo(image, gallery):
         return assign_faces(results)
 
 
-async def build_preview(db, session_id, uploads, user):
+async def media_check(db, session, user, *, data, image, header=None, filename="photo.jpg", method="UPLOAD"):
+    """Capture-time check and reuse lookup for one photo; returns the public part and a signed ref.
+
+    ``header`` is the start of the original file when the browser resized the photo (resizing
+    drops EXIF). Without it the uploaded bytes themselves are read.
+    """
+    from backend.app.services.media_evidence import find_reuse, sign_media
+    from backend.app.services.media_verification import (
+        difference_hash, needs_override, read_image_metadata, verify_capture,
+    )
+
+    live = method == "WEBCAM"
+    info = None if live else await asyncio.to_thread(read_image_metadata, header or data, size_bytes=len(data))
+    verification = verify_capture(
+        info, session_date=session.scheduled_date, start=session.start_time, end=session.end_time,
+        tolerance_minutes=settings.MEDIA_TIME_TOLERANCE_MINUTES, live=live,
+    )
+    digest = hashlib.sha256(data).hexdigest()
+    original = hashlib.sha256(header).hexdigest() if header else None
+    phash = await asyncio.to_thread(difference_hash, image)
+    reuse = await find_reuse(db, session.id, sha256=digest, original_sha256=original, phash=phash)
+    claims = {
+        "image": digest, "sha256": digest, "original_sha256": original, "phash": phash,
+        "media_type": "IMAGE", "capture_method": method, "filename": (filename or "photo.jpg")[:120],
+        "size_bytes": len(data), "metadata": info.summary() if info else {"media_type": "IMAGE"},
+        "verification": verification, "reuse": reuse,
+    }
+    public = {
+        "filename": claims["filename"], "capture_method": method, "verification": verification,
+        "reuse": reuse, "metadata": claims["metadata"], "needs_override": needs_override(verification, reuse),
+        "media_ref": sign_media(claims, user.id, session.id),
+    }
+    return public
+
+
+async def build_preview(db, session_id, uploads, user, headers=None, methods=None, filenames=None):
     session = await active_session(db, session_id)
     students = await eligible_photo_students(db, session)
     ids = [student.id for student in students]
@@ -206,6 +242,12 @@ async def build_preview(db, session_id, uploads, user):
     images = []
     for index, data in enumerate(uploads):
         image = await asyncio.to_thread(decode_photo, data)
+        media = await media_check(
+            db, session, user, data=data, image=image,
+            header=(headers or [None] * len(uploads))[index],
+            filename=(filenames or [None] * len(uploads))[index] or f"photo-{index + 1}.jpg",
+            method=(methods or ["UPLOAD"] * len(uploads))[index],
+        )
         faces = await asyncio.to_thread(recognize_photo, image, gallery)
         digest = hashlib.sha256(data).hexdigest()
         for face_index, face in enumerate(faces):
@@ -247,6 +289,7 @@ async def build_preview(db, session_id, uploads, user):
                 "annotated_image": "data:image/jpeg;base64,"
                 + base64.b64encode(encoded).decode(),
                 "faces": faces,
+                "media": media,
             }
         )
     return {
@@ -297,7 +340,7 @@ def validate_evidence(selections, session_id, user_id):
     return accepted
 
 
-async def legacy_photo(db, session_id, data, filename, user):
+async def legacy_photo(db, session_id, data, filename, user, header=None):
     """Compatibility response for old clients, with verified-only safe writes."""
     from backend.app.api.v1.photo_attendance import PhotoSelection, staff
     from backend.app.models.entities import MediaProcessingJob
@@ -305,7 +348,7 @@ async def legacy_photo(db, session_id, data, filename, user):
     from backend.app.services.attendance_service import AttendanceService
 
     staff(user)
-    preview = await build_preview(db, session_id, [data], user)
+    preview = await build_preview(db, session_id, [data], user, headers=[header], filenames=[filename])
     faces = preview["images"][0]["faces"]
     selections = [
         PhotoSelection(student_id=f["student_id"], face_ref=f["face_ref"])
@@ -313,9 +356,14 @@ async def legacy_photo(db, session_id, data, filename, user):
         if f["bucket"] == "VERIFIED"
     ]
     result = {"marked": 0, "unchanged": 0, "records": []}
-    if selections:
+    media = preview["images"][0]["media"]
+    # This compatibility path marks without a review step, so it only does so for photos
+    # whose capture time matched the session. Others are analysed but nothing is marked.
+    if selections and not media["needs_override"]:
+        from backend.app.api.v1.photo_attendance import MediaApproval
+
         result = await AttendanceService.confirm_photo_attendance(
-            db, session_id, selections, user.id
+            db, session_id, selections, user.id, [MediaApproval(media_ref=media["media_ref"])]
         )
     students = {s["student_id"]: s for s in preview["students"]}
     records = {r["student_id"]: r["status"] for r in result["records"]}
@@ -381,6 +429,10 @@ async def legacy_photo(db, session_id, data, filename, user):
         uncertain_count=sum(f["bucket"] == "NEEDS_REVIEW" for f in faces),
         attendance_marked_count=result["marked"],
         attendanceMarked=result["marked"],
+        media_verification={k: v for k, v in media.items() if k != "media_ref"},
+        message=(None if not media["needs_override"] else
+                 "Not marked: " + media["verification"]["status"].replace("_", " ").lower()
+                 + ". Use the photo review screen to check and confirm this photo."),
         duplicates_prevented=result["unchanged"],
         results=items,
         recognized_students=[item for item in items if item["bucket"] == "VERIFIED"],

@@ -15,7 +15,7 @@ from sqlalchemy import (
     Time,
     UniqueConstraint,
 )
-from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import TypeDecorator, JSON
 
@@ -63,6 +63,12 @@ class User(Base):
     role: Mapped[str] = mapped_column(String(32), default="FACULTY", nullable=False)  # ADMIN, HOD, FACULTY, OPERATOR, STUDENT
     department: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    # Staff profile. staff_code is the sign-in Teacher ID (TCH0001) for FACULTY and HOD accounts.
+    staff_code: Mapped[Optional[str]] = mapped_column(String(16), unique=True, index=True, nullable=True)
+    phone: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    designation: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    joined_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    last_login_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
 
@@ -468,6 +474,40 @@ class MediaProcessingJob(Base):
     # Relationships
     session = relationship("AttendanceSession")
 
+
+
+class AttendanceMedia(Base):
+    """A photo or video used as attendance evidence, with its capture-time check.
+
+    Stores hashes and metadata only, never GPS coordinates. Rows are written when media
+    is actually used (photo confirmation, video job creation), not on preview.
+    """
+
+    __tablename__ = "attendance_media"
+
+    id: Mapped[str] = mapped_column(GUID, primary_key=True, default=generate_uuid)
+    session_id: Mapped[str] = mapped_column(GUID, ForeignKey("attendance_sessions.id", ondelete="CASCADE"), index=True, nullable=False)
+    job_id: Mapped[Optional[str]] = mapped_column(GUID, ForeignKey("media_processing_jobs.id", ondelete="SET NULL"), nullable=True)
+    uploaded_by: Mapped[Optional[str]] = mapped_column(GUID, ForeignKey("users.id", ondelete="SET NULL"), index=True, nullable=True)
+    media_type: Mapped[str] = mapped_column(String(16), nullable=False)  # IMAGE, VIDEO
+    capture_method: Mapped[str] = mapped_column(String(16), nullable=False)  # UPLOAD, CAMERA, WEBCAM
+    filename: Mapped[str] = mapped_column(String(256), nullable=False)
+    size_bytes: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    sha256: Mapped[str] = mapped_column(String(64), index=True, nullable=False)  # bytes the server received
+    original_sha256: Mapped[Optional[str]] = mapped_column(String(64), index=True, nullable=True)  # original photo header
+    perceptual_hash: Mapped[Optional[str]] = mapped_column(String(16), index=True, nullable=True)
+    capture_metadata: Mapped[Dict[str, Any]] = mapped_column(JSON_TYPE, default=dict, nullable=False)
+    verification_status: Mapped[str] = mapped_column(String(32), index=True, nullable=False)
+    verification: Mapped[Dict[str, Any]] = mapped_column(JSON_TYPE, default=dict, nullable=False)
+    reuse: Mapped[List[Any]] = mapped_column(JSON_TYPE, default=list, nullable=False)
+    override_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    override_by: Mapped[Optional[str]] = mapped_column(GUID, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    override_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, index=True, nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("session_id", "sha256", name="uq_attendance_media_session_hash"),
+    )
 
 
 class AttendanceAnomaly(Base):

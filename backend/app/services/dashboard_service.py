@@ -5,6 +5,7 @@ from sqlalchemy import and_, case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
+from backend.app.core.clock import session_datetime
 from backend.app.models.entities import (
     AttendanceRecord,
     AttendanceSession,
@@ -243,9 +244,7 @@ class DashboardService:
             # Calculate elapsed minutes
             elapsed = 0
             if active_sess.start_time:
-                scheduled_start = datetime.combine(
-                    active_sess.scheduled_date, active_sess.start_time, tzinfo=timezone.utc
-                )
+                scheduled_start = session_datetime(active_sess.scheduled_date, active_sess.start_time)
                 elapsed = max(0, int((now_utc - scheduled_start).total_seconds() / 60))
 
             # Fetch camera name if assigned

@@ -9,6 +9,7 @@ from fastapi import HTTPException
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from ai_engine.detection.photo import PhotoDetector
+from backend.app.core.config import settings
 
 MAX_UPLOAD_BYTES = 15 * 1024 * 1024
 _detector = None
@@ -33,7 +34,13 @@ def analyze_photo(data: bytes) -> dict:
     with _lock:
         if _detector is None:
             # Separate instance: this floor never changes recognition behavior.
-            _detector = PhotoDetector(min_face_size=16)
+            _detector = PhotoDetector(
+                det_size=settings.PHOTO_DET_SIZE,
+                tile_size=settings.PHOTO_TILE_SIZE,
+                overlap=settings.PHOTO_TILE_OVERLAP,
+                tile_det_size=settings.PHOTO_TILE_DET_SIZE,
+                min_face_size=16,
+            )
         detected = _detector.detect(image)
 
     faces = []

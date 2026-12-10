@@ -1,13 +1,16 @@
 import asyncio
 import traceback
 from typing import Any, Dict, List, Optional
-import cv2
-import numpy as np
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from backend.app.core.security import require_roles, get_current_user
 from backend.app.core.teacher_access import require_session_access
-from backend.app.models.entities import MediaProcessingJob, User
+from backend.app.models.entities import AttendanceMedia, AttendanceSession, MediaProcessingJob, User
+from pydantic import BaseModel, Field
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from backend.app.core.config import settings
+from backend.app.services.media_evidence import apply_override, find_reuse, require_overrides, store_media
+from backend.app.services.media_verification import needs_override, read_video_metadata, verify_capture
 
 from backend.app.core.logging import logger
 from backend.app.database.session import get_db
@@ -25,7 +28,6 @@ from backend.app.services.media_attendance_service import (
 from backend.app.services.media_processing_service import (
     media_processing_service,
     UNKNOWN_THRESHOLD,
-    HIGH_CONFIDENCE,
 )
 
 router = APIRouter(prefix="/media-attendance", tags=["Media Attendance"], dependencies=[Depends(require_roles("ADMIN","FACULTY","OPERATOR"))])
@@ -89,6 +91,8 @@ async def diagnose_image(
             "unknown_count": res["unknown_faces"],
             "results": res["results"],
         }
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Cannot decode image. Use JPEG, PNG or WEBP.")
     except Exception as exc:
         logger.error("Could not analyze image (%s)", type(exc).__name__)
         traceback.print_exc()
@@ -179,6 +183,7 @@ async def process_video_attendance(
     file: Optional[UploadFile] = File(None, description="Recorded video file (MP4, AVI, MKV, MOV, WebM)"),
     video: Optional[UploadFile] = File(None, description="Recorded video file alias"),
     clip: Optional[UploadFile] = File(None, description="Recorded video file alias"),
+    override_reason: Optional[str] = Form(None, max_length=1000, description="Why to use a video that failed the capture-time check"),
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> MediaJobResponse:
@@ -205,33 +210,73 @@ async def process_video_attendance(
             detail=f"Unsupported video format '{file_ext}'. Allowed formats: {sorted(allowed_exts)}",
         )
 
-    video_bytes = await upload_file.read(MAX_VIDEO_SIZE_BYTES + 1)
-    if len(video_bytes) == 0:
+    filename = upload_file.filename or "recorded_lecture.mp4"
+    try:
+        stored_path, file_size, sha256 = await MediaAttendanceService.store_video_upload(
+            upload_file, filename, MAX_VIDEO_SIZE_BYTES)
+    except ValueError:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Uploaded video is empty.")
-
-    if len(video_bytes) > MAX_VIDEO_SIZE_BYTES:
+    except OverflowError:
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
             detail=f"Video file exceeds max size of {MAX_VIDEO_SIZE_BYTES // (1024*1024)} MB.",
         )
 
     actual_fps = sample_fps if sample_fps is not None else (sample_rate if sample_rate is not None else 2.0)
+    session_id_clean = target_session_id.strip()
+
+    # Capture-time check and reuse, before any processing (see services/media_verification.py).
+    if await db.scalar(select(AttendanceMedia.id).where(
+            AttendanceMedia.session_id == session_id_clean, AttendanceMedia.sha256 == sha256)):
+        stored_path.unlink(missing_ok=True)
+        raise HTTPException(status.HTTP_409_CONFLICT, "This video was already uploaded for this session.")
+    session_obj = await db.get(AttendanceSession, session_id_clean)
+    claims = None
+    if session_obj is not None:
+        info = await asyncio.to_thread(read_video_metadata, str(stored_path), size_bytes=file_size)
+        verification = verify_capture(
+            info, session_date=session_obj.scheduled_date, start=session_obj.start_time,
+            end=session_obj.end_time, tolerance_minutes=settings.MEDIA_TIME_TOLERANCE_MINUTES,
+        )
+        reuse = await find_reuse(db, session_id_clean, sha256=sha256)
+        claims = {
+            "sha256": sha256, "media_type": "VIDEO", "capture_method": "UPLOAD", "filename": filename[:120],
+            "size_bytes": file_size, "metadata": info.summary(), "verification": verification, "reuse": reuse,
+        }
+        reason = (override_reason or "").strip()
+        flagged = needs_override(verification, reuse)
+        if flagged and reason:
+            try:
+                require_overrides(user, [(claims, reason)])
+            except HTTPException:
+                stored_path.unlink(missing_ok=True)
+                raise
 
     try:
         job = await MediaAttendanceService.create_video_job(
             db=db,
-            session_id=target_session_id.strip(),
-            video_bytes=video_bytes,
-            filename=upload_file.filename or "recorded_lecture.mp4",
+            session_id=session_id_clean,
+            filename=filename,
+            stored_path=stored_path,
+            file_size=file_size,
+            created_by=user.id,
         )
+        awaiting = claims is not None and flagged and not reason
+        if claims is not None:
+            store_media(db, session_id=session_id_clean, user=user, claims=claims,
+                        reason=reason or None, job_id=job.id, pending=awaiting)
+        if awaiting:
+            # Nothing is processed or marked until a teacher decides (override, cancel or replace).
+            job.status = "AWAITING_VERIFICATION"
+        await db.commit()
 
-        # Launch background processing task
-        asyncio.create_task(
-            MediaAttendanceService.process_video_background(
-                job_id=job.id,
-                sample_fps=actual_fps,
+        if not awaiting:
+            asyncio.create_task(
+                MediaAttendanceService.process_video_background(
+                    job_id=job.id,
+                    sample_fps=actual_fps,
+                )
             )
-        )
 
         job_resp = await MediaAttendanceService.get_job_by_id(db, job.id)
         return job_resp or MediaJobResponse.model_validate(job)
@@ -299,6 +344,41 @@ async def get_media_job_results(
         "job": job.model_dump(),
         "summary": job.summary_json or {},
     }
+
+
+class VideoOverride(BaseModel):
+    override_reason: str = Field(min_length=10, max_length=1000)
+    sample_fps: float = Field(2.0, gt=0, le=10)
+
+
+@router.post(
+    "/jobs/{job_id}/override",
+    response_model=MediaJobResponse,
+    summary="Use a video that failed the capture-time check",
+    description="Records the teacher's reason in the audit log, then starts processing a job in AWAITING_VERIFICATION.",
+)
+async def override_media_job(
+    job_id: str,
+    payload: VideoOverride,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> MediaJobResponse:
+    job = await db.get(MediaProcessingJob, job_id)
+    if job is None:
+        raise HTTPException(404, "Media job not found.")
+    await require_session_access(db, user, job.session_id)
+    if job.status != "AWAITING_VERIFICATION":
+        raise HTTPException(409, "This video is not waiting for a capture-time decision.")
+    row = await db.scalar(select(AttendanceMedia).where(AttendanceMedia.job_id == job_id))
+    if row is None:
+        raise HTTPException(409, "No capture-time check is stored for this video.")
+    require_overrides(user, [({"verification": row.verification, "reuse": row.reuse, "filename": row.filename},
+                              payload.override_reason)])
+    apply_override(db, row, user, payload.override_reason)
+    job.status = "QUEUED"
+    await db.commit()
+    asyncio.create_task(MediaAttendanceService.process_video_background(job_id=job.id, sample_fps=payload.sample_fps))
+    return await MediaAttendanceService.get_job_by_id(db, job.id)
 
 
 @router.post(

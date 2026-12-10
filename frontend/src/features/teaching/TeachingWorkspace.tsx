@@ -470,29 +470,47 @@ export function TeacherDashboard({ onNavigate }: Navigate) {
   return (
     <div className="space-y-5">
       <header>
-        <h1 className="text-2xl font-semibold">Teaching dashboard</h1>
         <p className="text-sm text-text-muted">
-          {d.today} · {d.timezone}
+          <time dateTime={d.today}>
+            {new Date(d.today + "T12:00:00").toLocaleDateString("en-US", {
+              weekday: "long", year: "numeric", month: "long", day: "numeric",
+            })}
+          </time>
         </p>
+        <h1 className="text-2xl font-semibold">Teaching dashboard</h1>
       </header>
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        {[
-          ["Lectures today", d.total],
-          ["Completed lectures", d.completed],
-          ["Pending lectures", d.total - d.completed],
-          ["Pending attendance today", d.pending_attendance],
-          ["Pending logbooks · 7 days", d.pending_logbook],
-          [
-            "Pending marks submissions",
-            marks.result?.pending_submissions ?? "—",
-          ],
-        ].map(([label, value]) => (
-          <div className={panel} key={label}>
-            <dt className="text-sm text-text-muted">{label}</dt>
-            <dd className="mt-1 text-2xl font-semibold">{value}</dd>
-          </div>
-        ))}
-      </dl>
+      <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3" aria-label="Today at a glance">
+        {([
+          ["Lectures today", d.total, "teacher-timetable", false],
+          ["Completed lectures", d.completed, "teacher-timetable", false],
+          ["Pending lectures", d.total - d.completed, "teacher-timetable", true],
+          ["Pending attendance today", d.pending_attendance, "attendance", true],
+          ["Pending logbooks · 7 days", d.pending_logbook, "teacher-logbook", true],
+          ["Pending marks submissions", marks.result?.pending_submissions ?? "—", "marks", true],
+        ] as const).map(([label, value, target, pending]) => {
+          const needsWork = pending && typeof value === "number" && value > 0;
+          return (
+            <li key={label}>
+              <button
+                type="button"
+                onClick={() => onNavigate(target)}
+                className={
+                  "group h-full w-full rounded-xl border bg-surface p-4 text-left transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:p-5 " +
+                  (needsWork ? "border-warning-border" : "border-border")
+                }
+              >
+                <span className="block text-sm text-text-muted">{label}</span>
+                <span className={"mt-1 block text-2xl font-semibold tabular-nums " + (needsWork ? "text-warning" : "")}>
+                  {value}
+                </span>
+                <span className="mt-1 block text-xs text-text-muted opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                  Open →
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
       {marks.error && <Feedback error={marks.error} reload={marks.reload} />}
       <section className={panel}>
         <h2 className="font-semibold">Next scheduled lecture</h2>
@@ -632,7 +650,7 @@ function LogBrowser({ admin = false }: { admin?: boolean }) {
             ).toString(),
           );
         }}
-        className="my-3 grid gap-2 sm:grid-cols-3"
+        className="my-3 grid grid-cols-2 gap-2 sm:grid-cols-3"
       >
         {(
           [
@@ -643,10 +661,10 @@ function LogBrowser({ admin = false }: { admin?: boolean }) {
             ["division", "Division"],
           ] as const
         ).map(([k, label]) => (
-          <label key={k} className="text-sm">
+          <label key={k} className="min-w-0 text-sm">
             {label}
             <input
-              className={field}
+              className={field + " min-w-0"}
               type={["start", "end"].includes(k) ? "date" : "text"}
               value={filters[k]}
               onChange={(e) => setFilters({ ...filters, [k]: e.target.value })}

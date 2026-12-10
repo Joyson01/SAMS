@@ -1,10 +1,11 @@
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 import os
-from typing import Any, Dict, List, Optional, Tuple
+from typing import List, Optional, Tuple
 from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from backend.app.core.clock import session_datetime
 from backend.app.core.exceptions import (
     RecordNotFoundError,
     SAMSException,
@@ -25,7 +26,6 @@ from backend.app.schemas.attendance import (
     SessionCreate,
     SessionResponse,
     SessionRosterResponse,
-    SessionUpdate,
     StudentAttendanceSummary,
 )
 
@@ -467,7 +467,7 @@ class AttendanceService:
         return await cls.get_session_by_id(db, session_id)
 
     @classmethod
-    async def confirm_photo_attendance(cls, db, session_id, selections, actor_id):
+    async def confirm_photo_attendance(cls, db, session_id, selections, actor_id, media=None):
         from fastapi import HTTPException
         from backend.app.models.entities import FaceProfile, AuditLog
         from backend.app.services.photo_attendance_service import (
@@ -476,7 +476,20 @@ class AttendanceService:
             validate_evidence,
         )
 
+        from backend.app.models.entities import AttendanceMedia, User
+        from backend.app.services.media_evidence import read_media_ref, require_overrides, store_media
+
         approvals = validate_evidence(selections, session_id, actor_id)
+        # Every photo used must carry its signed capture-time check, with a reason where one is needed.
+        media_claims = {}
+        for item in media or []:
+            claims = read_media_ref(item.media_ref, actor_id, session_id)
+            media_claims[claims["image"]] = (claims, item.override_reason)
+        used = {claims["image"] for claims in approvals.values()}
+        if not used <= set(media_claims):
+            raise HTTPException(400, "Photo capture-time check is missing; preview the photos again.")
+        actor = await db.get(User, actor_id)
+        require_overrides(actor, [media_claims[image] for image in used])
         await cls.lock_session(db, session_id)
         session = await active_session(db, session_id)
         eligible = {s.id for s in await eligible_photo_students(db, session)}
@@ -493,9 +506,7 @@ class AttendanceService:
                 400, "Student is no longer enrolled in this session's roster"
             )
         now = _utc_now()
-        start = datetime.combine(
-            session.scheduled_date, session.start_time, tzinfo=timezone.utc
-        )
+        start = session_datetime(session.scheduled_date, session.start_time)
         status = (
             "LATE"
             if now > start + timedelta(minutes=session.late_threshold_minutes)
@@ -536,9 +547,16 @@ class AttendanceService:
                     "face_index": evidence["face"],
                     "detected_student_id": evidence.get("student_id"),
                     "identity_override": evidence.get("student_id") != student_id,
+                    "media_verification": media_claims[evidence["image"]][0]["verification"]["status"],
                 }
                 marked += 1
             results.append({"student_id": student_id, "status": record.status, "attendance_marked": not protected})
+        for image in sorted(used):
+            claims, reason = media_claims[image]
+            already = await db.scalar(select(AttendanceMedia.id).where(
+                AttendanceMedia.session_id == session_id, AttendanceMedia.sha256 == claims["sha256"]))
+            if already is None:
+                store_media(db, session_id=session_id, user=actor, claims=claims, reason=reason)
         db.add(
             AuditLog(
                 user_id=actor_id,
@@ -601,7 +619,7 @@ class AttendanceService:
                 AttendanceRecord.session_id == session_id, AttendanceRecord.student_id.in_(student_ids)
             ).execution_options(populate_existing=True)
         )).all()}
-        scheduled_start = datetime.combine(session.scheduled_date, session.start_time, tzinfo=timezone.utc)
+        scheduled_start = session_datetime(session.scheduled_date, session.start_time)
         late_after = scheduled_start + timedelta(minutes=session.late_threshold_minutes)
         results = []
         for item in payloads:

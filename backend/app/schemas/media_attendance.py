@@ -12,7 +12,7 @@ class MediaAttendanceItem(BaseModel):
     roll_number: Optional[str] = None
     confidence: float = 0.0
     confidence_pct: float = 0.0
-    attendance_status: str = "PRESENT"
+    attendance_status: Optional[str] = None  # None: recognized but not marked
     decision: str = "KNOWN"  # KNOWN, UNKNOWN, UNCERTAIN
     status: str = "VERIFIED"  # VERIFIED, VERIFYING, UNKNOWN, LOW_QUALITY
     already_present: bool = False
@@ -91,6 +91,7 @@ class MediaAnalysisResponse(BaseModel):
     processing_time_ms: float = 0.0
     status: str = "COMPLETED"
     message: Optional[str] = None
+    media_verification: Optional[Dict[str, Any]] = None
 
 
 class MediaJobResponse(BaseModel):
@@ -120,6 +121,8 @@ class MediaJobResponse(BaseModel):
     started_at: Optional[datetime] = None
     completed_at: Optional[datetime] = None
     created_at: datetime
+    # Capture-time check (see services/media_verification.py); AWAITING_VERIFICATION jobs need a decision.
+    verification: Optional[Dict[str, Any]] = None
 
 
 class SessionBiometricValidationResponse(BaseModel):
@@ -151,10 +154,23 @@ class PhotoFace(BaseModel):
     quality_flags: List[str]
 
 
+class MediaEvidence(BaseModel):
+    """Capture-time check for one uploaded photo or video (see services/media_verification.py)."""
+
+    filename: str
+    capture_method: str
+    verification: Dict[str, Any]
+    reuse: List[Dict[str, Any]] = []
+    metadata: Dict[str, Any] = {}
+    needs_override: bool
+    media_ref: Optional[str] = None
+
+
 class PhotoPreviewImage(BaseModel):
     image_id: str
     annotated_image: str
     faces: List[PhotoFace]
+    media: Optional[MediaEvidence] = None
 
 
 class PhotoRosterStudent(BaseModel):

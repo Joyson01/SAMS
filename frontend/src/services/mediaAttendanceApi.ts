@@ -34,7 +34,8 @@ export const analyzeImageAttendance = async (
 export const processVideoAttendance = async (
   sessionId: string,
   file: File,
-  sampleFps: number = 2.0
+  sampleFps: number = 2.0,
+  options: { onProgress?: (percent: number) => void; signal?: AbortSignal } = {}
 ): Promise<MediaJobResponse> => {
   const formData = new FormData();
   formData.append('session_id', sessionId);
@@ -44,8 +45,24 @@ export const processVideoAttendance = async (
 
   const response = await apiClient.post<MediaJobResponse>(
     '/media-attendance/video',
-    formData
+    formData,
+    {
+      timeout: 0, // large videos on slow connections; the user can cancel instead
+      signal: options.signal,
+      onUploadProgress: event => {
+        if (event.total) options.onProgress?.(Math.round((event.loaded * 100) / event.total));
+      },
+    }
   );
+  return response.data;
+};
+
+/** Use a video that failed the capture-time check; the reason is saved in the audit log. */
+export const overrideMediaJob = async (jobId: string, reason: string, sampleFps: number): Promise<MediaJobResponse> => {
+  const response = await apiClient.post<MediaJobResponse>(`/media-attendance/jobs/${jobId}/override`, {
+    override_reason: reason,
+    sample_fps: sampleFps,
+  });
   return response.data;
 };
 

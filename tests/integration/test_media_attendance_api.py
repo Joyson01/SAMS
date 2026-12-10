@@ -1,6 +1,8 @@
 import pytest
 import io
-from datetime import date, time
+from datetime import date, datetime, time, timedelta
+
+from backend.app.core.clock import institution_tz
 import numpy as np
 from PIL import Image
 
@@ -34,15 +36,17 @@ async def test_media_attendance_api_endpoints(staff_client, test_db_session):
             semester=8,
         ),
     )
+    # Lecture times are institution-local; this one is running now.
+    local_now = datetime.now(institution_tz()).replace(microsecond=0)
     sess = await AttendanceService.create_session(
         test_db_session,
         SessionCreate(
             class_name="CSE-8A",
             subject="Computer Graphics",
             room="Graphics Studio",
-            scheduled_date=date.today(),
-            start_time=time(11, 0),
-            end_time=time(12, 0),
+            scheduled_date=local_now.date(),
+            start_time=(local_now - timedelta(minutes=10)).time(),
+            end_time=min((local_now + timedelta(minutes=50)).time(), time(23, 59)),
             subject_id=subj.id,
         ),
     )
@@ -143,8 +147,16 @@ async def test_media_attendance_api_endpoints(staff_client, test_db_session):
         ),
     )
 
-    with open('tests/fixtures/synthetic_face_front.jpg', 'rb') as f:
-        sample_bytes = f.read()
+    # The auto-marking endpoints only mark photos whose capture time matches the session,
+    # so give the fixture an EXIF capture time inside this session (now, with its offset).
+    from PIL import Image as PILImage
+    exif = PILImage.Exif()
+    offset = local_now.strftime("%z")
+    exif.get_ifd(0x8769).update({0x9003: local_now.strftime("%Y:%m:%d %H:%M:%S"), 0x9011: offset[:3] + ":" + offset[3:]})
+    with PILImage.open('tests/fixtures/synthetic_face_front.jpg') as fixture:
+        buffer = io.BytesIO()
+        fixture.save(buffer, format="JPEG", quality=95, exif=exif)
+    sample_bytes = buffer.getvalue()
 
     # Pre-register embedding for sample student so recognition succeeds
     img_cv = cv2.imread('tests/fixtures/synthetic_face_front.jpg')

@@ -89,7 +89,7 @@ from sqlalchemy import select, update, text, func
 from sqlalchemy.exc import IntegrityError
 from backend.app.core.config import settings
 from backend.app.core.security import require_roles, hash_password
-from backend.app.models.entities import AuthSession, Student, StudentPortalDetails, UserStudentLink, AttendanceRecord, AttendanceSession, Subject, TimetableEntry
+from backend.app.models.entities import AuditLog, AuthSession, Student, StudentPortalDetails, UserStudentLink, AttendanceRecord, AttendanceSession, Subject, TimetableEntry
 from backend.app.schemas.auth import BootstrapRequest, UserUpdateRequest, StudentLinkRequest
 from backend.app.services.attendance_session_kind import attendance_session_kind
 
@@ -135,6 +135,17 @@ async def update_user(user_id: str, payload: UserUpdateRequest, db: AsyncSession
         raise HTTPException(409, "You cannot deactivate your own account.")
     if payload.is_active is not None:
         user.is_active = payload.is_active
+    profile = payload.model_dump(exclude_unset=True, include={"full_name", "email", "phone", "designation", "joined_on"})
+    if profile:
+        if "email" in profile and profile["email"] != user.email:
+            taken = await db.scalar(select(User.id).where(User.email == profile["email"], User.id != user.id))
+            if taken:
+                raise HTTPException(409, "That email is already registered.")
+        before = {key: str(getattr(user, key)) if getattr(user, key) is not None else None for key in profile}
+        for key, value in profile.items():
+            setattr(user, key, value.strip() or None if isinstance(value, str) and key != "full_name" else value)
+        db.add(AuditLog(user_id=actor.id, action="UPDATE_PROFILE", entity_type="User", entity_id=user.id,
+                        old_values=before, new_values={k: str(v) if v is not None else None for k, v in profile.items()}))
     if payload.password:
         user.password_hash = await asyncio.to_thread(hash_password, payload.password)
         record_activity(db, actor, "RESET_PASSWORD", "User", user.id)

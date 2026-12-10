@@ -5,15 +5,17 @@ from urllib.parse import quote
 from fastapi import HTTPException, Response, UploadFile
 from starlette.concurrency import run_in_threadpool
 
+from backend.app.core.config import settings
 from backend.app.services.chat_office import OFFICE_MAIN_PARTS, OfficeEditError, office_fields, validate_office_package
 
-MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024
+MAX_ATTACHMENT_MB = settings.CHAT_ATTACHMENT_MAX_MB
+MAX_ATTACHMENT_BYTES = MAX_ATTACHMENT_MB * 1024 * 1024
 
 
 async def read_attachment(file: UploadFile) -> tuple[str, bytes]:
     content = await file.read(MAX_ATTACHMENT_BYTES + 1)
     if len(content) > MAX_ATTACHMENT_BYTES:
-        raise HTTPException(413, "Choose a file of 10 MB or less.")
+        raise HTTPException(413, f"Choose a file of {MAX_ATTACHMENT_MB} MB or less.")
     if not content:
         raise HTTPException(422, "Choose a file that is not empty.")
     filename = (file.filename or "").replace("\\", "/").rsplit("/", 1)[-1]

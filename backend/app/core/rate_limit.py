@@ -11,6 +11,8 @@ from starlette.datastructures import Headers
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from backend.app.core.config import settings
+
 from backend.app.core.client_ip import request_client_ip
 
 
@@ -25,8 +27,8 @@ LIVE = Limit(20, 8)
 PHOTO = Limit(10, 10 / 60)
 VIDEO = Limit(3, 3 / 60)
 CHAT_FILES = Limit(20, 20 / 60)
-# Allow multipart metadata in addition to the 10 MiB file limit.
-MAX_CHAT_REQUEST_BYTES = 11 * 1024 * 1024
+# Allow 1 MiB of multipart metadata on top of the attachment limit.
+MAX_CHAT_REQUEST_BYTES = (settings.CHAT_ATTACHMENT_MAX_MB + 1) * 1024 * 1024
 CHAT_FILE_ROUTES = compile(
     r"/(?:(?:whatscat/groups|classroom)/[^/]+/attachments"
     r"|student-portal/classmates/[^/]+/attachments(?:/[^/]+/office)?)"
@@ -97,7 +99,7 @@ class RequestRateLimit:
 
     async def _receive_chat_body(self, scope: Scope, receive: Receive, send: Send) -> None:
         too_large = JSONResponse(
-            {"detail": "The request is too large. Choose a file of 10 MB or less."},
+            {"detail": f"The request is too large. Choose a file of {settings.CHAT_ATTACHMENT_MAX_MB} MB or less."},
             status_code=413,
             headers={"Cache-Control": "no-store"},
         )

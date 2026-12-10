@@ -1,11 +1,9 @@
 import time
 from typing import Any, Dict, List, Optional, Tuple
-import cv2
 import numpy as np
 
 from ai_engine.alignment.face_aligner import FaceAligner
 from ai_engine.base import (
-    BoundingBox,
     DecisionState,
     DetectedFace,
     MatchCandidate,

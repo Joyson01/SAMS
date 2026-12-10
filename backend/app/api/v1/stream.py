@@ -1,9 +1,8 @@
 import asyncio
 import json
 import time
-from typing import Dict, List, Optional
-from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
-from sqlalchemy.ext.asyncio import AsyncSession
+from typing import Dict
+from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
 
 from ai_engine.base import DecisionState
 from ai_engine.detection.scrfd import SCRFDFaceDetector

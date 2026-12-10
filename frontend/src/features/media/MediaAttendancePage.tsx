@@ -18,8 +18,10 @@ import {
 } from 'lucide-react';
 import { fetchSessions } from '../../services/attendanceApi';
 import { AttendanceSession } from '../../types/attendance';
+import { VerificationBadge, VerificationWarningDialog } from './MediaVerification';
 import {
   processVideoAttendance,
+  overrideMediaJob,
   fetchMediaJobs,
   fetchMediaJob,
   cancelMediaJob,
@@ -64,6 +66,13 @@ export const MediaAttendancePage: React.FC<MediaAttendancePageProps> = ({ onNavi
   const [sampleFps, setSampleFps] = useState<number>(3.0);
   const [activeVideoJob, setActiveVideoJob] = useState<MediaJobResponse | null>(null);
   const [uploadingVideo, setUploadingVideo] = useState<boolean>(false);
+  const [uploadPct, setUploadPct] = useState<number | null>(null);
+  const uploadAbort = useRef<AbortController | null>(null);
+  const [videoWarningOpen, setVideoWarningOpen] = useState(false);
+  const [videoWarningBusy, setVideoWarningBusy] = useState(false);
+  const [videoWarningError, setVideoWarningError] = useState('');
+  const sessionSelect = useRef<HTMLSelectElement>(null);
+  const videoInput = useRef<HTMLInputElement>(null);
 
   // History & Jobs State
   const [jobs, setJobs] = useState<MediaJobResponse[]>([]);
@@ -241,18 +250,70 @@ export const MediaAttendancePage: React.FC<MediaAttendancePageProps> = ({ onNavi
     }
 
     setUploadingVideo(true);
+    setUploadPct(0);
+    const controller = new AbortController();
+    uploadAbort.current = controller;
     try {
-      const job = await processVideoAttendance(selectedSessionId, videoFile, sampleFps);
+      const job = await processVideoAttendance(selectedSessionId, videoFile, sampleFps, {
+        onProgress: setUploadPct, signal: controller.signal,
+      });
       setActiveVideoJob(job);
+      if (job.status === 'AWAITING_VERIFICATION') { setVideoWarningError(''); setVideoWarningOpen(true); }
       const refreshedJobs = await fetchMediaJobs();
       setJobs(Array.isArray(refreshedJobs) ? refreshedJobs : []);
     } catch (err: unknown) {
-      console.error('Error in processVideoAttendance:', err);
-      const msg = formatApiErrorMessage(err, 'Failed to submit video for processing.');
-      setErrorMessage(msg);
+      if (controller.signal.aborted) {
+        setErrorMessage('Upload cancelled. Nothing was saved.');
+      } else {
+        setErrorMessage(formatApiErrorMessage(err, 'Failed to submit video for processing.'));
+      }
     } finally {
+      uploadAbort.current = null;
       setUploadingVideo(false);
+      setUploadPct(null);
     }
+  };
+
+  // Decisions for a video whose capture time does not match the session (AWAITING_VERIFICATION).
+  const discardAwaitingVideo = async (then?: () => void) => {
+    const job = activeVideoJob;
+    if (!job) return;
+    setVideoWarningBusy(true);
+    try {
+      await deleteMediaJob(job.id);
+      setActiveVideoJob(null);
+      setJobs(prev => prev.filter(item => item.id !== job.id));
+      setVideoWarningOpen(false);
+      then?.();
+    } catch (err) {
+      setVideoWarningError(formatApiErrorMessage(err, 'Could not discard the upload.'));
+    } finally {
+      setVideoWarningBusy(false);
+    }
+  };
+
+  const overrideAwaitingVideo = async (reason: string) => {
+    if (!activeVideoJob) return;
+    setVideoWarningBusy(true);
+    setVideoWarningError('');
+    try {
+      const job = await overrideMediaJob(activeVideoJob.id, reason, sampleFps);
+      setActiveVideoJob(job);
+      setVideoWarningOpen(false);
+      setSuccessMessage('Override recorded. The video is being processed.');
+      const refreshedJobs = await fetchMediaJobs();
+      setJobs(Array.isArray(refreshedJobs) ? refreshedJobs : []);
+    } catch (err) {
+      setVideoWarningError(formatApiErrorMessage(err, 'Could not record the override.'));
+    } finally {
+      setVideoWarningBusy(false);
+    }
+  };
+
+  const clearVideoSelection = () => {
+    if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl);
+    setVideoFile(null);
+    setVideoPreviewUrl(null);
   };
 
   // Cancel Video Job
@@ -360,6 +421,7 @@ export const MediaAttendancePage: React.FC<MediaAttendancePageProps> = ({ onNavi
               </div>
             ) : (
               <select
+                ref={sessionSelect}
                 aria-label="Attendance session" disabled={!sessions.length}
                 value={selectedSessionId}
                 onChange={(e) => {
@@ -459,6 +521,7 @@ export const MediaAttendancePage: React.FC<MediaAttendancePageProps> = ({ onNavi
             sessionId={selectedSessionId}
             active={selectedSession?.status === 'ACTIVE'}
             visible={activeTab === 'IMAGE'}
+            onChangeSession={() => sessionSelect.current?.focus()}
           />
         </div>
       )}
@@ -484,7 +547,7 @@ export const MediaAttendancePage: React.FC<MediaAttendancePageProps> = ({ onNavi
                 <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-info-soft hover:bg-info-soft text-primary text-xs font-bold transition border border-info-border">
                   <Upload className="w-4 h-4" />
                   <span>Choose Video File</span>
-                  <input type="file" accept="video/mp4,video/avi,video/quicktime,video/webm,video/x-matroska" onChange={handleVideoSelect} className="hidden" />
+                  <input ref={videoInput} type="file" accept="video/mp4,video/avi,video/quicktime,video/webm,video/x-matroska" onChange={handleVideoSelect} className="hidden" />
                 </label>
 
                 {videoFile && (
@@ -529,7 +592,15 @@ export const MediaAttendancePage: React.FC<MediaAttendancePageProps> = ({ onNavi
                   <video src={videoPreviewUrl} controls className="max-h-72 w-full object-contain" />
                 </div>
 
-                <div className="flex items-center justify-end">
+                {uploadingVideo && <div className="space-y-1" role="status" aria-live="polite">
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-surface-muted">
+                    <div className="h-full bg-primary transition-[width]" style={{ width: `${uploadPct ?? 0}%` }} />
+                  </div>
+                  <p className="text-xs text-text-muted">Uploading {uploadPct ?? 0}%. Keep this page open; the video is checked for its recording time before anything is processed.</p>
+                </div>}
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  {uploadingVideo && <button type="button" onClick={() => uploadAbort.current?.abort()}
+                    className="min-h-11 rounded-xl border border-border px-4 py-2 text-xs font-bold">Cancel upload</button>}
                   <button
                     onClick={handleAnalyzeVideo}
                     disabled={uploadingVideo || !selectedSessionId || (activeVideoJob !== null && activeVideoJob.status === 'PROCESSING') || (sessionBiometrics !== null && !sessionBiometrics.can_process)}
@@ -538,7 +609,7 @@ export const MediaAttendancePage: React.FC<MediaAttendancePageProps> = ({ onNavi
                     {uploadingVideo ? (
                       <>
                         <RefreshCw className="w-4 h-4 animate-spin" />
-                        <span>Uploading Video...</span>
+                        <span>Uploading video… {uploadPct ?? 0}%</span>
                       </>
                     ) : (
                       <>
@@ -578,6 +649,12 @@ export const MediaAttendancePage: React.FC<MediaAttendancePageProps> = ({ onNavi
                     <span>{activeVideoJob.status}</span>
                   </span>
 
+                  {activeVideoJob.status === 'AWAITING_VERIFICATION' && (
+                    <button type="button" onClick={() => { setVideoWarningError(''); setVideoWarningOpen(true); }}
+                      className="min-h-11 rounded-full border border-warning-border bg-warning-soft px-3 py-1 text-xs font-bold text-warning">
+                      Review warning
+                    </button>
+                  )}
                   {(activeVideoJob.status === 'PROCESSING' || activeVideoJob.status === 'QUEUED') && (
                     <button
                       onClick={() => handleCancelJob(activeVideoJob.id)}
@@ -589,6 +666,15 @@ export const MediaAttendancePage: React.FC<MediaAttendancePageProps> = ({ onNavi
                   )}
                 </div>
               </div>
+
+              {activeVideoJob.verification && <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="text-text-muted">Recording time check</span>
+                <VerificationBadge evidence={activeVideoJob.verification} />
+                {activeVideoJob.verification.override_reason && <span className="text-text-muted">Override: {activeVideoJob.verification.override_reason}</span>}
+              </div>}
+              {activeVideoJob.status === 'AWAITING_VERIFICATION' && <p className="text-sm text-warning">
+                Waiting for your decision. The video is stored but not processed, and no attendance is marked.
+              </p>}
 
               {/* Progress Bar */}
               <div className="space-y-1.5">
@@ -829,6 +915,17 @@ export const MediaAttendancePage: React.FC<MediaAttendancePageProps> = ({ onNavi
           </div>
         </div>
       )}
+      <VerificationWarningDialog
+        open={videoWarningOpen && activeVideoJob?.status === 'AWAITING_VERIFICATION' && !!activeVideoJob.verification}
+        items={activeVideoJob?.verification ? [activeVideoJob.verification] : []}
+        busy={videoWarningBusy}
+        error={videoWarningError}
+        onClose={() => setVideoWarningOpen(false)}
+        onCancel={() => void discardAwaitingVideo(clearVideoSelection)}
+        onReplace={() => void discardAwaitingVideo(() => { clearVideoSelection(); window.setTimeout(() => videoInput.current?.click(), 0); })}
+        onChangeSession={() => void discardAwaitingVideo(() => sessionSelect.current?.focus())}
+        onOverride={reason => void overrideAwaitingVideo(reason)}
+      />
     </div>
   );
 };
